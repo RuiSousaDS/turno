@@ -79,7 +79,7 @@
     '.turno-voltar img{width:22px;height:22px}' +
     '.turno-voltar.flutua{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:99999;box-shadow:0 2px 8px rgba(0,0,0,.3)}' +
     'header .turno-voltar{margin:0 0 8px 0}' +
-    '@media (max-width:600px){.topo .turno-voltar,.topbar .turno-voltar{font-size:0;gap:0;padding:4px;margin-right:6px}}' +
+    '@media (max-width:600px){.topo .turno-voltar{font-size:0;gap:0;padding:4px;margin-right:6px}}' +
     '.turno-aviso{background:#eef3fb;border:1px solid #b9cbe6;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;color:#1d2330;display:flex;gap:10px;align-items:flex-start}' +
     '.turno-aviso button{flex-shrink:0;background:#1a3c6e;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer}' +
     /* fundo azul da TURNO (igual ao login) em todos os módulos */
