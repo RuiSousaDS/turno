@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TURNO">
+<title>TURNO</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{--azul:#1a3c6e;--azul2:#24508f;--escuro:#0e2242;--fundo:#f2f4f7;--texto:#1d2330;--cinza:#5f6675;--linha:#dde1e8;--perigo:#d93025;--laranja:#f0a020}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);font-size:16px}
+  body{background:linear-gradient(160deg,var(--azul),var(--escuro)) fixed;min-height:100vh;min-height:100dvh}
+  button,input{font:inherit}
+  button{cursor:pointer}
+
+  /* ---------- login ---------- */
+  #ecra-login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .login-caixa{background:#fff;border-radius:16px;padding:26px 24px 22px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  .marca{display:flex;flex-direction:column;align-items:center;margin-bottom:16px}
+  .marca img{width:96px;height:96px}
+  .marca h1{margin:8px 0 0;font-size:1.9rem;letter-spacing:.18em;color:var(--azul)}
+  .sub{margin:4px 0 0;color:var(--cinza);font-size:.9rem;text-align:center}
+  .campo{display:block;margin:12px 0;font-weight:600;font-size:.9rem}
+  .campo input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font-weight:400;background:#fff}
+  .campo input:focus{outline:2px solid var(--azul2);border-color:transparent}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 16px;border:0;border-radius:8px;background:var(--azul);color:#fff;font-weight:700}
+  .btn:hover{background:var(--azul2)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .largo{width:100%;margin-top:6px}
+  .ligacao{display:block;margin:10px auto 0;background:none;border:0;color:var(--azul2);padding:6px 0;text-decoration:underline;font-size:.9rem}
+  .info{background:#eef3fb;border-radius:8px;padding:10px 12px;font-size:.88rem;color:#24324d;margin-bottom:6px}
+  .dica{font-size:.8rem;color:var(--cinza);margin:0 0 8px}
+  .msg{min-height:1.2em;margin:12px 0 0;font-size:.9rem;text-align:center}
+  .msg.erro{color:var(--perigo)}
+  .msg.ok{color:#1e8e3e}
+
+  /* ---------- menu ---------- */
+  #ecra-menu{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+  .topo{display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));color:#fff}
+  .topo img{width:40px;height:40px}
+  .topo .nome{font-size:1.35rem;font-weight:800;letter-spacing:.16em;flex:1}
+  .utilizador{display:flex;align-items:center;gap:8px;font-size:.9rem}
+  .selo{background:#fff;color:var(--azul);border-radius:20px;padding:2px 8px;font-size:.75rem;font-weight:700}
+  .btn-topo{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:7px 12px;font-weight:600}
+  .btn-topo:hover{background:rgba(255,255,255,.25)}
+  main{flex:1;width:100%;max-width:880px;margin:0 auto;padding:10px 16px 24px}
+  .ola{color:#dbe5f5;margin:6px 2px 16px;font-size:.95rem}
+  .grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+  .mod{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;padding:18px 16px;text-decoration:none;color:var(--texto);
+       box-shadow:0 4px 16px rgba(0,0,0,.25);border-left:7px solid var(--c);transition:transform .08s}
+  .mod:active{transform:scale(.98)}
+  .mod:hover{box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .mod .ic{flex-shrink:0;width:52px;height:52px;border-radius:12px;background:var(--c);display:grid;place-items:center}
+  .mod .ic svg{width:30px;height:30px;fill:#fff}
+  .mod b{display:block;font-size:1.08rem}
+  .mod span{display:block;font-size:.85rem;color:var(--cinza);margin-top:3px}
+  .rede{margin:14px 2px 0;color:#ffd9a0;font-size:.85rem}
+  #eu-num{white-space:nowrap}
+  @media (max-width:420px){.topo .nome{font-size:1.1rem;letter-spacing:.1em}.topo img{width:34px;height:34px}}
+  .rodape{text-align:right;color:#aebbd3;font-size:.75rem;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  .carregar{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.4)}
+  .carregar::after{content:"";width:44px;height:44px;border:4px solid #fff;border-top-color:var(--azul);border-radius:50%;animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ======================= ENTRAR ======================= -->
+<section id="ecra-login" hidden>
+  <div class="login-caixa">
+    <div class="marca">
+      <img src="logo.png" alt="">
+      <h1>TURNO</h1>
+      <p class="sub">Acesso reservado a utilizadores autorizados.</p>
+    </div>
+
+    <form id="f-entrar" autocomplete="on">
+      <label class="campo">Número mecanográfico
+        <input id="l-num" name="username" inputmode="numeric" autocomplete="username" required>
+      </label>
+      <label class="campo">Palavra-passe
+        <input id="l-pass" type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn largo" type="submit">Entrar</button>
+      <button class="ligacao" type="button" id="ir-primeiro">Primeiro acesso ou esqueceu a palavra-passe?</button>
+    </form>
+
+    <form id="f-codigo1" hidden>
+      <div class="info">Indique o seu número mecanográfico. Vai receber um código no email que o administrador associou ao seu número.</div>
+      <label class="campo">Número mecanográfico
+        <input id="c-num" inputmode="numeric" autocomplete="username" required>
+      </label>
+      <button class="btn largo" type="submit">Enviar código</button>
+      <button class="ligacao" type="button" data-voltar>Voltar</button>
+    </form>
+
+    <form id="f-codigo2" hidden>
+      <div class="info" id="c-info"></div>
+      <label class="campo">Código recebido por email
+        <input id="c-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      </label>
+      <label class="campo">Nova palavra-passe
+        <input id="c-pass" type="password" autocomplete="new-password" required>
+      </label>
+      <label class="campo">Repetir palavra-passe
+        <input id="c-pass2" type="password" autocomplete="new-password" required>
+      </label>
+      <p class="dica">Mínimo 8 caracteres, com letras e números.</p>
+      <button class="btn largo" type="submit">Guardar e entrar</button>
+      <button class="ligacao" type="button" data-voltar>Voltar</button>
+    </form>
+
+    <p class="msg" id="login-msg"></p>
+  </div>
+</section>
+
+<!-- ======================= MENU ======================= -->
+<section id="ecra-menu" hidden>
+  <header class="topo">
+    <img src="logo.png" alt="">
+    <div class="nome">TURNO</div>
+    <div class="utilizador">
+      <span id="eu-num"></span>
+      <span id="eu-perfil" class="selo" hidden></span>
+      <button class="btn-topo" id="b-sair" type="button">Sair</button>
+    </div>
+  </header>
+  <main>
+    <p class="ola">Escolha a ferramenta.</p>
+    <nav class="grelha">
+      <a class="mod" href="ocorrencias/" style="--c:#d93025">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>
+        <div><b>Ocorrências</b><span>Registo, mapa e direções GPS</span></div>
+      </a>
+      <a class="mod" href="fichas/" style="--c:#0b3d2e">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg></div>
+        <div><b>Fichas e Alertas</b><span>Indivíduos, viaturas e consulta de alertas</span></div>
+      </a>
+      <a class="mod" href="droga/" style="--c:#2f5d46">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8z"/></svg></div>
+        <div><b>Formulários Droga</b><span>Cadeia de Custódia · TCD A e B · Quesitos</span></div>
+      </a>
+      <a class="mod" href="infocest/" style="--c:#24508f">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM8 7a2.5 2.5 0 1 1-2.5 2.5A2.5 2.5 0 0 1 8 7zm5 10H3v-.8C3 14.5 6.3 13.7 8 13.7s5 .8 5 2.5zm6-3h-5v-2h5zm0-4h-5V8h5z"/></svg></div>
+        <div><b>INFOCEST</b><span>Pedido de informação sobre cidadão estrangeiro</span></div>
+      </a>
+    </nav>
+    <p class="rede" id="sem-rede" hidden>Sem internet: os Formulários Droga e o INFOCEST funcionam. As Ocorrências e os Alertas precisam de rede.</p>
+  </main>
+  <div class="rodape">TURNO V1.0.0 · Desenvolvido por RS · 2026</div>
+</section>
+
+<div class="carregar" id="carregar" hidden></div>
+
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const LIMITE = 60 * 60 * 1000;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let pedidoNum = '';
+
+function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function gravar(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function sessao() { try { const s = JSON.parse(ler('turno_sess') || 'null'); return s && s.token ? s : null; } catch (e) { return null; } }
+
+function chamar(acao, dados) {
+  const s = sessao();
+  return fetch(API, {
+    method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ acao, token: s ? s.token : null, dados: dados || {} }), redirect: 'follow', credentials: 'omit'
+  }).then(r => r.json(), () => { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); })
+    .then(r => { if (r && r.ok) return r.dados; throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.'); });
+}
+
+function msgLogin(t, tipo) { const m = $('#login-msg'); m.textContent = t || ''; m.className = 'msg ' + (tipo || ''); }
+function mostrarForm(id) { ['#f-entrar', '#f-codigo1', '#f-codigo2'].forEach(f => $(f).hidden = f !== id); msgLogin(''); }
+
+function guardarSessao(r) {
+  const s = { token: r.token, numero: r.numero, admin: !!r.admin, comando: !!r.comando, perfil: r.perfil || 'Utilizador' };
+  gravar('turno_sess', JSON.stringify(s));
+  gravar('turno_ativ', String(Date.now()));
+  gravar('oc_token', s.token);
+  gravar('rsdb_sess', JSON.stringify(s));
+  gravar('rsdb_num', String(s.numero));
+  gravar('turno_num', String(s.numero));
+}
+function limparSessao() { ['turno_sess', 'turno_ativ', 'oc_token', 'rsdb_sess'].forEach(k => gravar(k, null)); }
+
+function mostrarLogin(msg) {
+  $('#ecra-menu').hidden = true; $('#ecra-login').hidden = false;
+  mostrarForm('#f-entrar');
+  $('#l-num').value = ler('turno_num') || '';
+  if (msg) msgLogin(msg, 'erro');
+}
+function mostrarMenu() {
+  const s = sessao();
+  $('#eu-num').textContent = 'nº ' + s.numero;
+  $('#eu-perfil').textContent = s.perfil;
+  $('#eu-perfil').hidden = !(s.admin || s.comando);
+  $('#ecra-login').hidden = true; $('#ecra-menu').hidden = false;
+  $('#sem-rede').hidden = navigator.onLine !== false;
+}
+function expirou() { return Date.now() - (+ler('turno_ativ') || 0) > LIMITE; }
+
+/* ---------- entrar ---------- */
+$('#ir-primeiro').onclick = () => { $('#c-num').value = $('#l-num').value; mostrarForm('#f-codigo1'); };
+$$('[data-voltar]').forEach(b => b.onclick = () => mostrarForm('#f-entrar'));
+
+$('#f-entrar').onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#f-entrar button[type=submit]'); b.disabled = true; msgLogin('A entrar…');
+  try {
+    const r = await chamar('login', { numero: $('#l-num').value.trim(), password: $('#l-pass').value });
+    $('#l-pass').value = ''; guardarSessao(r); mostrarMenu();
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+$('#f-codigo1').onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#f-codigo1 button[type=submit]'); b.disabled = true; msgLogin('A enviar…');
+  try {
+    pedidoNum = $('#c-num').value.trim();
+    const r = await chamar('pedirCodigo', { numero: pedidoNum });
+    mostrarForm('#f-codigo2'); $('#c-info').textContent = r.mensagem;
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+$('#f-codigo2').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#c-pass').value !== $('#c-pass2').value) return msgLogin('As palavras-passe não coincidem.', 'erro');
+  const b = $('#f-codigo2 button[type=submit]'); b.disabled = true; msgLogin('A guardar…');
+  try {
+    const r = await chamar('definirPassword', { numero: pedidoNum, codigo: $('#c-cod').value.trim(), password: $('#c-pass').value });
+    $('#c-pass').value = $('#c-pass2').value = $('#c-cod').value = '';
+    guardarSessao(r); mostrarMenu();
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+
+/* ---------- sair ---------- */
+$('#b-sair').onclick = async () => {
+  $('#carregar').hidden = false;
+  try { await Promise.race([chamar('sair'), new Promise(r => setTimeout(r, 4000))]); } catch (e) {}
+  limparSessao(); $('#carregar').hidden = true; mostrarLogin('');
+};
+
+/* ---------- atividade (1 hora sem utilização → novo login) ---------- */
+let ultima = 0;
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
+  if (!sessao()) return;
+  if (expirou()) { limparSessao(); mostrarLogin('Sessão terminada após 1 hora sem utilização. Entre novamente.'); return; }
+  const t = Date.now(); if (t - ultima > 15000) { ultima = t; gravar('turno_ativ', String(t)); }
+}, { passive: true, capture: true }));
+addEventListener('online', () => $('#sem-rede').hidden = true);
+addEventListener('offline', () => $('#sem-rede').hidden = false);
+addEventListener('pageshow', () => { if (sessao() && expirou()) { limparSessao(); mostrarLogin('Sessão terminada após 1 hora sem utilização. Entre novamente.'); } else if (!sessao() && !$('#ecra-menu').hidden) mostrarLogin(''); });
+
+/* ---------- arranque ---------- */
+(function () {
+  let aviso = '';
+  try { aviso = sessionStorage.getItem('turno_msg') || ''; sessionStorage.removeItem('turno_msg'); } catch (e) {}
+  if (!sessao()) return mostrarLogin(aviso);
+  if (expirou()) { limparSessao(); return mostrarLogin('Sessão terminada após 1 hora sem utilização. Entre novamente.'); }
+  gravar('turno_ativ', String(Date.now()));
+  mostrarMenu();
+})();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
