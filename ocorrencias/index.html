@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo=".topo" data-modulo="ocorrencias" data-esconder="#ecra-login"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ocorrências · TURNO</title>
+<meta name="theme-color" content="#1a3c6e">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --normal:#1e8e3e; --medio:#f08c00; --perigo:#d93025;
+    --azul:#1a3c6e; --azul2:#24508f; --fundo:#f2f4f7; --cartao:#fff; --texto:#1d2330; --cinza:#5f6675; --linha:#dde1e8;
+    --raio:10px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--texto);background:var(--fundo);font-size:16px}
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .ecra{height:100vh;height:100dvh}
+
+  /* ---------- login ---------- */
+  #ecra-login{display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,var(--azul),#0e2242)}
+  .login-caixa{background:#fff;border-radius:14px;padding:28px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .login-caixa h1{margin:0 0 4px;font-size:1.5rem;color:var(--azul)}
+  .login-caixa .sub{margin:0 0 20px;color:var(--cinza);font-size:.9rem}
+  .campo{display:block;margin-bottom:14px;font-size:.88rem;font-weight:600;color:#333}
+  .campo input,.campo textarea,.campo select{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font-weight:400;background:#fff}
+  .campo input:focus,.campo textarea:focus{outline:2px solid var(--azul2);border-color:transparent}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:0;border-radius:8px;background:var(--azul);color:#fff;font-weight:600;text-decoration:none}
+  .btn:hover{background:var(--azul2)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn.largo{width:100%}
+  .btn.sec{background:#e6e9ef;color:var(--texto)}
+  .btn.verde{background:var(--normal)}
+  .btn.vermelho{background:var(--perigo)}
+  .btn.contorno{background:#fff;color:var(--azul);border:1px solid var(--azul)}
+  .ligacao{background:none;border:0;color:var(--azul2);padding:8px 0;text-decoration:underline;font-size:.9rem}
+  .msg{min-height:1.2em;font-size:.9rem;margin:10px 0 0}
+  .msg.erro{color:var(--perigo)} .msg.ok{color:var(--normal)}
+  .info{background:#eef3fb;border-radius:8px;padding:10px 12px;font-size:.88rem;color:#24324d;margin-bottom:14px}
+
+  /* ---------- app ---------- */
+  #ecra-app{display:flex;flex-direction:column}
+  .topo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--azul);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+  .topo .titulo{font-weight:700;font-size:1.1rem}
+  .utilizador{display:flex;align-items:center;gap:8px;font-size:.88rem}
+  .selo{background:#fff;color:var(--azul);border-radius:20px;padding:2px 8px;font-size:.75rem;font-weight:700}
+  .btn-topo{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:6px;padding:6px 10px}
+  .abas{display:flex;background:#fff;border-bottom:1px solid var(--linha);overflow-x:auto}
+  .aba{flex:1;min-width:max-content;background:none;border:0;border-bottom:3px solid transparent;padding:12px 10px;font-weight:600;color:var(--cinza)}
+  .aba.ativa{color:var(--azul);border-bottom-color:var(--azul)}
+  .contador{display:inline-block;min-width:22px;padding:1px 6px;border-radius:11px;background:#e6e9ef;color:var(--texto);font-size:.78rem;margin-left:4px}
+  .aba.ativa .contador{background:var(--azul);color:#fff}
+
+  .alerta{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#fff4e5;border-bottom:3px solid var(--medio);font-size:.92rem;animation:pisca 1s ease-in-out 3}
+  .alerta.perigo{background:#fde8e7;border-bottom-color:var(--perigo)}
+  .alerta .texto{flex:1}
+  @keyframes pisca{50%{filter:brightness(.9)}}
+
+  main{flex:1;min-height:0;display:flex}
+  .painel-lista{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+  .painel-mapa{flex:1;min-width:0;position:relative}
+  #mapa{position:absolute;inset:0}
+  main[data-tab="ativas"] .painel-mapa,
+  main[data-tab="resolvidas"] .painel-mapa{display:none}
+  main[data-tab="mapa"] .painel-lista{display:none}
+
+  .filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:10px 12px;background:#fff;border-bottom:1px solid var(--linha)}
+  .filtros label{display:flex;flex-direction:column;font-size:.75rem;font-weight:600;color:var(--cinza);flex:1;min-width:140px}
+  .filtros input{padding:7px 8px;border:1px solid #c5cbd5;border-radius:6px;margin-top:3px;font-size:.9rem;width:100%}
+  .filtros .btn{padding:8px 12px;font-size:.85rem}
+  .titulo-lista{margin:12px 14px 4px;font-size:.95rem;color:var(--cinza);font-weight:600}
+  .lista{flex:1;overflow-y:auto;padding:6px 12px 90px}
+  .vazio{text-align:center;color:var(--cinza);padding:40px 10px}
+
+  .cartao{position:relative;background:var(--cartao);border-radius:var(--raio);margin:8px 0;padding:12px 14px 12px 20px;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer;overflow:hidden;border:1px solid var(--linha)}
+  .cartao::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--cor)}
+  .cartao:hover{box-shadow:0 3px 10px rgba(0,0,0,.15)}
+  .c-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .c-tipo{font-size:1.02rem}
+  .selo-sit{flex-shrink:0;color:#fff;border-radius:20px;padding:2px 10px;font-size:.75rem;font-weight:700;background:var(--cor)}
+  .c-linha{font-size:.88rem;color:#333;margin-top:4px}
+  .c-desc{font-size:.88rem;color:var(--cinza);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .c-rodape{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.78rem;color:var(--cinza);margin-top:8px;padding-top:6px;border-top:1px dashed var(--linha)}
+  .c-rodape b{color:var(--texto)}
+  .c-id{font-size:.72rem;color:#8a90a0}
+  .c-concl{font-size:.86rem;margin-top:6px;padding:6px 8px;background:#eef7f0;border-radius:6px;color:#1d3b26}
+  .c-concl b{color:var(--normal)}
+
+  .legenda{position:absolute;z-index:500;bottom:16px;left:10px;background:#fff;border-radius:8px;padding:6px 10px;font-size:.78rem;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .legenda span{display:inline-flex;align-items:center;gap:5px;margin-right:8px}
+  .legenda i{width:12px;height:12px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #999}
+
+  .fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:900;border:0;border-radius:30px;background:var(--perigo);color:#fff;font-weight:700;padding:14px 20px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:1rem}
+
+  /* ---------- janelas ---------- */
+  .modal{position:fixed;inset:0;z-index:2000;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal-caixa{background:#fff;border-radius:14px;width:100%;max-width:640px;max-height:100%;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  .modal-topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid var(--linha)}
+  .modal-topo h2{margin:0;font-size:1.1rem}
+  .fechar{background:#eef0f4;border:0;border-radius:50%;width:36px;height:36px;font-size:1.3rem;line-height:1}
+  .modal-corpo{padding:16px}
+  .situacoes{display:flex;gap:8px;border:0;padding:0;margin:0 0 14px}
+  .situacoes legend{font-size:.88rem;font-weight:600;margin-bottom:6px;padding:0}
+  .situacoes label{flex:1}
+  .situacoes input{position:absolute;opacity:0;pointer-events:none}
+  .situacoes span{display:block;text-align:center;padding:10px 4px;border-radius:8px;border:2px solid var(--c);color:var(--c);font-weight:700;font-size:.88rem;cursor:pointer}
+  .situacoes input:checked+span{background:var(--c);color:#fff}
+  .situacoes input:focus-visible+span{outline:2px solid var(--azul2);outline-offset:2px}
+  .grupo{border:1px solid var(--linha);border-radius:10px;padding:12px;margin:0 0 14px;min-width:0}
+  .situacoes{min-width:0}
+  .grupo legend{font-size:.88rem;font-weight:600;padding:0 4px}
+  .linha{display:flex;gap:8px;margin-bottom:8px}
+  .linha input{flex:1;min-width:0;padding:10px 12px;border:1px solid #c5cbd5;border-radius:8px}
+  .linha .btn{padding:10px 12px;font-size:.88rem}
+  .geo-res{margin-bottom:8px}
+  .geo-res button{display:block;width:100%;text-align:left;background:#f5f7fa;border:1px solid var(--linha);border-radius:6px;padding:8px 10px;margin-bottom:4px;font-size:.85rem}
+  .geo-res button:hover{background:#e8eef8}
+  .dica{font-size:.8rem;color:var(--cinza);margin:2px 0 8px}
+  .mapa-form{height:300px;border-radius:8px;border:1px solid var(--linha)}
+  .aviso-dados{font-size:.78rem;color:#8a5a00;margin-top:-8px;margin-bottom:14px}
+  .acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding-top:6px}
+
+  .det-faixa{height:8px;background:var(--cor)}
+  .det-campos{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.92rem;margin:0 0 14px}
+  .det-campos dt{color:var(--cinza);font-weight:600}
+  .det-campos dd{margin:0;word-break:break-word;white-space:pre-wrap}
+  .mapa-det{height:220px;border-radius:8px;border:1px solid var(--linha);margin-bottom:14px}
+  .botoes-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .botoes-nav .btn{padding:13px 10px}
+  .botoes-gestao{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--linha)}
+  .botoes-gestao .btn{flex:1;min-width:130px}
+
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:3000;background:#222;color:#fff;padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .toast.erro{background:var(--perigo)}
+  .carregar{position:fixed;inset:0;z-index:2500;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.5)}
+  .roda{width:42px;height:42px;border:4px solid #c9d3e3;border-top-color:var(--azul);border-radius:50%;animation:roda .8s linear infinite}
+  @keyframes roda{to{transform:rotate(360deg)}}
+
+  .popup-oc b{display:block;margin-bottom:2px}
+  .popup-oc button{margin-top:6px;border:0;background:var(--azul);color:#fff;border-radius:6px;padding:5px 10px}
+
+  .simnao{display:flex;gap:8px;margin-bottom:10px}
+  .simnao label{flex:1}
+  .simnao input{position:absolute;opacity:0;pointer-events:none}
+  .simnao span{display:block;text-align:center;padding:10px;border-radius:8px;border:2px solid var(--azul);color:var(--azul);font-weight:700;cursor:pointer}
+  .simnao input:checked+span{background:var(--azul);color:#fff}
+  .int-bloco{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:10px 0;background:#fafbfc}
+  .int-bloco h3{margin:0 0 8px;font-size:.95rem}
+  .qualidade{display:flex;gap:6px;margin-bottom:10px}
+  .qualidade label{flex:1}
+  .qualidade input{position:absolute;opacity:0;pointer-events:none}
+  .qualidade span{display:block;text-align:center;padding:8px 2px;border-radius:8px;border:2px solid #7a8496;color:#3b4456;font-weight:700;font-size:.82rem;cursor:pointer;background:#fff}
+  .qualidade input:checked+span{background:#3b4456;border-color:#3b4456;color:#fff}
+  .qualidade input:focus-visible+span{outline:2px solid var(--azul2);outline-offset:2px}
+  .qual-selo{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:#3b4456;color:#fff;font-size:.75rem;font-weight:700}
+  .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .foto{position:relative;display:block;border:2px dashed #b8c0cc;border-radius:8px;min-height:96px;cursor:pointer;overflow:hidden;background:#fff}
+  .foto input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+  .foto .foto-txt{display:flex;align-items:center;justify-content:center;text-align:center;min-height:96px;padding:6px;font-size:.82rem;font-weight:600;color:var(--cinza)}
+  .foto img{display:block;width:100%;height:110px;object-fit:cover}
+  .foto.ok{border-style:solid;border-color:var(--normal)}
+  .check{display:flex;gap:10px;align-items:flex-start;background:#fff4e5;border:1px solid #f3c27a;border-radius:10px;padding:10px 12px;margin:0 0 14px;cursor:pointer}
+  .check input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
+  .check small{color:var(--cinza)}
+  .int-ver{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .int-ver .fotos img{width:100%;height:140px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--linha)}
+  .restrito{color:#8a5a00;font-size:.88rem}
+  .lightbox{position:fixed;inset:0;z-index:3500;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:10px}
+  .lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+  .so-movel{}
+  @media (min-width:900px){
+    .so-movel{display:none}
+    main[data-tab="ativas"] .painel-mapa{display:block}
+    .painel-lista{flex:0 0 440px;border-right:1px solid var(--linha)}
+    main[data-tab="resolvidas"] .painel-lista{flex:1}
+    .modal-caixa{max-height:92vh}
+    .fab{right:24px;bottom:24px}
+  }
+  @media (max-width:899px){
+    .modal{padding:0}
+    .modal-caixa{border-radius:0;max-width:none;height:100%;max-height:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= ENTRAR ======================= -->
+<section id="ecra-login" class="ecra">
+  <div class="login-caixa">
+    <h1>Ocorrências</h1>
+    <p class="sub">Acesso reservado a utilizadores autorizados.</p>
+
+    <form id="f-entrar" autocomplete="on">
+      <label class="campo">Número mecanográfico
+        <input id="l-num" name="username" inputmode="numeric" autocomplete="username" required>
+      </label>
+      <label class="campo">Palavra-passe
+        <input id="l-pass" type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn largo" type="submit">Entrar</button>
+      <button class="ligacao" type="button" id="ir-primeiro">Primeiro acesso ou esqueceu a palavra-passe?</button>
+    </form>
+
+    <form id="f-codigo1" hidden>
+      <div class="info">Indique o seu número mecanográfico. Vai receber um código no email que o administrador associou ao seu número.</div>
+      <label class="campo">Número mecanográfico
+        <input id="c-num" inputmode="numeric" autocomplete="username" required>
+      </label>
+      <button class="btn largo" type="submit">Enviar código</button>
+      <button class="ligacao" type="button" data-voltar>Voltar</button>
+    </form>
+
+    <form id="f-codigo2" hidden>
+      <div class="info" id="c-info"></div>
+      <label class="campo">Código recebido por email
+        <input id="c-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required>
+      </label>
+      <label class="campo">Nova palavra-passe
+        <input id="c-pass" type="password" autocomplete="new-password" required>
+      </label>
+      <label class="campo">Repetir palavra-passe
+        <input id="c-pass2" type="password" autocomplete="new-password" required>
+      </label>
+      <p class="dica">Mínimo 8 caracteres, com letras e números.</p>
+      <button class="btn largo" type="submit">Guardar e entrar</button>
+      <button class="ligacao" type="button" data-voltar>Voltar</button>
+    </form>
+
+    <p class="msg" id="login-msg"></p>
+  </div>
+</section>
+
+<!-- ======================= APLICAÇÃO ======================= -->
+<section id="ecra-app" class="ecra" hidden>
+  <header class="topo">
+    <div class="titulo">Ocorrências</div>
+    <div class="utilizador">
+      <span id="eu-num"></span>
+      <span id="eu-admin" class="selo" hidden>Admin</span>
+      <button class="btn-topo" id="b-admin" type="button" hidden>Administração</button>
+      <button class="btn-topo" id="b-sair" type="button">Sair</button>
+    </div>
+  </header>
+
+  <nav class="abas">
+    <button class="aba ativa" data-tab="ativas" type="button">Ativas <span class="contador" id="n-ativas">0</span></button>
+    <button class="aba so-movel" data-tab="mapa" type="button">Mapa</button>
+    <button class="aba" data-tab="resolvidas" type="button">Ocorrências resolvidas <span class="contador" id="n-resolvidas">0</span></button>
+  </nav>
+
+  <div id="alerta" class="alerta" hidden>
+    <div class="texto" id="alerta-texto"></div>
+    <button class="btn" id="alerta-ver" type="button">Ver</button>
+    <button class="fechar" id="alerta-fechar" type="button" aria-label="Fechar">×</button>
+  </div>
+
+  <main id="principal" data-tab="ativas">
+    <section class="painel-lista">
+      <div class="filtros">
+        <label>De (data e hora)<input type="datetime-local" id="f-de"></label>
+        <label>Até (data e hora)<input type="datetime-local" id="f-ate"></label>
+        <label>Procurar<input type="search" id="f-texto" placeholder="Tipo, descrição, morada…"></label>
+        <button class="btn sec" id="f-limpar" type="button">Limpar</button>
+      </div>
+      <div class="titulo-lista" id="titulo-lista"></div>
+      <div class="lista" id="lista"></div>
+    </section>
+    <section class="painel-mapa">
+      <div id="mapa"></div>
+      <div class="legenda">
+        <span><i style="background:var(--normal)"></i>Normal</span>
+        <span><i style="background:var(--medio)"></i>Médio perigo</span>
+        <span><i style="background:var(--perigo)"></i>Perigo</span>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" id="b-nova" type="button">+ Nova ocorrência</button>
+</section>
+
+<!-- ======================= FORMULÁRIO ======================= -->
+<div class="modal" id="m-form" hidden>
+  <div class="modal-caixa">
+    <div class="modal-topo">
+      <h2 id="form-titulo">Nova ocorrência</h2>
+      <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <form class="modal-corpo" id="f-oc" novalidate>
+      <label class="campo">Tipo de ocorrência
+        <input id="o-tipo" maxlength="120" placeholder="Ex.: Furto em residência" required>
+      </label>
+
+      <fieldset class="situacoes">
+        <legend>Situação</legend>
+        <label style="--c:var(--normal)"><input type="radio" name="sit" value="Normal"><span>Normal</span></label>
+        <label style="--c:var(--medio)"><input type="radio" name="sit" value="Médio perigo"><span>Médio perigo</span></label>
+        <label style="--c:var(--perigo)"><input type="radio" name="sit" value="Perigo"><span>Perigo</span></label>
+      </fieldset>
+
+      <label class="campo">Breve descrição
+        <textarea id="o-desc" rows="3" maxlength="1500" placeholder="Descrição sucinta"></textarea>
+      </label>
+      <p class="aviso-dados">Não escrever nomes nem dados pessoais.</p>
+
+      <label class="campo">Data e hora da ocorrência
+        <input type="datetime-local" id="o-data" required>
+      </label>
+
+      <fieldset class="grupo">
+        <legend>Localização da ocorrência</legend>
+        <div class="linha">
+          <input id="o-morada" placeholder="Morada ou local" maxlength="300">
+          <button class="btn" type="button" id="b-procurar">Procurar</button>
+        </div>
+        <div class="geo-res" id="geo-res"></div>
+        <div class="linha">
+          <input id="o-coord" placeholder="Coordenadas (ex.: 37.10270, -8.35860)">
+          <button class="btn sec" type="button" id="b-coord">Aplicar</button>
+        </div>
+        <p class="dica">Toque no mapa para marcar o local exato da ocorrência. Pode arrastar o marcador para acertar.</p>
+        <div id="mapa-form" class="mapa-form"></div>
+      </fieldset>
+
+      <div class="acoes">
+        <button class="btn sec" type="button" data-fechar>Cancelar</button>
+        <button class="btn" type="submit" id="b-guardar">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ======================= DETALHE ======================= -->
+<div class="modal" id="m-det" hidden>
+  <div class="modal-caixa">
+    <div class="det-faixa" id="det-faixa"></div>
+    <div class="modal-topo">
+      <h2 id="det-titulo"></h2>
+      <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-corpo" id="det-corpo"></div>
+  </div>
+</div>
+
+<!-- ======================= CONFIRMAR ======================= -->
+<div class="modal" id="m-conf" hidden style="z-index:2600">
+  <div class="modal-caixa" style="max-width:420px;height:auto;margin:16px;border-radius:14px">
+    <div class="modal-corpo">
+      <p id="conf-texto" style="margin-top:0"></p>
+      <div class="acoes">
+        <button class="btn sec" type="button" id="conf-nao">Cancelar</button>
+        <button class="btn" type="button" id="conf-sim">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= RESOLVER ======================= -->
+<div class="modal" id="m-resolver" hidden style="z-index:2600">
+  <div class="modal-caixa">
+    <div class="modal-topo">
+      <h2>Marcar como resolvida</h2>
+      <button class="fechar" type="button" id="res-fechar" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-corpo">
+      <p class="dica" id="res-texto" style="margin-top:0"></p>
+      <label class="campo">Conclusão — como terminou a ocorrência
+        <textarea id="res-conclusao" rows="4" maxlength="1000" placeholder="Ex.: Suspeito identificado e notificado; situação normalizada."></textarea>
+      </label>
+      <p class="aviso-dados">Dados pessoais apenas na secção Intervenientes.</p>
+
+      <fieldset class="grupo">
+        <legend>Intervenientes</legend>
+        <div class="simnao">
+          <label><input type="radio" name="res-int" value="nao" checked><span>Não</span></label>
+          <label><input type="radio" name="res-int" value="sim"><span>Sim</span></label>
+        </div>
+        <div id="res-int-bloco" hidden>
+          <label class="campo">Quantos intervenientes?
+            <select id="res-int-n"></select>
+          </label>
+          <div id="res-int-lista"></div>
+          <p class="dica">Toque em cada quadrado para fotografar o documento. Estes dados só são visíveis para o Comando, o Administrador, quem fecha a ocorrência e o utilizador indicado abaixo.</p>
+        </div>
+      </fieldset>
+
+      <label class="campo">Dar acesso aos intervenientes a outro utilizador (opcional)
+        <input id="res-acesso" inputmode="numeric" placeholder="Número mecanográfico">
+      </label>
+
+      <label class="check">
+        <input type="checkbox" id="res-enviar">
+        <span><b>Enviar ao escalão superior</b><br>
+        <small>Ao fechar, é enviado automaticamente um email com os dados da ocorrência, a conclusão e os intervenientes.</small></span>
+      </label>
+
+      <div class="acoes">
+        <button class="btn sec" type="button" id="res-cancelar">Cancelar</button>
+        <button class="btn verde" type="button" id="res-ok">Marcar como resolvida</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ADMINISTRAÇÃO ======================= -->
+<div class="modal" id="m-admin" hidden>
+  <div class="modal-caixa" style="max-width:520px">
+    <div class="modal-topo">
+      <h2>Administração</h2>
+      <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-corpo">
+      <label class="campo">Email do escalão superior (destino do envio)
+        <input id="adm-email" type="email" autocomplete="off">
+      </label>
+      <p class="dica">Só o Administrador vê e altera este endereço. Os perfis (Utilizador, Comando, Administrador) definem-se na folha, separador Autorizados.</p>
+      <div class="acoes">
+        <button class="btn" type="button" id="adm-guardar">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="carregar" id="carregar" hidden><div class="roda"></div></div>
+
+<script>window.onerror=function(msg,src,l,c){var x=document.getElementById('login-msg');if(x){x.textContent='Erro na página: '+msg+' (linha '+l+')';x.className='msg erro';}};</script>
+<script>window.__CFG = { nome: "Ocorrências", centro: [37.1027, -8.3586], zoom: 13, atualizar: 30 };
+window.__API = "https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec";</script>
+<script>
+const CFG = window.__CFG || { nome: 'Ocorrências', centro: [37.1027, -8.3586], zoom: 13, atualizar: 30 };
+const SEM_SERVIDOR = false;
+const AVISO_LINK = 'Esta página tem de ser aberta pelo link da aplicação (o endereço que termina em /exec), e não como ficheiro no computador.';
+const COR = { 'Normal': '#1e8e3e', 'Médio perigo': '#f08c00', 'Perigo': '#d93025' };
+let TOKEN = null, EU = null, VERSAO = null, CONHECIDAS = null, TAB = 'ativas';
+let DADOS = { ativas: [], resolvidas: [] };
+let mapa = null, camada = null, marcadores = {}, ajustado = false;
+let mapaForm = null, marcForm = null, mapaDet = null, moradaAuto = false, editarId = null;
+let temporizador = null, audioCtx = null, novasPendentes = [];
+let pedidoNum = '';
+
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+/* ---------- utilitários ---------- */
+function el(tag, props, ...filhos) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  filhos.flat().forEach(f => { if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(String(f))); });
+  return e;
+}
+function guardar(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
+function ler(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function cor(s) { return COR[s] || '#5f6675'; }
+function fmtData(s) { /* 2026-12-10T12:30 -> 10/12/2026 12:30 */
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : (s || '');
+}
+function agoraLocal() {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+}
+function toast(msg, erro) {
+  const t = el('div', { class: 'toast' + (erro ? ' erro' : '') }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), erro ? 5000 : 3000);
+}
+function ocupado(s) { $('#carregar').hidden = !s; }
+
+function chamar(acao, dados) {
+  return new Promise((resolve, reject) => {
+    fetch(window.__API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ acao: acao, token: TOKEN, dados: dados || {} }),
+      redirect: 'follow',
+      credentials: 'omit'
+    })
+      .then(res => res.json())
+      .then(r => {
+        if (r && r.ok) return resolve(r.dados);
+        if (r && r.sessao && TOKEN) terminarSessao(r.erro);
+        reject(new Error(r ? r.erro : 'Erro desconhecido.'));
+      })
+      .catch(() => reject(new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.')));
+  });
+}
+
+function confirmar(texto, rotulo, perigo) {
+  return new Promise(res => {
+    $('#conf-texto').textContent = texto;
+    const sim = $('#conf-sim');
+    sim.textContent = rotulo || 'Confirmar';
+    sim.className = 'btn' + (perigo ? ' vermelho' : '');
+    $('#m-conf').hidden = false;
+    const fim = v => { $('#m-conf').hidden = true; sim.onclick = null; $('#conf-nao').onclick = null; res(v); };
+    sim.onclick = () => fim(true);
+    $('#conf-nao').onclick = () => fim(false);
+  });
+}
+
+/* ---------- som de alerta ---------- */
+function desbloquearAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function bip(vezes) {
+  if (!audioCtx) return;
+  try {
+    const t0 = audioCtx.currentTime + 0.05;
+    for (let i = 0; i < vezes; i++) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0 + i * 0.4);
+      g.gain.exponentialRampToValueAtTime(0.25, t0 + i * 0.4 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.4 + 0.28);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + i * 0.4); o.stop(t0 + i * 0.4 + 0.3);
+    }
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', desbloquearAudio);
+document.addEventListener('keydown', desbloquearAudio);
+
+/* ---------- sessão: termina após 1 hora sem utilização ---------- */
+const INATIVIDADE_MS = 60 * 60 * 1000;
+let ultimaAtividade = Date.now();
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(ev =>
+  document.addEventListener(ev, () => { ultimaAtividade = Date.now(); }, { passive: true }));
+function inativo() {
+  if (TOKEN && Date.now() - ultimaAtividade > INATIVIDADE_MS) {
+    chamar('sair').catch(() => {});
+    terminarSessao('Sessão terminada após 1 hora sem utilização. Entre novamente.');
+    return true;
+  }
+  return false;
+}
+
+/* ---------- entrar ---------- */
+function mostrarForm(id) {
+  ['#f-entrar', '#f-codigo1', '#f-codigo2'].forEach(f => $(f).hidden = (f !== id));
+  msgLogin('');
+}
+function msgLogin(t, tipo) { const m = $('#login-msg'); m.textContent = t; m.className = 'msg ' + (tipo || ''); }
+
+$('#ir-primeiro').onclick = () => { $('#c-num').value = $('#l-num').value; mostrarForm('#f-codigo1'); };
+$$('[data-voltar]').forEach(b => b.onclick = () => mostrarForm('#f-entrar'));
+
+$('#f-entrar').onsubmit = async e => {
+  e.preventDefault();
+  const b = e.submitter || $('#f-entrar button[type=submit]');
+  b.disabled = true; msgLogin('A entrar…');
+  try {
+    const r = await chamar('login', { numero: $('#l-num').value, password: $('#l-pass').value });
+    $('#l-pass').value = '';
+    await iniciarSessao(r);
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+
+$('#f-codigo1').onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#f-codigo1 button[type=submit]');
+  b.disabled = true; msgLogin('A enviar…');
+  try {
+    pedidoNum = $('#c-num').value.trim();
+    const r = await chamar('pedirCodigo', { numero: pedidoNum });
+    mostrarForm('#f-codigo2');
+    $('#c-info').textContent = r.mensagem;
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+
+$('#f-codigo2').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#c-pass').value !== $('#c-pass2').value) return msgLogin('As palavras-passe não coincidem.', 'erro');
+  const b = $('#f-codigo2 button[type=submit]');
+  b.disabled = true; msgLogin('A guardar…');
+  try {
+    const r = await chamar('definirPassword', { numero: pedidoNum, codigo: $('#c-cod').value, password: $('#c-pass').value });
+    $('#c-pass').value = $('#c-pass2').value = $('#c-cod').value = '';
+    await iniciarSessao(r);
+  } catch (err) { msgLogin(err.message, 'erro'); }
+  b.disabled = false;
+};
+
+async function iniciarSessao(r) {
+  TOKEN = r.token; guardar('oc_token', TOKEN);
+  ultimaAtividade = Date.now();
+  EU = { numero: r.numero, admin: r.admin, comando: r.comando, perfil: r.perfil };
+  await entrarApp();
+}
+
+async function entrarApp() {
+  CONHECIDAS = null; ajustado = false;
+  await carregar(false);
+  $('#ecra-login').hidden = true;
+  $('#ecra-app').hidden = false;
+  $('#eu-num').textContent = 'nº ' + EU.numero;
+  $('#eu-admin').textContent = EU.perfil || 'Admin';
+  $('#eu-admin').hidden = !(EU.admin || EU.comando);
+  $('#b-admin').hidden = !EU.admin;
+  iniciarMapa();
+  setTimeout(() => mapa && mapa.invalidateSize(), 60);
+  clearInterval(temporizador);
+  temporizador = setInterval(verificar, (CFG.atualizar || 30) * 1000);
+}
+
+function terminarSessao(msg) {
+  TOKEN = null; EU = null; guardar('oc_token', null);
+  clearInterval(temporizador);
+  $$('.modal').forEach(m => m.hidden = true);
+  $('#ecra-app').hidden = true;
+  $('#ecra-login').hidden = false;
+  mostrarForm('#f-entrar');
+  if (msg) msgLogin(msg, 'erro');
+}
+
+$('#b-sair').onclick = async () => {
+  try { await chamar('sair'); } catch (e) {}
+  terminarSessao('');
+};
+
+/* ---------- dados ---------- */
+async function carregar(alertar, bg) {
+  const r = await chamar('listar', bg ? { __bg: 1 } : {});
+  VERSAO = r.versao; EU = r.eu;
+  const novas = [];
+  if (alertar && CONHECIDAS) {
+    r.ativas.forEach(o => { if (!CONHECIDAS.has(o.id) && o.criadoPor !== EU.numero) novas.push(o); });
+  }
+  CONHECIDAS = new Set(r.ativas.concat(r.resolvidas).map(o => o.id));
+  DADOS = r;
+  render();
+  if (novas.length) alertarNovas(novas);
+}
+
+async function verificar() {
+  if (!TOKEN || inativo()) return;
+  try {
+    const r = await chamar('estado', { __bg: 1 });
+    if (r.versao !== VERSAO) await carregar(true, true);
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
+
+function alertarNovas(novas) {
+  novasPendentes = novas;
+  const perigo = novas.some(o => o.situacao === 'Perigo');
+  const o = novas[0];
+  $('#alerta-texto').textContent = novas.length === 1
+    ? `Nova ocorrência: ${o.tipo} — ${o.situacao} (${fmtData(o.dataHora)}), criada por nº ${o.criadoPor}`
+    : `${novas.length} novas ocorrências registadas.`;
+  const a = $('#alerta');
+  a.className = 'alerta' + (perigo ? ' perigo' : '');
+  a.hidden = false;
+  bip(perigo ? 3 : 1);
+  try { navigator.vibrate && navigator.vibrate(perigo ? [300, 150, 300, 150, 300] : 300); } catch (e) {}
+}
+$('#alerta-fechar').onclick = () => $('#alerta').hidden = true;
+$('#alerta-ver').onclick = () => {
+  $('#alerta').hidden = true;
+  mudarTab('ativas');
+  if (novasPendentes.length === 1) abrirDetalhe(novasPendentes[0].id);
+};
+
+/* ---------- lista ---------- */
+function filtrar(arr) {
+  const de = $('#f-de').value, ate = $('#f-ate').value, t = $('#f-texto').value.trim().toLowerCase();
+  return arr.filter(o =>
+    (!de || o.dataHora >= de) && (!ate || o.dataHora <= ate) &&
+    (!t || [o.tipo, o.descricao, o.morada, o.id, o.criadoPor, o.resolvidoPor, o.conclusao].join(' ').toLowerCase().includes(t))
+  ).sort((a, b) => b.dataHora.localeCompare(a.dataHora) || b.id.localeCompare(a.id));
+}
+
+function cartao(o) {
+  const res = o.estado === 'Resolvida';
+  return el('article', { class: 'cartao', style: '--cor:' + cor(o.situacao), tabindex: 0,
+      onclick: () => abrirDetalhe(o.id), onkeydown: e => { if (e.key === 'Enter') abrirDetalhe(o.id); } },
+    el('div', { class: 'c-topo' },
+      el('strong', { class: 'c-tipo' }, o.tipo),
+      el('span', { class: 'selo-sit' }, o.situacao)),
+    el('div', { class: 'c-linha' }, fmtData(o.dataHora), el('span', { class: 'c-id' }, '  ·  ' + o.id)),
+    el('div', { class: 'c-linha' }, o.morada || `${o.lat.toFixed(5)}, ${o.lng.toFixed(5)}`),
+    o.descricao ? el('div', { class: 'c-desc' }, o.descricao) : null,
+    res && o.conclusao ? el('div', { class: 'c-concl' }, el('b', null, 'Conclusão: '), o.conclusao) : null,
+    el('div', { class: 'c-rodape' },
+      el('span', null, 'Criada por ', el('b', null, 'nº ' + o.criadoPor), ' · ' + fmtData(o.criadoEm)),
+      res ? el('span', null, 'Resolvida por ', el('b', null, 'nº ' + o.resolvidoPor), ' · ' + fmtData(o.resolvidoEm)) : null)
+  );
+}
+
+function render() {
+  $('#n-ativas').textContent = DADOS.ativas.length;
+  $('#n-resolvidas').textContent = DADOS.resolvidas.length;
+  const res = TAB === 'resolvidas';
+  const base = res ? DADOS.resolvidas : DADOS.ativas;
+  const arr = filtrar(base);
+  const lista = $('#lista');
+  lista.replaceChildren();
+  const filtrado = arr.length !== base.length ? ` (${arr.length} de ${base.length} com o filtro)` : '';
+  $('#titulo-lista').textContent = (res ? 'Ocorrências resolvidas' : 'Ocorrências ativas') + filtrado;
+  if (!arr.length) {
+    lista.append(el('div', { class: 'vazio' }, base.length ? 'Nenhuma ocorrência corresponde ao filtro.' :
+      (res ? 'Ainda não há ocorrências resolvidas.' : 'Não há ocorrências ativas.')));
+  } else arr.forEach(o => lista.append(cartao(o)));
+  renderMapa();
+}
+
+['#f-de', '#f-ate', '#f-texto'].forEach(s => $(s).addEventListener('input', render));
+$('#f-limpar').onclick = () => { $('#f-de').value = $('#f-ate').value = $('#f-texto').value = ''; render(); };
+
+function mudarTab(t) {
+  TAB = t;
+  $('#principal').dataset.tab = t;
+  $$('.aba').forEach(b => b.classList.toggle('ativa', b.dataset.tab === t));
+  render();
+  if (mapa) setTimeout(() => mapa.invalidateSize(), 50);
+}
+$$('.aba').forEach(b => b.onclick = () => mudarTab(b.dataset.tab));
+
+/* ---------- mapa ---------- */
+function camadasBase() {
+  return {
+    'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
+    'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: 'Imagens &copy; Esri' })
+  };
+}
+
+function iniciarMapa() {
+  if (mapa || typeof L === 'undefined') return;
+  const base = camadasBase();
+  mapa = L.map('mapa', { layers: [base['Mapa']] }).setView(CFG.centro, CFG.zoom);
+  L.control.layers(base, null, { position: 'topright' }).addTo(mapa);
+  camada = L.layerGroup().addTo(mapa);
+  renderMapa();
+}
+
+function marcador(o) {
+  return L.circleMarker([o.lat, o.lng], { radius: 10, color: '#fff', weight: 3, fillColor: cor(o.situacao), fillOpacity: 1 });
+}
+
+function renderMapa() {
+  if (!mapa) return;
+  camada.clearLayers(); marcadores = {};
+  const arr = filtrar(DADOS.ativas).filter(o => isFinite(o.lat) && isFinite(o.lng));
+  arr.slice().reverse().forEach(o => { /* as mais recentes ficam por cima */
+    const p = el('div', { class: 'popup-oc' },
+      el('b', null, o.tipo),
+      el('div', null, o.situacao + ' · ' + fmtData(o.dataHora)),
+      el('div', null, o.morada || ''),
+      el('button', { type: 'button', onclick: () => abrirDetalhe(o.id) }, 'Abrir'));
+    const m = marcador(o).bindPopup(p).addTo(camada);
+    marcadores[o.id] = m;
+  });
+  if (!ajustado && arr.length) {
+    ajustado = true;
+    mapa.fitBounds(L.latLngBounds(arr.map(o => [o.lat, o.lng])).pad(0.2), { maxZoom: 15 });
+  }
+}
+
+function verNoMapa(o) {
+  fecharModais();
+  if (window.innerWidth < 900) mudarTab('mapa'); else mudarTab('ativas');
+  setTimeout(() => {
+    mapa.invalidateSize();
+    mapa.setView([o.lat, o.lng], 17);
+    marcadores[o.id] && marcadores[o.id].openPopup();
+  }, 120);
+}
+
+/* ---------- detalhe ---------- */
+function encontrar(id) { return DADOS.ativas.concat(DADOS.resolvidas).find(o => o.id === id); }
+function podeGerir(o) { return !!o.podeGerir; }
+function fecharModais() { $$('.modal').forEach(m => m.hidden = true); if (mapaDet) { mapaDet.remove(); mapaDet = null; } }
+$$('[data-fechar]').forEach(b => b.onclick = fecharModais);
+
+function abrirDetalhe(id) {
+  const o = encontrar(id);
+  if (!o) return toast('A ocorrência já não existe.', true);
+  if (mapaDet) { mapaDet.remove(); mapaDet = null; }
+  const res = o.estado === 'Resolvida';
+  $('#det-faixa').style.setProperty('--cor', cor(o.situacao));
+  $('#det-titulo').textContent = o.tipo;
+  const dest = `${o.lat},${o.lng}`;
+  const campos = [
+    ['Situação', el('span', { class: 'selo-sit', style: '--cor:' + cor(o.situacao) }, o.situacao)],
+    ['Estado', res ? 'Resolvida' : 'Ativa'],
+    ['Data e hora', fmtData(o.dataHora)],
+    ['Morada', o.morada || '—'],
+    ['Coordenadas', `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}`],
+    ['Descrição', o.descricao || '—'],
+    ['Criada por', `nº ${o.criadoPor} · ${fmtData(o.criadoEm)}`],
+    o.alteradoPor ? ['Última edição', `nº ${o.alteradoPor} · ${fmtData(o.alteradoEm)}`] : null,
+    res ? ['Resolvida por', `nº ${o.resolvidoPor} · ${fmtData(o.resolvidoEm)}`] : null,
+    res ? ['Conclusão', o.conclusao || '—'] : null,
+    res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
+      ? el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')')
+      : el('span', { class: 'restrito' }, o.nInt + ' registado(s) — acesso restrito'))] : null,
+    res && o.podeVerInt && o.acesso ? ['Acesso adicional', 'nº ' + o.acesso] : null,
+    res ? ['Escalão superior', o.enviado ? 'Enviada em ' + fmtData(o.enviado) + o.enviado.slice(16).replace(/^:\d\d/, '') : 'Não enviada'] : null,
+    ['Referência', o.id]
+  ].filter(Boolean);
+  const dl = el('dl', { class: 'det-campos' });
+  campos.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, v)));
+
+  const gestao = el('div', { class: 'botoes-gestao' });
+  if (!res && podeGerir(o)) {
+    gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => abrirForm(o) }, 'Editar'));
+    gestao.append(el('button', { class: 'btn verde', type: 'button', onclick: () => resolver(o) }, 'Marcar como resolvida'));
+  }
+  if (res && podeGerir(o)) gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => acao('reabrir', o) }, 'Reabrir'));
+  if (o.podeEnviar) {
+    gestao.append(el('button', { class: 'btn', type: 'button', onclick: () => enviarEscalao(o) },
+      o.enviado ? 'Reenviar ao escalão superior' : 'Enviar ao escalão superior'));
+  }
+  if (o.podeApagar) {
+    gestao.append(el('button', { class: 'btn vermelho', type: 'button', onclick: () => acao('apagar', o) }, 'Apagar'));
+  }
+
+  $('#det-corpo').replaceChildren(
+    el('div', { class: 'botoes-nav' },
+      el('a', { class: 'btn', target: '_blank', rel: 'noopener',
+        href: 'https:' + '//www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) + '&travelmode=driving' }, 'Direções (Google Maps)'),
+      el('a', { class: 'btn contorno', target: '_blank', rel: 'noopener',
+        href: 'https:' + '//waze.com/ul?ll=' + encodeURIComponent(dest) + '&navigate=yes' }, 'Direções (Waze)')),
+    dl,
+    el('div', { id: 'det-int' }),
+    el('div', { class: 'mapa-det', id: 'mapa-det' }),
+    el('div', { class: 'acoes', style: 'justify-content:flex-start;margin-bottom:12px' },
+      el('button', { class: 'btn sec', type: 'button', onclick: () => copiar(`${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}`) }, 'Copiar coordenadas'),
+      !res ? el('button', { class: 'btn sec', type: 'button', onclick: () => verNoMapa(o) }, 'Ver no mapa geral') : null),
+    gestao.children.length ? gestao : null
+  );
+  $('#m-det').hidden = false;
+  setTimeout(() => {
+    if (typeof L === 'undefined') return;
+    const base = camadasBase();
+    mapaDet = L.map('mapa-det', { layers: [base['Mapa']], zoomControl: true }).setView([o.lat, o.lng], 16);
+    L.control.layers(base, null, { position: 'topright' }).addTo(mapaDet);
+    marcador(o).addTo(mapaDet);
+  }, 30);
+}
+
+function copiar(t) {
+  const fim = () => toast('Coordenadas copiadas.');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(fim, () => copiarAntigo(t, fim));
+  } else copiarAntigo(t, fim);
+}
+function copiarAntigo(t, fim) {
+  const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = t;
+  document.body.append(ta); ta.select();
+  try { document.execCommand('copy'); fim(); } catch (e) { toast(t); }
+  ta.remove();
+}
+
+let intEstado = [];
+function lerFoto(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Não foi possível ler a fotografia.'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Formato de fotografia não suportado.'));
+      img.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+function blocoFoto(i, lado, rotulo) {
+  const atual = intEstado[i][lado];
+  const img = el('img', { alt: rotulo, hidden: !atual });
+  if (atual) img.src = atual;
+  const caixa = el('label', { class: 'foto' + (atual ? ' ok' : '') },
+    el('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        txt.textContent = 'A processar…';
+        const d = await lerFoto(f);
+        intEstado[i][lado] = d;
+        img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
+      } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
+    } }),
+    img);
+  const txt = el('span', { class: 'foto-txt', hidden: !!atual }, rotulo);
+  caixa.append(txt);
+  return caixa;
+}
+
+function desenharIntervenientes() {
+  const n = Number($('#res-int-n').value) || 1;
+  while (intEstado.length < n) intEstado.push({ qualidade: '', frente: '', verso: '', morada: '', telefone: '' });
+  const lista = $('#res-int-lista');
+  lista.replaceChildren();
+  for (let i = 0; i < n; i++) {
+    lista.append(el('div', { class: 'int-bloco' },
+      el('h3', null, 'Interveniente ' + (i + 1)),
+      el('div', { class: 'qualidade', role: 'radiogroup', 'aria-label': 'Qualidade do interveniente ' + (i + 1) },
+        ...['Denunciante', 'Testemunha', 'Suspeito'].map(q => el('label', null,
+          el('input', { type: 'radio', name: 'qual-' + i, value: q, checked: intEstado[i].qualidade === q,
+            onchange: () => { intEstado[i].qualidade = q; } }),
+          el('span', null, q)))),
+      el('div', { class: 'fotos' },
+        blocoFoto(i, 'frente', 'Documento — frente (tocar para fotografar)'),
+        blocoFoto(i, 'verso', 'Documento — verso (tocar para fotografar)')),
+      el('label', { class: 'campo' }, 'Morada',
+        el('input', { value: intEstado[i].morada, maxlength: 300, oninput: e => { intEstado[i].morada = e.target.value; } })),
+      el('label', { class: 'campo' }, 'Contacto telefónico',
+        el('input', { type: 'tel', inputmode: 'tel', value: intEstado[i].telefone, maxlength: 40, oninput: e => { intEstado[i].telefone = e.target.value; } }))
+    ));
+  }
+}
+
+function resolver(o) {
+  intEstado = [];
+  $('#res-texto').textContent = o.tipo + ' — ' + o.id + ' (' + o.situacao + ')';
+  $('#res-conclusao').value = '';
+  $('#res-acesso').value = '';
+  $('#res-enviar').checked = false;
+  $$('input[name=res-int]').forEach(r => r.checked = r.value === 'nao');
+  $('#res-int-bloco').hidden = true;
+  const sel = $('#res-int-n');
+  sel.replaceChildren(...Array.from({ length: 10 }, (_, k) => el('option', { value: k + 1 }, String(k + 1))));
+  sel.onchange = desenharIntervenientes;
+  $$('input[name=res-int]').forEach(r => r.onchange = () => {
+    const sim = $('input[name=res-int]:checked').value === 'sim';
+    $('#res-int-bloco').hidden = !sim;
+    if (sim) desenharIntervenientes();
+  });
+  $('#m-resolver').hidden = false;
+  $('#m-resolver .modal-caixa').scrollTop = 0;
+  setTimeout(() => $('#res-conclusao').focus(), 50);
+  const fechar = () => { $('#m-resolver').hidden = true; intEstado = []; };
+  $('#res-cancelar').onclick = fechar;
+  $('#res-fechar').onclick = fechar;
+  $('#res-ok').onclick = async () => {
+    const conclusao = $('#res-conclusao').value.trim();
+    if (conclusao.length < 3) return toast('Escreva uma breve descrição de como terminou a ocorrência.', true);
+    const sim = $('input[name=res-int]:checked').value === 'sim';
+    const n = sim ? Number($('#res-int-n').value) : 0;
+    const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada.trim(), telefone: x.telefone.trim() }));
+    for (let i = 0; i < ints.length; i++) {
+      const x = ints[i];
+      if (!x.qualidade) return toast('Interveniente ' + (i + 1) + ': indique se é denunciante, testemunha ou suspeito.', true);
+      if (!x.frente || !x.verso) return toast('Interveniente ' + (i + 1) + ': fotografe a frente e o verso do documento.', true);
+      if (!x.morada) return toast('Interveniente ' + (i + 1) + ': indique a morada.', true);
+      if (!x.telefone) return toast('Interveniente ' + (i + 1) + ': indique o contacto telefónico.', true);
+    }
+    const enviar = $('#res-enviar').checked;
+    const b = $('#res-ok'); b.disabled = true; ocupado(true);
+    try {
+      const r = await chamar('resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
+        acesso: $('#res-acesso').value.trim(), enviar });
+      fecharModais(); intEstado = [];
+      await carregar(false);
+      if (enviar && r.envio && !r.envio.ok) toast('Ocorrência resolvida, mas o envio falhou: ' + r.envio.erro + ' Pode reenviar na ocorrência.', true);
+      else toast(enviar ? 'Ocorrência resolvida e enviada ao escalão superior.' : 'Ocorrência marcada como resolvida.');
+    } catch (e) { toast(e.message, true); }
+    b.disabled = false; ocupado(false);
+  };
+}
+
+async function verIntervenientes(o) {
+  const caixa = $('#det-int');
+  caixa.replaceChildren(el('p', { class: 'dica' }, 'A carregar os dados dos intervenientes…'));
+  const b = $('#b-ver-int'); if (b) b.disabled = true;
+  try {
+    const r = await chamar('intervenientes', { id: o.id });
+    caixa.replaceChildren(...r.intervenientes.map(x => el('div', { class: 'int-ver' },
+      el('b', null, 'Interveniente ' + x.n), x.qualidade ? el('span', { class: 'qual-selo' }, x.qualidade) : null,
+      el('div', { class: 'fotos', style: 'margin-top:6px' },
+        x.frente ? el('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : el('span', { class: 'dica' }, 'Sem foto'),
+        x.verso ? el('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : el('span', { class: 'dica' }, 'Sem foto')),
+      el('div', null, el('b', null, 'Morada: '), x.morada),
+      el('div', null, el('b', null, 'Telefone: '), el('a', { href: 'tel:' + x.telefone.replace(/[^\d+]/g, '') }, x.telefone)))));
+  } catch (e) { caixa.replaceChildren(); toast(e.message, true); }
+  if (b) b.disabled = false;
+}
+
+function ampliar(src) {
+  const lb = el('div', { class: 'lightbox', onclick: () => lb.remove() }, el('img', { src: src, alt: 'Documento' }));
+  document.body.append(lb);
+}
+
+async function enviarEscalao(o) {
+  const txt = (o.enviado ? 'Esta ocorrência já foi enviada (' + fmtData(o.enviado) + '). Enviar novamente' : 'Enviar') +
+    ' ao escalão superior por email, com a conclusão e os dados dos intervenientes?';
+  if (!(await confirmar(txt, 'Enviar', false))) return;
+  ocupado(true);
+  try {
+    await chamar('enviar', { id: o.id });
+    fecharModais();
+    await carregar(false);
+    toast('Enviada ao escalão superior.');
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+}
+
+/* ---------- administração ---------- */
+$('#b-admin').onclick = async () => {
+  ocupado(true);
+  try {
+    const r = await chamar('adminLer');
+    $('#adm-email').value = r.emailDestino || '';
+    $('#m-admin').hidden = false;
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+};
+$('#adm-guardar').onclick = async () => {
+  ocupado(true);
+  try {
+    const r = await chamar('adminGuardar', { emailDestino: $('#adm-email').value });
+    $('#adm-email').value = r.emailDestino;
+    fecharModais();
+    toast('Email do escalão superior guardado.');
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+};
+
+async function acao(tipo, o) {
+  const textos = {
+    resolver: [`Marcar "${o.tipo}" como resolvida? Passa para a secção Ocorrências resolvidas.`, 'Marcar como resolvida', false],
+    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas.` + (o.nInt ? ' Os dados dos intervenientes registados no fecho serão apagados.' : ''), 'Reabrir', false],
+    apagar: [`Apagar definitivamente "${o.tipo}" (${o.id})? Esta ação não pode ser desfeita.`, 'Apagar', true]
+  }[tipo];
+  if (!(await confirmar(...textos))) return;
+  ocupado(true);
+  try {
+    await chamar(tipo, { id: o.id });
+    fecharModais();
+    await carregar(false);
+    toast({ resolver: 'Ocorrência marcada como resolvida.', reabrir: 'Ocorrência reaberta.', apagar: 'Ocorrência apagada.' }[tipo]);
+  } catch (e) { toast(e.message, true); }
+  ocupado(false);
+}
+
+/* ---------- formulário ---------- */
+$('#b-nova').onclick = () => abrirForm(null);
+
+function abrirForm(o) {
+  fecharModais();
+  editarId = o ? o.id : null;
+  $('#form-titulo').textContent = o ? 'Editar ocorrência ' + o.id : 'Nova ocorrência';
+  $('#o-tipo').value = o ? o.tipo : '';
+  $$('input[name=sit]').forEach(r => r.checked = o ? r.value === o.situacao : false);
+  $('#o-desc').value = o ? o.descricao : '';
+  $('#o-data').value = o ? o.dataHora : agoraLocal();
+  $('#o-morada').value = o ? o.morada : '';
+  $('#o-coord').value = '';
+  $('#geo-res').replaceChildren();
+  moradaAuto = false;
+  $('#m-form').hidden = false;
+  $('#m-form .modal-caixa').scrollTop = 0;
+  setTimeout(() => {
+    if (typeof L === 'undefined') return;
+    if (!mapaForm) {
+      const base = camadasBase();
+      mapaForm = L.map('mapa-form', { layers: [base['Mapa']] }).setView(CFG.centro, CFG.zoom);
+      L.control.layers(base, null, { position: 'topright' }).addTo(mapaForm);
+      mapaForm.on('click', e => definirPonto(e.latlng.lat, e.latlng.lng, true));
+    }
+    mapaForm.invalidateSize();
+    if (marcForm) { mapaForm.removeLayer(marcForm); marcForm = null; }
+    if (o) definirPonto(o.lat, o.lng, false, 17);
+    else mapaForm.setView(mapa ? mapa.getCenter() : CFG.centro, mapa ? Math.max(mapa.getZoom(), 13) : CFG.zoom);
+  }, 40);
+  if (!o) setTimeout(() => $('#o-tipo').focus(), 60);
+}
+
+function definirPonto(lat, lng, procurarMorada, zoom) {
+  lat = +lat; lng = +lng;
+  if (!marcForm) {
+    marcForm = L.marker([lat, lng], { draggable: true }).addTo(mapaForm);
+    marcForm.on('dragend', () => { const p = marcForm.getLatLng(); definirPonto(p.lat, p.lng, true); });
+  } else marcForm.setLatLng([lat, lng]);
+  if (zoom) mapaForm.setView([lat, lng], zoom);
+  else if (!mapaForm.getBounds().contains([lat, lng])) mapaForm.panTo([lat, lng]);
+  $('#o-coord').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  if (procurarMorada && (moradaAuto || !$('#o-morada').value.trim())) {
+    chamar('inverso', { lat, lng }).then(r => {
+      if (r.morada && (moradaAuto || !$('#o-morada').value.trim())) { $('#o-morada').value = r.morada; moradaAuto = true; }
+    }).catch(() => {});
+  }
+}
+
+$('#o-morada').addEventListener('input', () => moradaAuto = false);
+$('#o-morada').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); procurarMorada(); } });
+$('#b-procurar').onclick = procurarMorada;
+
+async function procurarMorada() {
+  const texto = $('#o-morada').value.trim();
+  const caixa = $('#geo-res');
+  if (texto.length < 3) return toast('Escreva a morada ou o local.', true);
+  caixa.replaceChildren(el('div', { class: 'dica' }, 'A procurar…'));
+  try {
+    const r = await chamar('geocodificar', { texto });
+    caixa.replaceChildren();
+    if (!r.resultados.length) return caixa.append(el('div', { class: 'dica' }, 'Morada não encontrada. Marque o local tocando no mapa.'));
+    if (r.resultados.length === 1) return escolherResultado(r.resultados[0]);
+    caixa.append(el('div', { class: 'dica' }, 'Escolha o resultado certo:'));
+    r.resultados.forEach(x => caixa.append(el('button', { type: 'button', onclick: () => escolherResultado(x) }, x.morada)));
+  } catch (e) { caixa.replaceChildren(); toast(e.message, true); }
+}
+function escolherResultado(x) {
+  $('#geo-res').replaceChildren();
+  $('#o-morada').value = x.morada; moradaAuto = false;
+  definirPonto(x.lat, x.lng, false, 17);
+}
+
+function lerCoordenadas(s) {
+  s = String(s || '').trim();
+  let m = s.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || s.match(/[?&](?:q|ll|query|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+  if (!m) m = s.match(/^(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)$/);
+  if (!m) {
+    const c = s.match(/^(-?\d+(?:,\d+)?)\s*[;\s]\s*(-?\d+(?:,\d+)?)$/);
+    if (c) m = [0, c[1].replace(',', '.'), c[2].replace(',', '.')];
+  }
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+function aplicarCoord() {
+  const c = lerCoordenadas($('#o-coord').value);
+  if (!c) return toast('Coordenadas inválidas. Exemplo: 37.10270, -8.35860', true);
+  definirPonto(c.lat, c.lng, true, 17);
+}
+$('#b-coord').onclick = aplicarCoord;
+$('#o-coord').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCoord(); } });
+
+$('#f-oc').onsubmit = async e => {
+  e.preventDefault();
+  const sit = $('input[name=sit]:checked');
+  const d = {
+    id: editarId, tipo: $('#o-tipo').value.trim(), situacao: sit ? sit.value : '',
+    descricao: $('#o-desc').value.trim(), dataHora: $('#o-data').value, morada: $('#o-morada').value.trim()
+  };
+  if (!d.tipo) return toast('Indique o tipo de ocorrência.', true);
+  if (!d.situacao) return toast('Escolha a situação: Normal, Médio perigo ou Perigo.', true);
+  if (!d.dataHora) return toast('Indique a data e a hora.', true);
+  if (!marcForm) return toast('Marque a localização da ocorrência (morada, coordenadas ou toque no mapa).', true);
+  const p = marcForm.getLatLng(); d.lat = p.lat; d.lng = p.lng;
+  const b = $('#b-guardar'); b.disabled = true; ocupado(true);
+  try {
+    const r = await chamar(editarId ? 'editar' : 'criar', d);
+    fecharModais();
+    await carregar(false);
+    toast(editarId ? (r.semAlteracoes ? 'Sem alterações.' : 'Ocorrência atualizada.') : 'Ocorrência registada (' + r.id + ').');
+  } catch (err) { toast(err.message, true); }
+  b.disabled = false; ocupado(false);
+};
+
+/* ---------- arranque ---------- */
+(async function () {
+  if (SEM_SERVIDOR) { msgLogin(AVISO_LINK, 'erro'); return; }
+  TOKEN = ler('oc_token');
+  if (!TOKEN) return;
+  ocupado(true);
+  try { await entrarApp(); } catch (e) { terminarSessao(''); }
+  ocupado(false);
+})();
+</script>
+</body>
+</html>
