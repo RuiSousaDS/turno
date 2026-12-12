@@ -82,6 +82,9 @@
     '@media (max-width:600px){.topo .turno-voltar,.topbar .turno-voltar{font-size:0;gap:0;padding:4px;margin-right:6px}}' +
     '.turno-aviso{background:#eef3fb;border:1px solid #b9cbe6;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;color:#1d2330;display:flex;gap:10px;align-items:flex-start}' +
     '.turno-aviso button{flex-shrink:0;background:#1a3c6e;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer}' +
+    /* fundo azul da TURNO (igual ao login) em todos os módulos */
+    'html,body{background:linear-gradient(160deg,#1a3c6e,#0e2242) fixed!important;background-color:#0e2242!important}' +
+    (ds.css || '') +
     (ds.esconder ? ds.esconder + '{display:none!important}' : '');
   var st = document.createElement('style'); st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
