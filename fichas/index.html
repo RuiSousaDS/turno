@@ -1022,10 +1022,20 @@ function extrairMandado(t){ const T=String(t||''), o={}; const L=T.split('\n').m
   const dc=T.match(/(?:cart[ãa]o\s+de\s+cidad[ãa]o|bilhete\s+de\s+identidade|identifica[çc][ãa]o\s+civil|passaporte|t[íi]tulo\s+de\s+resid[êe]ncia|\bB\.?\s?I\.?|\bC\.?\s?C\.?)\s*(?:n\.?\s*[º°o]?\.?|n[úu]mero)?\s*[:\-]?\s*([0-9][0-9A-Z \-]{4,18}[0-9A-Z])/i);
   if(dc) o.docNum=dc[1].trim().replace(/\s{2,}/g,' ');
   if(dc){ const k=norm(dc[0]); o.docTipo=/cidad|\bc\.?\s?c/.test(k)?'Cartão de Cidadão':/bilhete|\bb\.?\s?i|civil/.test(k)?'Bilhete de Identidade':/passaporte/.test(k)?'Passaporte':/resid/.test(k)?'Título de Residência':'Outro'; }
-  for(let i=0;i<L.length&&!o.nome;i++){ const m=L[i].match(/\b(arguid[oa]|nome|notificand[oa]|condenad[oa]|visad[oa]|requerid[oa]|a\s+deter|detid[oa]|desaparecid[oa])\b\s*[:\-]?\s*(.*)$/i); if(!m) continue;
-    for(const cand of [m[2],L[i+1]||'']){ const v=cand.replace(/^\s*(?:o\s+|a\s+)?(?:nome|arguid[oa]|notificand[oa]|condenad[oa]|visad[oa]|requerid[oa]|detid[oa]|desaparecid[oa])\b\s*[:\-]?\s*/i,'').replace(/[,;(].*$/,'').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g,' ').replace(/\s+/g,' ').trim();
-      if(tokensN(v).length>=2&&!/^(de|do|da)\b/i.test(v)){ o.nome=acentuar(titulo(v)); break; } } }
-  const en=T.match(/((?:tribunal|ju[ií]zo|minist[ée]rio\s+p[úu]blico|DIAP|estabelecimento\s+prisional)[^\n]{3,90})/i); if(en) o.entidade=en[1].trim();
+  /* nome: só depois de uma etiqueta com dois pontos (Arguido:, Testemunha:, Denunciado:, Nome: …), na mesma linha ou na seguinte */
+  const ETIQ=/(?:^|[\s(])(arguid[oa](?:\(a\))?|testemunha|denunciad[oa](?:\(a\))?|denunciante|ofendid[oa](?:\(a\))?|lesad[oa](?:\(a\))?|condenad[oa](?:\(a\))?|visad[oa](?:\(a\))?|requerid[oa](?:\(a\))?|notificand[oa](?:\(a\))?|detid[oa](?:\(a\))?|desaparecid[oa](?:\(a\))?|nome(?:\s+completo)?)\s*:\s*(.*)$/i;
+  const NAO_NOME=/\b(abaixo|acima|identificad|foi|condenad|pena|acess[oó]ria|senten|despacho|processo|tribunal|ju[ií]zo|mandado|notifica|residente|nascid|portador|titular|filh[oa]|natural|estado|solteir|casad|profiss|morada|rua|avenida|comarca|crime|artigo)\w*/i;
+  const nomeValido=v=>tokensN(v).length>=2&&v.split(/\s+/).length<=8&&!NAO_NOME.test(v)&&!/^(de|do|da|e)\b/i.test(v);
+  for(let i=0;i<L.length&&!o.nome;i++){ const m=L[i].match(ETIQ); if(!m) continue;
+    for(const cand of [m[2],L[i+1]||'']){ const v=cand.replace(/[,;(].*$/,'').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g,' ').replace(/\s+/g,' ').trim();
+      if(nomeValido(v)){ o.nome=acentuar(titulo(v)); break; }
+      if(cand===m[2]&&m[2].trim()) break; } }
+  /* tribunal: no cabeçalho (canto superior esquerdo) a linha do código postal tem a cidade -> "Tribunal Judicial de <cidade>" */
+  const ehTribunal=/tribunal|ju[ií]zo|comarca/i.test(T);
+  const cab=L.slice(0,25).join('\n');
+  const cp=cab.match(/\b\d{4}\s?[-–]\s?\d{3}\s+([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' .-]{1,40}?)(?=\s*(?:$|\n|[|,;]|\s{2,}|tel|fax|e-?mail|\d))/im);
+  if(ehTribunal&&cp){ const cid=titulo(cp[1].replace(/[.\s-]+$/,'').trim()); if(cid.length>=2) o.entidade='Tribunal Judicial de '+cid; }
+  if(!o.entidade){ const en=T.match(/((?:tribunal|ju[ií]zo|minist[ée]rio\s+p[úu]blico|DIAP|estabelecimento\s+prisional)[^\n]{3,90})/i); if(en) o.entidade=en[1].trim(); }
   /* inibição: trânsito em julgado + duração -> "até" */
   const tj=T.match(/tr[aâ]nsit\w*\s+em\s+julgado[^\n]{0,60}?((?:\d{1,2}\s?[\/.\-]\s?\d{1,2}\s?[\/.\-]\s?\d{2,4})|(?:\d{1,2}\s*(?:º|o)?\s*de\s+[A-Za-zçÇ]+\s+de\s+\d{4}))/i);
   if(tj){ const d=dataPT(tj[1]); if(d) o.transito=d; }
