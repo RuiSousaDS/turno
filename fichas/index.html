@@ -191,6 +191,21 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 .tag.tred{background:#c62828;color:#fff}
 .rodape{text-align:right;font-size:11px;color:#7a8580;margin-top:18px}
 @media (max-width:780px){.motivos{grid-template-columns:1fr}}
+
+/* alertas V3 */
+.alfotos{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+.alfotos img{width:calc(50% - 4px);max-width:220px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #d5dbd8;cursor:zoom-in;background:#f2f4f3}
+.alfotos.edit .ft{display:flex;flex-direction:column;gap:4px;width:calc(50% - 4px);max-width:220px}
+.alfotos.edit .ft img{width:100%}
+.zoomfoto{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center}
+.zoomfoto img{max-width:100%;max-height:100%}
+.blocomot{border:2px solid #f0c2c2;background:#fff8f8;border-radius:10px;padding:10px 12px;margin:10px 0 12px}
+.lerdocs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.lerdocs label.btn{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.sugest{display:flex;gap:6px;flex-wrap:wrap;margin-top:-4px}
+.tag.tcinza{background:#e3e6e5;color:#4b5551}
+.alc.desap{border-color:#b26a00;background:#fffaf2}.alc.desap .alm{color:#8a4b00}
+@media (max-width:520px){.lerdocs{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -217,6 +232,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
     <button class="mi" onclick="go('#pesquisa')"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg><div><b>Fichas guardadas</b><span id="homeCount">—</span></div></button>
     <button class="mi red" onclick="go('#consulta')"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg><div><b>Consultar pessoa</b><span>Verificar se consta algum alerta</span></div></button>
     <button class="mi red" id="miAlertas" style="display:none" onclick="go('#alertas')"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1z"/></svg><div><b>Alertas</b><span>Criar e gerir alertas (Comando / Administrador)</span></div></button>
+<button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
     <button class="mi" onclick="importar()"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/></svg><div><b>Importar ficheiro</b><span>Juntar fichas recebidas de outro militar</span></div></button>
     <button class="mi" onclick="exportarTodas()"><svg viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2 .8L8.9 12.7a3 3 0 0 0 0-1.4L16 7.2A3 3 0 1 0 15 5a3 3 0 0 0 .1.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.2a2.8 2.8 0 0 0-.1.6 3 3 0 1 0 3-3z"/></svg><div><b>Exportar / partilhar</b><span>Criar ficheiro com todas as fichas</span></div></button>
     <button class="mi" onclick="go('#apagados')"><svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg><div><b>Fichas apagadas</b><span id="homeDel">Restaurar ou eliminar de vez</span></div></button>
@@ -270,6 +286,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <section class="view" id="v-consulta"></section>
 <section class="view" id="v-alertas"></section>
 <section class="view" id="v-alerta"></section>
+<section class="view" id="v-desaparecidos"></section>
 </main>
 
 <div class="actionbar noprint" id="actionbar" style="display:none">
@@ -795,17 +812,20 @@ async function importarFicheiro(f){
 }
 
 /* =====================================================================
-   SESSÃO (login das Ocorrências) E ALERTAS DE INDIVÍDUOS
+   SESSÃO (login das Ocorrências) E ALERTAS DE INDIVÍDUOS — V3 (13/12/2026)
    ===================================================================== */
 const API='https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
-const MOTIVOS_AL=['Mandado de Detenção e Condução','Mandado de Detenção','Notificação Pendente','PROCURADO'];
+const MOTIVOS_AL=['Mandado de Detenção e Condução (Tribunal)','Mandado de Detenção e Condução (Est. Prisional)','Inibição de conduzir','Notificação Pendente','Procurado','Desaparecido'];
+const M_INIB='Inibição de conduzir', M_PROC='Procurado', M_DESAP='Desaparecido', M_NOTIF='Notificação Pendente';
 const TIPOS_DOC_AL=['Cartão de Cidadão','Título de Residência','Passaporte','Bilhete de Identidade','Outro'];
+const MAX_FOTOS_DESAP=2;
 let SESS=null; try{ SESS=JSON.parse(localStorage.getItem('rsdb_sess')||'null'); }catch(e){}
 const semSessao=()=>{ try{ return sessionStorage.getItem('rsdb_semsessao')==='1'; }catch(e){ return false; } };
 const eGestor=()=>!!(SESS&&(SESS.admin||SESS.comando));
 function setSess(s){ SESS=s; try{ s?localStorage.setItem('rsdb_sess',JSON.stringify(s)):localStorage.removeItem('rsdb_sess'); }catch(e){} atualizarUser(); }
 function atualizarUser(){ const b=$('#btnUser'); if(b) b.textContent=SESS?'nº '+SESS.numero:'Entrar';
   const m=$('#miAlertas'); if(m) m.style.display=eGestor()?'':'none';
+  const md=$('#miDesap'); if(md) md.style.display=SESS?'':'none';
   const e=$('#estadoAl'); if(e){ e.className='alertbar '+(SESS?'ok':'cinza');
     e.innerHTML=SESS?`✔ Verificação de alertas ativa — nº ${esc(SESS.numero)} (${esc(SESS.perfil||'Utilizador')})`:`⚠ Sem sessão: as pesquisas <b>não</b> verificam alertas. <a href="#login">Entrar</a>`; } }
 async function chamar(acao,dados){ let r;
@@ -879,12 +899,18 @@ function bip(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(
   setTimeout(()=>a.close(),1500); }catch(e){} try{ navigator.vibrate&&navigator.vibrate([300,120,300,120,300]); }catch(e){} }
 const dmy=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s.split('-').reverse().join('/'):(s||'');
 function linhaAl(k,v){ return v?`<tr><td>${k}</td><td>${esc(v)}</td></tr>`:''; }
+function periodoInib(a){ return a.motivo!==M_INIB?'':[a.duracao,a.transito?'trânsito em julgado '+dmy(a.transito):'',a.ate?'até '+dmy(a.ate):''].filter(Boolean).join(' · '); }
+function fotosHTML(l){ return l&&l.length?`<div class="alfotos">${l.map(s=>`<img src="${esc(s)}" alt="Fotografia" data-zoom="1">`).join('')}</div>`:''; }
 function cartaoAlerta(a){ return `<div class="alc" data-al="${esc(a.id)}"><div class="alm">${esc(a.motivo)}</div>
   ${a.nivel?`<div class="niv ${a.nivel}">${a.nivel==='forte'?'● CORRESPONDÊNCIA FORTE':'● POSSÍVEL CORRESPONDÊNCIA'} — ${esc(a.razao||'')}</div>`:''}
+  ${fotosHTML(a.fotos)}
   <table>${linhaAl('Nome',a.nome)}${linhaAl('Data nasc.',dmy(a.dataNasc))}${linhaAl('Documento',[a.docTipo,a.docNum].filter(Boolean).join(' '))}
+  ${linhaAl('Motivo da procura',a.motivoProcura)}${linhaAl('Inibição',periodoInib(a))}
   ${linhaAl('N.º processo',a.processo)}${linhaAl('N.º registo',a.registo)}${linhaAl('Entidade',a.entidade)}${linhaAl('Observações',a.observacoes)}
   ${linhaAl('Alerta',a.id+(a.criadoEm?' · registado '+dmy(String(a.criadoEm).slice(0,10)):''))}</table>
   <div class="alacts"><button type="button" class="btn sm danger" data-conc="${esc(a.id)}">Marcar como concluído</button></div></div>`; }
+function ampliarFoto(src){ const z=document.createElement('div'); z.className='zoomfoto'; z.innerHTML=`<img src="${esc(src)}" alt="">`; z.onclick=()=>z.remove(); document.body.appendChild(z); }
+document.addEventListener('click',e=>{ const i=e.target.closest&&e.target.closest('img[data-zoom]'); if(i) ampliarFoto(i.src); });
 function mostrarAlertas(lista){ return new Promise(res=>{ bip();
   const d=document.createElement('dialog'); d.className='dlg alerta';
   d.innerHTML=`<h4>⚠ ALERTA — CONSTA</h4><div class="db">${lista.map(cartaoAlerta).join('')}
@@ -900,7 +926,7 @@ function mostrarAlertas(lista){ return new Promise(res=>{ bip();
   d.showModal(); }); }
 async function concluirAlerta(id){
   const {v,vals}=await dialogo('Concluir alerta '+esc(id),`<p style="margin-top:0">Breve texto sobre o que foi feito (fica registado com o seu número, data e hora):</p>
-    <textarea name="txt" rows="3" style="width:100%;border:1.5px solid #8e9894;border-radius:7px;padding:8px" placeholder="Ex.: Detido e conduzido ao Tribunal de Albufeira"></textarea>`,
+    <textarea name="txt" rows="3" style="width:100%;border:1.5px solid #8e9894;border-radius:7px;padding:8px" placeholder="Ex.: Detido e conduzido ao Tribunal de Albufeira / Pessoa localizada"></textarea>`,
     [{t:'Cancelar',v:null,cls:'sec2'},{t:'Concluir',v:1}]);
   if(!v) return false;
   try{ await chamar('alertaConcluir',{id,texto:vals.txt}); _cacheAl.clear(); toast('Alerta concluído'); return true; }
@@ -956,25 +982,94 @@ async function lerDocFoto(prog){ const src=await fotoParaSrc('Documento de ident
   let frente=null; if(!r||r.emissor==='PRT'){ try{ const w=await workerTXT(prog); const {data}=await w.recognize(preparaCanvas(await carregaImg(src),0,0)); frente=nomeDaFrente(data.text); }catch(e){} }
   if(!r&&!frente) return {P:{},av:['Não foi possível ler o documento. Se for um cartão, fotografe o verso (linhas <<<), de frente e com boa luz.']};
   return extrairP(r,frente); }
-/* mandados / notificações: texto livre em português */
+
+/* ---------- mandados, ofícios e notificações: texto livre em português ---------- */
+const MESES_PT={janeiro:1,fevereiro:2,'março':3,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12};
+const NUM_PT={um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezasseis:16,dezassete:17,dezoito:18,dezanove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60};
+const p2=n=>String(n).padStart(2,'0');
+function isoDe(d,m,a){ a=+a; if(a<100) a+=2000; d=+d; m=+m; if(!(d>=1&&d<=31&&m>=1&&m<=12&&a>=1900&&a<=2100)) return ''; return `${a}-${p2(m)}-${p2(d)}`; }
+function dataPT(s){ s=String(s||''); let m=s.match(/(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{2,4})/); if(m) return isoDe(m[1],m[2],m[3]);
+  m=norm(s).match(/(\d{1,2})\s*(?:º|o)?\s*de\s+([a-zç]+)\s+de\s+(\d{4})/); if(m&&MESES_PT[m[2]]) return isoDe(m[1],MESES_PT[m[2]],m[3]); return ''; }
+function numPT(t){ t=norm(t).trim(); if(/^\d+$/.test(t)) return +t; const p=t.split(/\s+e\s+/); let s=0;
+  for(const x of p){ if(!(x in NUM_PT)) return NaN; s+=NUM_PT[x]; } return s; }
+/** Duração da inibição a partir do texto: devolve {texto, anos, meses, dias} ou null */
+function duracaoInib(T){ const n=norm(T);
+  const i=n.search(/(inibi[cç][aã]o|proibi[cç][aã]o)\s+de\s+conduzir/); if(i<0) return null;
+  const zona=n.slice(i,i+300);
+  const NUM='(\\d{1,3}|(?:[a-zç]+)(?:\\s+e\\s+[a-zç]+)?)';
+  const re=new RegExp(NUM+'\\s*(?:\\(\\s*[a-zç ]+\\s*\\)|\\(\\s*\\d+\\s*\\))?\\s*(anos?|m[eê]s(?:es)?|dias?)\\b','g');
+  const d={anos:0,meses:0,dias:0}, partes=[]; let m, achou=false, fim=-1;
+  while((m=re.exec(zona))){ const v=numPT(m[1]); if(!(v>0)) continue; const u=m[2];
+    if(achou&&!/^\s*(e|,)\s*$/.test(zona.slice(fim,m.index))) break; /* só "1 ano e 6 meses"; ignora outros prazos do texto */
+    fim=m.index+m[0].length;
+    if(/^ano/.test(u)) d.anos+=v; else if(/^m/.test(u)) d.meses+=v; else d.dias+=v;
+    partes.push(v+' '+(/^ano/.test(u)?(v===1?'ano':'anos'):/^m/.test(u)?(v===1?'mês':'meses'):(v===1?'dia':'dias'))); achou=true;
+    if(partes.length>=3) break; }
+  return achou?{texto:partes.join(' e '),...d}:null; }
+function somarDuracao(iso,d){ if(!iso||!d) return ''; const [a,m,dd]=iso.split('-').map(Number);
+  const r=new Date(Date.UTC(a+(d.anos||0),m-1+(d.meses||0),dd+(d.dias||0))); return r.toISOString().slice(0,10); }
+/** Duração escrita à mão ("6 meses", "1 ano e 3 meses", "90 dias") */
+function duracaoDeTexto(t){ return duracaoInib('inibição de conduzir '+t); }
 function extrairMandado(t){ const T=String(t||''), o={}; const L=T.split('\n').map(s=>s.trim()).filter(Boolean); const n=norm(T);
-  if(/mandado\s+de\s+deten/.test(n)) o.motivo=/condu[cç]/.test(n)?'Mandado de Detenção e Condução':'Mandado de Detenção';
-  else if(/notifica/.test(n)) o.motivo='Notificação Pendente';
+  if(/desaparecid/.test(n)) o.motivo=M_DESAP;
+  else if(/(inibi[cç][aã]o|proibi[cç][aã]o)\s+de\s+conduzir/.test(n)) o.motivo=M_INIB;
+  else if(/mandado\s+de\s+deten/.test(n)) o.motivo=/estabelecimento\s+prisional|cumprimento\s+(da|de)\s+pena|pris[aã]o\s+efetiva|pena\s+de\s+pris[aã]o/.test(n)?'Mandado de Detenção e Condução (Est. Prisional)':'Mandado de Detenção e Condução (Tribunal)';
+  else if(/notifica/.test(n)) o.motivo=M_NOTIF;
   const pr=T.match(/\b(\d{1,6}\s?\/\s?\d{2}\s?\.\s?\d\s?[A-Z][A-Z0-9]{2,9})\b/); if(pr) o.processo=pr[1].replace(/\s+/g,'');
   const dn=T.match(/nasc\w*[^0-9\n]{0,40}(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{4})/i);
-  if(dn) o.dataNasc=`${dn[3]}-${dn[2].padStart(2,'0')}-${dn[1].padStart(2,'0')}`;
+  if(dn) o.dataNasc=isoDe(dn[1],dn[2],dn[3])||undefined;
   const rg=T.match(/(?:registo|refer[êe]ncia)\s*(?:n\.?\s*[º°o]?\.?|n[úu]mero)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\/.\-]{2,30})/i); if(rg) o.registo=rg[1];
   const dc=T.match(/(?:cart[ãa]o\s+de\s+cidad[ãa]o|bilhete\s+de\s+identidade|identifica[çc][ãa]o\s+civil|passaporte|t[íi]tulo\s+de\s+resid[êe]ncia|\bB\.?\s?I\.?|\bC\.?\s?C\.?)\s*(?:n\.?\s*[º°o]?\.?|n[úu]mero)?\s*[:\-]?\s*([0-9][0-9A-Z \-]{4,18}[0-9A-Z])/i);
   if(dc) o.docNum=dc[1].trim().replace(/\s{2,}/g,' ');
   if(dc){ const k=norm(dc[0]); o.docTipo=/cidad|\bc\.?\s?c/.test(k)?'Cartão de Cidadão':/bilhete|\bb\.?\s?i|civil/.test(k)?'Bilhete de Identidade':/passaporte/.test(k)?'Passaporte':/resid/.test(k)?'Título de Residência':'Outro'; }
-  for(let i=0;i<L.length&&!o.nome;i++){ const m=L[i].match(/\b(arguid[oa]|nome|notificand[oa]|condenad[oa]|visad[oa]|requerid[oa]|a\s+deter|detid[oa])\b\s*[:\-]?\s*(.*)$/i); if(!m) continue;
-    for(const cand of [m[2],L[i+1]||'']){ const v=cand.replace(/[,;(].*$/,'').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g,' ').replace(/\s+/g,' ').trim();
+  for(let i=0;i<L.length&&!o.nome;i++){ const m=L[i].match(/\b(arguid[oa]|nome|notificand[oa]|condenad[oa]|visad[oa]|requerid[oa]|a\s+deter|detid[oa]|desaparecid[oa])\b\s*[:\-]?\s*(.*)$/i); if(!m) continue;
+    for(const cand of [m[2],L[i+1]||'']){ const v=cand.replace(/^\s*(?:o\s+|a\s+)?(?:nome|arguid[oa]|notificand[oa]|condenad[oa]|visad[oa]|requerid[oa]|detid[oa]|desaparecid[oa])\b\s*[:\-]?\s*/i,'').replace(/[,;(].*$/,'').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g,' ').replace(/\s+/g,' ').trim();
       if(tokensN(v).length>=2&&!/^(de|do|da)\b/i.test(v)){ o.nome=acentuar(titulo(v)); break; } } }
-  const en=T.match(/((?:tribunal|ju[ií]zo|minist[ée]rio\s+p[úu]blico|DIAP)[^\n]{3,90})/i); if(en) o.entidade=en[1].trim();
+  const en=T.match(/((?:tribunal|ju[ií]zo|minist[ée]rio\s+p[úu]blico|DIAP|estabelecimento\s+prisional)[^\n]{3,90})/i); if(en) o.entidade=en[1].trim();
+  /* inibição: trânsito em julgado + duração -> "até" */
+  const tj=T.match(/tr[aâ]nsit\w*\s+em\s+julgado[^\n]{0,60}?((?:\d{1,2}\s?[\/.\-]\s?\d{1,2}\s?[\/.\-]\s?\d{2,4})|(?:\d{1,2}\s*(?:º|o)?\s*de\s+[A-Za-zçÇ]+\s+de\s+\d{4}))/i);
+  if(tj){ const d=dataPT(tj[1]); if(d) o.transito=d; }
+  const du=duracaoInib(T); if(du) o.duracao=du.texto;
+  if(o.transito&&du) o.ate=somarDuracao(o.transito,du);
+  Object.keys(o).forEach(k=>{ if(o[k]===undefined) delete o[k]; });
   return o; }
-async function lerMandadoFoto(prog){ const src=await fotoParaSrc('Mandado / notificação','',2400); if(!src) return null;
-  const w=await workerTXT(prog); prog('A ler o texto do documento…');
-  const {data}=await w.recognize(preparaCanvas(await carregaImg(src),0,0)); return {texto:data.text,o:extrairMandado(data.text)}; }
+
+/* ---------- vários ficheiros: imagens, fotografias ou PDF ---------- */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/';
+let _pdfjs=null;
+function carregarPDFjs(){ if(_pdfjs) return _pdfjs;
+  _pdfjs=new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=PDFJS+'pdf.min.js';
+    s.onload=()=>{ pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'; res(pdfjsLib); };
+    s.onerror=()=>{ _pdfjs=null; rej(new Error('Sem internet para abrir PDF.')); }; document.head.appendChild(s); });
+  return _pdfjs; }
+async function textoDePDF(file,prog){ const lib=await carregarPDFjs(); const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
+  const n=Math.min(pdf.numPages,10); let out='';
+  for(let p=1;p<=n;p++){ prog(`PDF "${file.name}": página ${p} de ${n}…`); const pg=await pdf.getPage(p);
+    const tc=await pg.getTextContent(); let t=''; tc.items.forEach(it=>{ t+=it.str+(it.hasEOL?'\n':' '); });
+    if(t.replace(/\s/g,'').length<40){ // página digitalizada: ler a imagem
+      const vp=pg.getViewport({scale:2}); const c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height;
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+      const w=await workerTXT(prog); const {data}=await w.recognize(preparaCanvas(c,0,0)); t=data.text; }
+    out+=t+'\n'; }
+  return out; }
+/** Lê todos os ficheiros e junta os dados. Devolve {o, texto, av, resumo} */
+async function lerFicheirosAlerta(files,prog){
+  let texto='', id=null; const av=[], resumo=[];
+  for(let i=0;i<files.length;i++){ const f=files[i], tag=`Ficheiro ${i+1} de ${files.length}`;
+    try{
+      if(f.type==='application/pdf'||/\.pdf$/i.test(f.name||'')){ prog(tag+' (PDF)…'); const t=await textoDePDF(f,s=>prog(tag+' — '+s)); texto+=t+'\n'; resumo.push(`${f.name||'PDF'}: texto lido`); continue; }
+      const src=f.src||await compress(f,2200,.9);
+      prog(tag+': a ler o texto…'); const w=await workerTXT(s=>prog(tag+' — '+s));
+      const {data}=await w.recognize(preparaCanvas(await carregaImg(src),0,0)); const t=data.text||'';
+      const palavras=(t.match(/[A-Za-zÀ-ÿ]{3,}/g)||[]).length;
+      let mrz=null;
+      if(/<{2,}/.test(t)||palavras<60){ prog(tag+': a procurar o código MRZ (linhas <<<)…'); mrz=await lerMRZ(src,s=>prog(tag+' — '+s)); }
+      if(mrz){ const r=extrairP(mrz,nomeDaFrente(t)); if(!id||(r.P.nome&&r.P.docNum)) id=r; av.push(...r.av); resumo.push(`${f.name||'Fotografia'}: documento de identificação`); }
+      else{ texto+=t+'\n'; resumo.push(`${f.name||'Fotografia'}: texto lido`); }
+    }catch(e){ av.push(`${f.name||'Ficheiro '+(i+1)}: não foi possível ler (${e.message||e}).`); } }
+  const o=extrairMandado(texto);
+  if(id){ ['nome','dataNasc','docNum','docTipo'].forEach(k=>{ if(id.P[k]) o[k]=id.P[k]; }); }
+  return {o,texto,av,resumo}; }
 
 /* ---------- ecrã "Consultar pessoa" ---------- */
 function montarConsulta(){ const v=$('#v-consulta'); if(v.firstChild) return;
@@ -998,6 +1093,21 @@ function montarConsulta(){ const v=$('#v-consulta'); if(v.firstChild) return;
     if(!consultaValida(q)){ toast('Indique o nome completo (nome e apelido) ou o n.º do documento.'); return; }
     const el=$('#csRes'); el.dataset.q=JSON.stringify(q); _cacheAl.clear(); verificarEMostrar(q,el,'cons:'+Date.now()); }; }
 
+/* ---------- Desaparecidos (todos os utilizadores com sessão) ---------- */
+async function montarDesaparecidos(){ const v=$('#v-desaparecidos');
+  if(!SESS){ v.innerHTML='<div class="empty">Entre com a sua conta para ver os desaparecidos.</div>'; return; }
+  v.innerHTML='<div class="empty">A carregar…</div>';
+  try{ const l=(await chamar('alertasDesaparecidos')).desaparecidos;
+    v.innerHTML=`<p class="count">${l.length} desaparecido${l.length===1?'':'s'} ativo${l.length===1?'':'s'}. Toque numa fotografia para ampliar.</p>`+
+      (l.length?l.map(a=>`<div class="alc desap" data-al="${esc(a.id)}"><div class="alm">Desaparecido</div>${fotosHTML(a.fotos)}
+        <table>${linhaAl('Nome',a.nome)}${linhaAl('Data nasc.',dmy(a.dataNasc))}${linhaAl('Documento',[a.docTipo,a.docNum].filter(Boolean).join(' '))}
+        ${linhaAl('N.º processo',a.processo)}${linhaAl('Entidade',a.entidade)}${linhaAl('Observações',a.observacoes)}${linhaAl('Alerta',a.id+' · registado '+dmy(String(a.criadoEm).slice(0,10)))}</table>
+        <div class="alacts"><button type="button" class="btn sm danger" data-conc="${esc(a.id)}">Pessoa localizada — concluir</button></div></div>`).join('')
+       :'<div class="empty">Não há desaparecidos ativos.</div>')+
+      '<div class="aviso-of">Confirme obrigatoriamente em sistema oficial antes de qualquer diligência.</div>';
+    v.onclick=async e=>{ const id=e.target.dataset&&e.target.dataset.conc; if(!id) return; if(await concluirAlerta(id)) montarDesaparecidos(); }; }
+  catch(e){ v.innerHTML=`<div class="empty err">${esc(e.message)}</div>`; if(e.sessao) setTimeout(()=>go('#login'),1200); } }
+
 /* ---------- gestão de alertas (Administrador / Comando) ---------- */
 let LISTA_AL=[], tabAl='Ativo';
 async function carregarAlertas(){ const el=$('#alLista'); el.innerHTML='<div class="empty">A carregar…</div>';
@@ -1008,7 +1118,9 @@ function desenharAlertas(){ const q=norm($('#alQ').value), qm=normMat($('#alQ').
   $('#alCount').textContent=`${l.length} alerta${l.length===1?'':'s'} ${tabAl==='Ativo'?'ativo':'concluído'}${l.length===1?'':'s'}`;
   $('#alLista').innerHTML=l.length?l.map(a=>`<div class="card alcard" data-id="${esc(a.id)}"><div class="info">
     <div class="nm">${esc(a.nome)}</div>
-    <div class="sub"><span class="tag tred">${esc(a.motivo)}</span>${a.processo?'Proc. '+esc(a.processo)+' · ':''}${a.dataNasc?'Nasc. '+esc(dmy(a.dataNasc))+' · ':''}${a.docNum?'Doc. '+esc(a.docNum):''}</div>
+    <div class="sub"><span class="tag tred">${esc(a.motivo)}</span>${a.terminada?'<span class="tag tcinza">Inibição terminada</span>':''}${a.nFotos?`<span class="tag">📷 ${a.nFotos}</span>`:''}${a.processo?'Proc. '+esc(a.processo)+' · ':''}${a.dataNasc?'Nasc. '+esc(dmy(a.dataNasc))+' · ':''}${a.docNum?'Doc. '+esc(a.docNum):''}</div>
+    ${a.motivo===M_INIB&&a.ate?`<div class="sub">Inibição até <b>${esc(dmy(a.ate))}</b>${a.duracao?' ('+esc(a.duracao)+')':''}</div>`:''}
+    ${a.motivo===M_PROC&&a.motivoProcura?`<div class="sub">${esc(a.motivoProcura)}</div>`:''}
     <div class="sub">${esc(a.id)} · criado por nº ${esc(a.criadoPor)} em ${esc(a.criadoEm)}${a.estado==='Concluído'?`<br><b>Concluído</b> por nº ${esc(a.concluidoPor)} em ${esc(a.concluidoEm)}: ${esc(a.conclusao)}`:''}</div>
    </div></div>`).join(''):'<div class="empty">Nenhum alerta.</div>'; }
 function montarAlertas(){ const v=$('#v-alertas'); if(v.firstChild) return;
@@ -1023,20 +1135,31 @@ function montarAlertas(){ const v=$('#v-alertas'); if(v.firstChild) return;
 function formAlertaHTML(a){ const sel=(l,v)=>l.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
   return `<div class="sec"><h3>${a.id?'Alerta '+esc(a.id)+(a.estado==='Concluído'?' — CONCLUÍDO':''):'Novo alerta'}</h3><div class="pad form-al">
   <div class="lbl2">Motivo</div><div class="motivos">${MOTIVOS_AL.map(m=>`<label><input type="radio" name="alMot" value="${esc(m)}" ${a.motivo===m?'checked':''}>${esc(m)}</label>`).join('')}</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px">
-   <button type="button" class="btn sec2 sm" id="afDoc">📷 Ler documento de identificação</button>
-   <button type="button" class="btn sec2 sm" id="afMand">📷 Ler mandado / notificação</button></div>
-  <p id="afEst" style="font-size:13px;margin:4px 0 10px">As fotografias servem só para ler os dados: <b>não são guardadas</b>. Confirme sempre os campos.</p>
+  <div class="lerdocs">
+   <button type="button" class="btn sec2 sm" id="afFoto">📷 Fotografar documento / mandado</button>
+   <label class="btn sec2 sm" id="afFichL">📄 Escolher ficheiros (imagens ou PDF)<input type="file" id="afFich" multiple accept="image/*,application/pdf,.pdf" hidden></label></div>
+  <p id="afEst" style="font-size:13px;margin:4px 0 10px">Pode juntar vários ficheiros (documento de identificação, mandado, ofício…): a app lê-os todos e preenche os campos vazios. Os ficheiros servem só para ler os dados: <b>não são guardados</b>. Confirme sempre os campos.</p>
   <div class="set-row"><label>Nome completo *</label><input id="afNome" value="${esc(a.nome||'')}" autocomplete="off"></div>
   <div class="set-row"><label>Data de nascimento</label><input id="afDn" type="date" value="${esc(a.dataNasc||'')}"></div>
   <div class="set-row"><label>Tipo de documento</label><select id="afDocT"><option value=""></option>${sel(TIPOS_DOC_AL,a.docTipo)}</select></div>
   <div class="set-row"><label>N.º do documento</label><input id="afDocN" value="${esc(a.docNum||'')}" autocomplete="off"></div>
+  <div class="blocomot" id="afBInib"><div class="lbl2">Período da inibição de conduzir</div>
+   <div class="set-row"><label>Data do trânsito em julgado</label><input id="afTrans" type="date" value="${esc(a.transito||'')}"></div>
+   <div class="set-row"><label>Duração <span class="np">(ex.: 6 meses, 1 ano e 3 meses, 90 dias)</span></label><input id="afDur" value="${esc(a.duracao||'')}" autocomplete="off"></div>
+   <div class="set-row"><label>Até * <span class="np">(calculado pelo trânsito + duração; pode alterar)</span></label><input id="afAte" type="date" value="${esc(a.ate||'')}"></div>
+   <p class="np" id="afAteInfo" style="margin:0">Depois desta data o alerta deixa de aparecer nas pesquisas. Confirme a data no ofício.</p></div>
+  <div class="blocomot" id="afBProc"><div class="set-row"><label>Motivo da procura *</label><input id="afPMot" value="${esc(a.motivoProcura||'')}" placeholder="Ex.: Falar com militar …" autocomplete="off"></div>
+   <div class="sugest"><button type="button" class="chip" data-sug="Falar com militar ">Falar com militar …</button><button type="button" class="chip" data-sug="Assunto pendente, falar com militar ">Assunto pendente, falar com militar …</button></div></div>
+  <div class="blocomot" id="afBDesap"><div class="lbl2">Fotografias da pessoa (máx. ${MAX_FOTOS_DESAP})</div>
+   <div class="alfotos edit" id="afFotos"></div>
+   <button type="button" class="btn sec2 sm" id="afAddFoto">📷 Adicionar fotografia</button>
+   <p class="np" style="margin:6px 0 0">As fotografias ficam guardadas numa pasta privada do Drive da aplicação e são apagadas quando o alerta é apagado. Todos os utilizadores as veem na lista de Desaparecidos.</p></div>
   <div class="set-row"><label>N.º de registo <span class="np">(obrigatório na notificação)</span></label><input id="afReg" value="${esc(a.registo||'')}" autocomplete="off"></div>
   <div class="set-row"><label>N.º de processo <span class="np">(obrigatório na notificação)</span></label><input id="afProc" value="${esc(a.processo||'')}" autocomplete="off"></div>
   <div class="set-row"><label>Entidade / Tribunal</label><input id="afEnt" value="${esc(a.entidade||'')}"></div>
   <div class="set-row"><label>Observações</label><textarea id="afObs" rows="3">${esc(a.observacoes||'')}</textarea></div>
   ${a.id?`<p class="fmeta">Criado por nº ${esc(a.criadoPor)} em ${esc(a.criadoEm)}${a.alteradoPor?` · alterado por nº ${esc(a.alteradoPor)} em ${esc(a.alteradoEm)}`:''}${a.estado==='Concluído'?`<br><b>Concluído</b> por nº ${esc(a.concluidoPor)} em ${esc(a.concluidoEm)}: ${esc(a.conclusao)}`:''}</p>`:''}
-  <details id="afTxtW" style="display:none;margin-bottom:10px"><summary>Texto lido do documento</summary><textarea id="afTxt" rows="8" readonly style="width:100%;font-size:12px"></textarea></details>
+  <details id="afTxtW" style="display:none;margin-bottom:10px"><summary>Texto lido dos ficheiros</summary><textarea id="afTxt" rows="8" readonly style="width:100%;font-size:12px"></textarea></details>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
    <button type="button" class="btn" id="afGuardar">${a.id?'Guardar alterações':'Criar alerta'}</button>
    ${a.id&&a.estado==='Ativo'?'<button type="button" class="btn sec2" id="afConc">Marcar como concluído</button>':''}
@@ -1051,28 +1174,54 @@ async function montarFormAlerta(id){ const v=$('#v-alerta');
     a=LISTA_AL.find(x=>x.id===id); if(!a){ toast('Alerta não encontrado'); go('#alertas'); return; } }
   v.innerHTML=formAlertaHTML(a);
   const est=h=>$('#afEst').innerHTML=h;
-  const preenche=(o)=>{ const map={nome:'#afNome',dataNasc:'#afDn',docNum:'#afDocN',registo:'#afReg',processo:'#afProc',entidade:'#afEnt'}; const feitos=[];
+  const motivo=()=>{ const m=v.querySelector('input[name=alMot]:checked'); return m?m.value:''; };
+  const blocos=()=>{ const m=motivo(); $('#afBInib').style.display=m===M_INIB?'':'none'; $('#afBProc').style.display=m===M_PROC?'':'none'; $('#afBDesap').style.display=m===M_DESAP?'':'none'; };
+  v.querySelector('.motivos').addEventListener('change',blocos); blocos();
+  /* inibição: calcular o "até" */
+  let ateAuto=!a.ate;
+  const calcAte=()=>{ const t=$('#afTrans').value, d=duracaoDeTexto($('#afDur').value);
+    if(t&&d&&ateAuto){ $('#afAte').value=somarDuracao(t,d); $('#afAteInfo').textContent=`Calculado: ${dmy(t)} + ${d.texto} = ${dmy($('#afAte').value)}. Pode alterar. Depois desta data o alerta deixa de aparecer nas pesquisas.`; } };
+  $('#afTrans').addEventListener('change',calcAte); $('#afDur').addEventListener('input',calcAte);
+  $('#afAte').addEventListener('input',()=>{ ateAuto=!$('#afAte').value; });
+  v.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{ const i=$('#afPMot'); if(!i.value.trim()) i.value=b.dataset.sug; i.focus(); i.setSelectionRange(i.value.length,i.value.length); });
+  /* fotografias do desaparecido: {id} já gravadas ou {src} novas */
+  let FOTOS=[];
+  const desenhaFotos=()=>{ $('#afFotos').innerHTML=FOTOS.map((f,i)=>`<div class="ft"><img src="${esc(f.src)}" alt="Fotografia ${i+1}" data-zoom="1"><button type="button" class="btn sm danger" data-rm="${i}">Retirar</button></div>`).join('')||'<span class="np">Sem fotografias.</span>';
+    $('#afAddFoto').style.display=FOTOS.length>=MAX_FOTOS_DESAP?'none':''; };
+  $('#afFotos').addEventListener('click',e=>{ const i=e.target.dataset.rm; if(i!==undefined){ FOTOS.splice(+i,1); desenhaFotos(); } });
+  $('#afAddFoto').onclick=async()=>{ if(FOTOS.length>=MAX_FOTOS_DESAP) return; try{ const src=await fotoParaSrc('Fotografia da pessoa desaparecida','pessoa',1200); if(src){ FOTOS.push({src}); desenhaFotos(); } }catch(e){ alert('Não foi possível ler esta imagem.'); } };
+  desenhaFotos();
+  if(a.id&&a.nFotos){ $('#afFotos').innerHTML='<span class="np">A carregar fotografias…</span>';
+    chamar('alertaFotos',{id:a.id}).then(r=>{ FOTOS=r.fotos.filter(f=>f.src); desenhaFotos(); }).catch(e=>{ $('#afFotos').innerHTML=`<span class="err">${esc(e.message)}</span>`; }); }
+  const preenche=(o)=>{ const map={nome:'#afNome',dataNasc:'#afDn',docNum:'#afDocN',registo:'#afReg',processo:'#afProc',entidade:'#afEnt',transito:'#afTrans',duracao:'#afDur',ate:'#afAte'}; const feitos=[];
     for(const k in map) if(o[k]&&!$(map[k]).value){ $(map[k]).value=o[k]; feitos.push(k); }
+    if(o.ate&&feitos.includes('ate')){ ateAuto=true; $('#afAteInfo').textContent=`Calculado a partir do ofício: ${dmy(o.transito)} + ${o.duracao} = ${dmy(o.ate)}. Confirme e altere se for preciso.`; }
     if(o.docTipo&&!$('#afDocT').value){ $('#afDocT').value=o.docTipo; }
-    if(o.motivo&&!v.querySelector('input[name=alMot]:checked')){ const r=v.querySelector(`input[name=alMot][value="${CSS.escape(o.motivo)}"]`); if(r) r.checked=true; }
+    if(o.motivo&&!motivo()){ const r=v.querySelector(`input[name=alMot][value="${CSS.escape(o.motivo)}"]`); if(r){ r.checked=true; blocos(); } }
     return feitos; };
-  $('#afDoc').onclick=async()=>{ try{ const r=await lerDocFoto(t=>est(esc(t))); if(!r){ est(''); return; }
-      const f=preenche(r.P); est((f.length||r.P.docTipo?'<span class="okk">✔ Dados lidos e colocados nos campos vazios. Confirme.</span> ':'<span class="av">Não foram lidos dados novos.</span> ')+r.av.map(x=>`<span class="av">⚠ ${esc(x)}</span>`).join(' ')); }
-    catch(e){ est(`<span class="err">Erro na leitura: ${esc(e.message||e)}</span>`); } };
-  $('#afMand').onclick=async()=>{ try{ const r=await lerMandadoFoto(t=>est(esc(t))); if(!r){ est(''); return; }
-      const f=preenche(r.o); $('#afTxt').value=r.texto; $('#afTxtW').style.display='block';
-      est(f.length||r.o.motivo?`<span class="okk">✔ Lido: ${esc([r.o.motivo,...f.map(k=>({nome:'nome',dataNasc:'data de nascimento',docNum:'n.º documento',registo:'n.º registo',processo:'n.º processo',entidade:'entidade'}[k]))].filter(Boolean).join(', '))}.</span> Confirme e complete à mão o que faltar (o texto lido está abaixo).`:'<span class="av">Não foi possível identificar os campos. Copie do texto lido abaixo ou preencha à mão.</span>'); }
-    catch(e){ est(`<span class="err">Erro na leitura: ${esc(e.message||e)}</span>`); } };
-  $('#afGuardar').onclick=async e=>{ const m=v.querySelector('input[name=alMot]:checked');
-    const d={id:a.id,motivo:m?m.value:'',nome:$('#afNome').value.trim(),dataNasc:$('#afDn').value,docTipo:$('#afDocT').value,docNum:$('#afDocN').value.trim(),
+  const NOMES={nome:'nome',dataNasc:'data de nascimento',docNum:'n.º documento',registo:'n.º registo',processo:'n.º processo',entidade:'entidade',transito:'trânsito em julgado',duracao:'duração',ate:'até'};
+  const processar=async files=>{ if(!files||!files.length) return;
+    try{ const r=await lerFicheirosAlerta(files,t=>est(esc(t)));
+      const f=preenche(r.o); if(r.texto.trim()){ $('#afTxt').value=r.texto; $('#afTxtW').style.display='block'; }
+      const lidos=[r.o.motivo&&motivo()===r.o.motivo?'motivo: '+r.o.motivo:'',...f.map(k=>NOMES[k])].filter(Boolean);
+      est((lidos.length?`<span class="okk">✔ Lido (${files.length} ficheiro${files.length===1?'':'s'}): ${esc(lidos.join(', '))}.</span> Confirme e complete à mão o que faltar.`:'<span class="av">Não foram encontrados dados novos. Copie do texto lido abaixo ou preencha à mão.</span>')+
+        r.av.map(x=>` <span class="av">⚠ ${esc(x)}</span>`).join('')); }
+    catch(e){ est(`<span class="err">Erro na leitura: ${esc(e.message||e)}</span> Na primeira utilização é preciso internet para descarregar o leitor.`); } };
+  $('#afFich').addEventListener('change',e=>{ const l=[...e.target.files]; e.target.value=''; processar(l); });
+  $('#afFoto').onclick=async()=>{ const src=await fotoParaSrc('Documento / mandado / ofício','doc',2200); if(src) processar([{name:'Fotografia',type:'image/jpeg',src}]); };
+  $('#afGuardar').onclick=async e=>{ const m=motivo();
+    const d={id:a.id,motivo:m,nome:$('#afNome').value.trim(),dataNasc:$('#afDn').value,docTipo:$('#afDocT').value,docNum:$('#afDocN').value.trim(),
       registo:$('#afReg').value.trim(),processo:$('#afProc').value.trim(),entidade:$('#afEnt').value.trim(),observacoes:$('#afObs').value.trim()};
     if(!d.motivo) return toast('Escolha o motivo do alerta.');
+    if(m===M_INIB){ Object.assign(d,{transito:$('#afTrans').value,duracao:$('#afDur').value.trim(),ate:$('#afAte').value}); if(!d.ate) return toast('Indique até quando dura a inibição (campo "Até").'); }
+    if(m===M_PROC){ d.motivoProcura=$('#afPMot').value.trim(); if(d.motivoProcura.length<3) return toast('Indique o motivo da procura.'); }
+    if(m===M_DESAP) d.fotos=FOTOS.map(f=>f.id?'id:'+f.id:f.src);
     e.target.disabled=true;
     try{ const r=await chamar(a.id?'alertaEditar':'alertaCriar',d); _cacheAl.clear(); toast(a.id?(r.semAlteracoes?'Sem alterações':'Alerta guardado'):'Alerta '+r.id+' criado'); LISTA_AL=[]; go('#alertas'); }
     catch(er){ alert(er.message); } finally{ e.target.disabled=false; } };
   if($('#afConc')) $('#afConc').onclick=async()=>{ if(await concluirAlerta(a.id)){ LISTA_AL=[]; go('#alertas'); } };
   if($('#afReab')) $('#afReab').onclick=async()=>{ try{ await chamar('alertaReabrir',{id:a.id}); _cacheAl.clear(); toast('Alerta reaberto'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } };
-  if($('#afApagar')) $('#afApagar').onclick=async()=>{ if(!confirm('Apagar o alerta '+a.id+'? Fica registado quem apagou.')) return;
+  if($('#afApagar')) $('#afApagar').onclick=async()=>{ if(!confirm('Apagar o alerta '+a.id+'?'+(a.nFotos?' As fotografias também são apagadas.':'')+' Fica registado quem apagou.')) return;
     try{ await chamar('alertaApagar',{id:a.id}); _cacheAl.clear(); toast('Alerta apagado'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } }; }
 
 /* ---------- navegação ---------- */
@@ -1091,6 +1240,7 @@ async function route(){
   if(parts[0]==='alertas'){ show('alertas'); $('#topTitle').textContent='Alertas';
     if(!eGestor()){ $('#v-alertas').innerHTML='<div class="empty">Só o Administrador ou o Comando podem gerir alertas.</div>'; return; }
     montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
+  if(parts[0]==='desaparecidos'){ show('desaparecidos'); $('#topTitle').textContent='Desaparecidos'; montarDesaparecidos(); return; }
   if(parts[0]==='alerta'){ show('alerta'); $('#topTitle').textContent='Alerta'; montarFormAlerta(decodeURIComponent(parts[1]||'novo')); return; }
   if(parts[0]==='nova'){ cur=blank(parts[1]==='caracteristicas'?'caracteristicas':'ocorrencia'); isNew=true; show('ficha'); fillForm(); return; }
   if(parts[0]==='ficha'){ const r=await dbGet('registos',parts[1]); if(!r){ toast('Ficha não encontrada'); return go('#pesquisa'); }
