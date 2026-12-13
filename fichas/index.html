@@ -1018,7 +1018,9 @@ function extrairMandado(t){ const T=String(t||''), o={}; const L=T.split('\n').m
   const pr=T.match(/\b(\d{1,6}\s?\/\s?\d{2}\s?\.\s?\d\s?[A-Z][A-Z0-9]{2,9})\b/); if(pr) o.processo=pr[1].replace(/\s+/g,'');
   const dn=T.match(/nasc\w*[^0-9\n]{0,40}(\d{1,2})\s?[\/.\-]\s?(\d{1,2})\s?[\/.\-]\s?(\d{4})/i);
   if(dn) o.dataNasc=isoDe(dn[1],dn[2],dn[3])||undefined;
-  const rg=T.match(/(?:registo|refer[êe]ncia)\s*(?:n\.?\s*[º°o]?\.?|n[úu]mero)?\s*[:\-]?\s*([A-Z0-9][A-Z0-9\/.\-]{2,30})/i); if(rg) o.registo=rg[1];
+  /* n.º de registo: só um número de referência do ofício (tem de ter algarismos); se não houver, fica em branco */
+  { const re=/(?:n\s*\/\s*ref(?:er[êe]ncia|\.?\s*ª)?|v\s*\/\s*ref(?:er[êe]ncia|\.?\s*ª)?|refer[êe]ncia|ref\.?\s*ª|n\.?\s*[º°o]\s*de\s+registo|registo\s+n\.?\s*[º°o])\s*(?:n\.?\s*[º°o]\.?|n[úu]mero)?\s*[:.\-]?\s*([A-Z0-9][A-Z0-9\/.\-]{1,30})/gi; let mr;
+    while((mr=re.exec(T))){ const val=mr[1].replace(/[.\-\/]+$/,''); if(/\d/.test(val)&&val.length>=3){ o.registo=val; break; } } }
   const dc=T.match(/(?:cart[ãa]o\s+de\s+cidad[ãa]o|bilhete\s+de\s+identidade|identifica[çc][ãa]o\s+civil|passaporte|t[íi]tulo\s+de\s+resid[êe]ncia|\bB\.?\s?I\.?|\bC\.?\s?C\.?)\s*(?:n\.?\s*[º°o]?\.?|n[úu]mero)?\s*[:\-]?\s*([0-9][0-9A-Z \-]{4,18}[0-9A-Z])/i);
   if(dc) o.docNum=dc[1].trim().replace(/\s{2,}/g,' ');
   if(dc){ const k=norm(dc[0]); o.docTipo=/cidad|\bc\.?\s?c/.test(k)?'Cartão de Cidadão':/bilhete|\bb\.?\s?i|civil/.test(k)?'Bilhete de Identidade':/passaporte/.test(k)?'Passaporte':/resid/.test(k)?'Título de Residência':'Outro'; }
@@ -1164,7 +1166,7 @@ function formAlertaHTML(a){ const sel=(l,v)=>l.map(x=>`<option ${x===v?'selected
    <div class="alfotos edit" id="afFotos"></div>
    <button type="button" class="btn sec2 sm" id="afAddFoto">📷 Adicionar fotografia</button>
    <p class="np" style="margin:6px 0 0">As fotografias ficam guardadas numa pasta privada do Drive da aplicação e são apagadas quando o alerta é apagado. Todos os utilizadores as veem na lista de Desaparecidos.</p></div>
-  <div class="set-row"><label>N.º de registo <span class="np">(obrigatório na notificação)</span></label><input id="afReg" value="${esc(a.registo||'')}" autocomplete="off"></div>
+  <div class="set-row"><label>N.º de registo <span class="np">(obrigatório na notificação; a app sugere a referência do ofício — altere para o n.º de registo da GNR)</span></label><input id="afReg" value="${esc(a.registo||'')}" autocomplete="off"></div>
   <div class="set-row"><label>N.º de processo <span class="np">(obrigatório na notificação)</span></label><input id="afProc" value="${esc(a.processo||'')}" autocomplete="off"></div>
   <div class="set-row"><label>Entidade / Tribunal</label><input id="afEnt" value="${esc(a.entidade||'')}"></div>
   <div class="set-row"><label>Observações</label><textarea id="afObs" rows="3">${esc(a.observacoes||'')}</textarea></div>
