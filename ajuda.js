@@ -22,8 +22,11 @@ const AJUDA = {
     ['Ocorrências resolvidas', 'Passam para o separador "Ocorrências resolvidas" e são apagadas automaticamente 10 dias depois, com as fotografias.']
   ],
   'Fichas e Alertas': [
-    ['Onde ficam as fichas', 'As fichas ficam guardadas só neste aparelho. Para as passar a um colega use "Exportar / partilhar" e o colega usa "Importar ficheiro".'],
-    ['Trazer fichas da app Fichas RSDB antiga', 'Na app antiga use "Exportar / partilhar" para criar o ficheiro. Depois, aqui, use "Importar ficheiro" com esse ficheiro.'],
+    ['Base comum de fichas', 'As fichas ficam numa base comum: todos os utilizadores veem todas as fichas. O aparelho guarda uma cópia, por isso pode consultar sem internet. Uma ficha criada sem rede fica "Por enviar" e segue sozinha quando houver ligação.'],
+    ['Pessoa que já tem ficha', 'Se criar uma ficha de alguém que já existe (mesmo n.º de documento, ou mesmo nome e data de nascimento), os dados novos são juntos à ficha existente e os antigos ficam no histórico. Se só o nome for igual, a app pergunta se é a mesma pessoa.'],
+    ['Acrescentar dados a uma ficha', 'Abra a ficha e carregue em "Acrescentar dados": escreva só o que é novo (fotografias, viatura, NUIPC…) e guarde. Só o Comando e o Administrador editam ou apagam fichas diretamente e veem o histórico.'],
+    ['Fotografias', 'Até 3 fotografias do indivíduo e 1 de cada uma das restantes (documento frente e verso, viatura, tatuagem e complementar). Se a ficha já tiver 3 fotografias do indivíduo, essas mantêm-se.'],
+    ['Fichas antigas', 'As fichas criadas antes da base comum não passam para a base: continuam no aparelho, na app Fichas antiga.'],
     ['Ler o documento por fotografia', 'Na ficha, fotografe a frente e o verso do documento. A app lê o código MRZ (linhas <<<) e propõe nome, data de nascimento, nacionalidade e n.º. Confirme sempre com o documento.'],
     ['Consultar pessoa (alertas)', 'Em "Consultar pessoa" escreva o nome e a data de nascimento, ou o n.º do documento, ou fotografe o documento. Se constar algum alerta ativo aparece um aviso vermelho com som. Confirme sempre em sistema oficial.'],
     ['Desaparecidos', 'Em "Desaparecidos" vê as pessoas desaparecidas com fotografia. Se localizar a pessoa, carregue em "Pessoa localizada — concluir" e escreva o que foi feito.'],
