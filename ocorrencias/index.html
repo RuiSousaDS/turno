@@ -366,7 +366,7 @@
 <div class="modal" id="m-resolver" hidden style="z-index:2600">
   <div class="modal-caixa">
     <div class="modal-topo">
-      <h2>Marcar como resolvida</h2>
+      <h2 id="res-titulo">Marcar como resolvida</h2>
       <button class="fechar" type="button" id="res-fechar" aria-label="Fechar">×</button>
     </div>
     <div class="modal-corpo">
@@ -395,7 +395,7 @@
         <input id="res-acesso" inputmode="numeric" placeholder="Número mecanográfico">
       </label>
 
-      <label class="check">
+      <label class="check" id="res-enviar-caixa">
         <input type="checkbox" id="res-enviar">
         <span><b>Enviar ao escalão superior</b><br>
         <small>Ao fechar, é enviado automaticamente um email com os dados da ocorrência, a conclusão e os intervenientes.</small></span>
@@ -822,10 +822,9 @@ function abrirDetalhe(id) {
   campos.forEach(([k, v]) => dl.append(el('dt', null, k), el('dd', null, v)));
 
   const gestao = el('div', { class: 'botoes-gestao' });
-  if (!res && podeGerir(o)) {
-    gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => abrirForm(o) }, 'Editar'));
-    gestao.append(el('button', { class: 'btn verde', type: 'button', onclick: () => resolver(o) }, 'Marcar como resolvida'));
-  }
+  if (!res && podeGerir(o)) gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => abrirForm(o) }, 'Editar'));
+  if (!res) gestao.append(el('button', { class: 'btn verde', type: 'button', onclick: () => resolver(o) }, 'Marcar como resolvida'));
+  if (res && o.podeEditarFecho) gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => editarFecho(o) }, 'Editar fecho'));
   if (res && podeGerir(o)) gestao.append(el('button', { class: 'btn contorno', type: 'button', onclick: () => acao('reabrir', o) }, 'Reabrir'));
   if (o.podeEnviar) {
     gestao.append(el('button', { class: 'btn', type: 'button', onclick: () => enviarEscalao(o) },
@@ -905,6 +904,7 @@ function blocoFoto(i, lado, rotulo) {
         txt.textContent = 'A processar…';
         const d = await lerFoto(f);
         intEstado[i][lado] = d;
+        intEstado[i][lado + 'Id'] = '';
         img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
       } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
     } }),
@@ -938,17 +938,40 @@ function desenharIntervenientes() {
   }
 }
 
-function resolver(o) {
-  intEstado = [];
-  $('#res-texto').textContent = o.tipo + ' — ' + o.id + ' (' + o.situacao + ')';
-  $('#res-conclusao').value = '';
-  $('#res-acesso').value = '';
+function resolver(o) { abrirFecho(o, null); }
+
+async function editarFecho(o) {
+  let ints = [];
+  if (o.nInt) {
+    ocupado(true);
+    try { ints = (await chamar('intervenientes', { id: o.id })).intervenientes; }
+    catch (e) { ocupado(false); return toast(e.message, true); }
+    ocupado(false);
+  }
+  abrirFecho(o, ints.map(x => ({ qualidade: x.qualidade, morada: x.morada, telefone: x.telefone,
+    frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '' })));
+}
+
+function abrirFecho(o, existentes) {
+  const edicao = Array.isArray(existentes);
+  fecharModais();
+  intEstado = edicao ? existentes : [];
+  $('#res-titulo').textContent = edicao ? 'Editar fecho' : 'Marcar como resolvida';
+  $('#res-ok').textContent = edicao ? 'Guardar alterações' : 'Marcar como resolvida';
+  $('#res-enviar-caixa').hidden = edicao;
+  $('#res-texto').textContent = o.tipo + ' — ' + o.id + ' (' + o.situacao + ')' +
+    (edicao ? ' · fechada por nº ' + o.resolvidoPor + '. As alterações ficam registadas.' : '');
+  $('#res-conclusao').value = edicao ? o.conclusao : '';
+  $('#res-acesso').value = edicao ? (o.acesso || '') : '';
   $('#res-enviar').checked = false;
-  $$('input[name=res-int]').forEach(r => r.checked = r.value === 'nao');
-  $('#res-int-bloco').hidden = true;
+  const temInt = edicao && intEstado.length > 0;
+  $$('input[name=res-int]').forEach(r => r.checked = r.value === (temInt ? 'sim' : 'nao'));
+  $('#res-int-bloco').hidden = !temInt;
   const sel = $('#res-int-n');
   sel.replaceChildren(...Array.from({ length: 10 }, (_, k) => el('option', { value: k + 1 }, String(k + 1))));
+  sel.value = String(temInt ? intEstado.length : 1);
   sel.onchange = desenharIntervenientes;
+  if (temInt) desenharIntervenientes();
   $$('input[name=res-int]').forEach(r => r.onchange = () => {
     const sim = $('input[name=res-int]:checked').value === 'sim';
     $('#res-int-bloco').hidden = !sim;
@@ -965,7 +988,9 @@ function resolver(o) {
     if (conclusao.length < 3) return toast('Escreva uma breve descrição de como terminou a ocorrência.', true);
     const sim = $('input[name=res-int]:checked').value === 'sim';
     const n = sim ? Number($('#res-int-n').value) : 0;
-    const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada.trim(), telefone: x.telefone.trim() }));
+    const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade,
+      frente: x.frenteId ? 'id:' + x.frenteId : x.frente, verso: x.versoId ? 'id:' + x.versoId : x.verso,
+      morada: x.morada.trim(), telefone: x.telefone.trim() }));
     for (let i = 0; i < ints.length; i++) {
       const x = ints[i];
       if (!x.qualidade) return toast('Interveniente ' + (i + 1) + ': indique se é denunciante, testemunha ou suspeito.', true);
@@ -973,14 +998,15 @@ function resolver(o) {
       if (!x.morada) return toast('Interveniente ' + (i + 1) + ': indique a morada.', true);
       if (!x.telefone) return toast('Interveniente ' + (i + 1) + ': indique o contacto telefónico.', true);
     }
-    const enviar = $('#res-enviar').checked;
+    const enviar = !edicao && $('#res-enviar').checked;
     const b = $('#res-ok'); b.disabled = true; ocupado(true);
     try {
-      const r = await chamar('resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
+      const r = await chamar(edicao ? 'editarFecho' : 'resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
         acesso: $('#res-acesso').value.trim(), enviar });
       fecharModais(); intEstado = [];
       await carregar(false);
-      if (enviar && r.envio && !r.envio.ok) toast('Ocorrência resolvida, mas o envio falhou: ' + r.envio.erro + ' Pode reenviar na ocorrência.', true);
+      if (edicao) toast(r.semAlteracoes ? 'Sem alterações.' : 'Fecho atualizado.');
+      else if (enviar && r.envio && !r.envio.ok) toast('Ocorrência resolvida, mas o envio falhou: ' + r.envio.erro + ' Pode reenviar na ocorrência.', true);
       else toast(enviar ? 'Ocorrência resolvida e enviada ao escalão superior.' : 'Ocorrência marcada como resolvida.');
     } catch (e) { toast(e.message, true); }
     b.disabled = false; ocupado(false);
