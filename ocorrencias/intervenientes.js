@@ -1,0 +1,387 @@
+/* Ocorrências — "Descarregar dados de intervenientes"
+   Lê os documentos de identificação (código MRZ e, no Cartão de Cidadão, o nome na frente),
+   mostra os dados para revisão e cria um PDF com texto que se pode copiar.
+   Tudo corre no aparelho: as fotografias não saem do navegador.
+   Uso: IntPDF.abrir(ocorrencia, { chamar, toast, eu }) */
+(function () {
+'use strict';
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+const PDFLIB_URL = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/* ======== leitura do documento (MRZ), igual à da Fichas ======== */
+const PAISES={AFG:"Afeganistão",ALB:"Albânia",DZA:"Argélia",AND:"Andorra",AGO:"Angola",ATG:"Antígua e Barbuda",ARG:"Argentina",ARM:"Arménia",AUS:"Austrália",AUT:"Áustria",AZE:"Azerbaijão",BHS:"Bahamas",BHR:"Barém",BGD:"Bangladesh",BRB:"Barbados",BLR:"Bielorrússia",BEL:"Bélgica",BLZ:"Belize",BEN:"Benim",BTN:"Butão",BOL:"Bolívia",BIH:"Bósnia e Herzegovina",BWA:"Botsuana",BRA:"Brasil",BRN:"Brunei",BGR:"Bulgária",BFA:"Burkina Faso",BDI:"Burundi",CPV:"Cabo Verde",KHM:"Camboja",CMR:"Camarões",CAN:"Canadá",CAF:"República Centro-Africana",TCD:"Chade",CHL:"Chile",CHN:"China",COL:"Colômbia",COM:"Comores",COG:"Congo",COD:"República Democrática do Congo",CRI:"Costa Rica",CIV:"Costa do Marfim",HRV:"Croácia",CUB:"Cuba",CYP:"Chipre",CZE:"Chéquia",DNK:"Dinamarca",DJI:"Djibuti",DMA:"Dominica",DOM:"República Dominicana",ECU:"Equador",EGY:"Egito",SLV:"El Salvador",GNQ:"Guiné Equatorial",ERI:"Eritreia",EST:"Estónia",SWZ:"Essuatíni",ETH:"Etiópia",FJI:"Fiji",FIN:"Finlândia",FRA:"França",GAB:"Gabão",GMB:"Gâmbia",GEO:"Geórgia",D:"Alemanha",DEU:"Alemanha",GHA:"Gana",GRC:"Grécia",GRD:"Granada",GTM:"Guatemala",GIN:"Guiné",GNB:"Guiné-Bissau",GUY:"Guiana",HTI:"Haiti",HND:"Honduras",HUN:"Hungria",ISL:"Islândia",IND:"Índia",IDN:"Indonésia",IRN:"Irão",IRQ:"Iraque",IRL:"Irlanda",ISR:"Israel",ITA:"Itália",JAM:"Jamaica",JPN:"Japão",JOR:"Jordânia",KAZ:"Cazaquistão",KEN:"Quénia",KIR:"Quiribáti",PRK:"Coreia do Norte",KOR:"Coreia do Sul",RKS:"Kosovo",XKX:"Kosovo",KWT:"Koweit",KGZ:"Quirguistão",LAO:"Laos",LVA:"Letónia",LBN:"Líbano",LSO:"Lesoto",LBR:"Libéria",LBY:"Líbia",LIE:"Listenstaine",LTU:"Lituânia",LUX:"Luxemburgo",MDG:"Madagáscar",MWI:"Maláui",MYS:"Malásia",MDV:"Maldivas",MLI:"Mali",MLT:"Malta",MHL:"Ilhas Marshall",MRT:"Mauritânia",MUS:"Maurícia",MEX:"México",FSM:"Micronésia",MDA:"Moldávia",MCO:"Mónaco",MNG:"Mongólia",MNE:"Montenegro",MAR:"Marrocos",MOZ:"Moçambique",MMR:"Myanmar",NAM:"Namíbia",NRU:"Nauru",NPL:"Nepal",NLD:"Países Baixos",NZL:"Nova Zelândia",NIC:"Nicarágua",NER:"Níger",NGA:"Nigéria",MKD:"Macedónia do Norte",NOR:"Noruega",OMN:"Omã",PAK:"Paquistão",PLW:"Palau",PSE:"Palestina",PAN:"Panamá",PNG:"Papua-Nova Guiné",PRY:"Paraguai",PER:"Peru",PHL:"Filipinas",POL:"Polónia",PRT:"Portugal",QAT:"Catar",ROU:"Roménia",RUS:"Rússia",RWA:"Ruanda",KNA:"São Cristóvão e Neves",LCA:"Santa Lúcia",VCT:"São Vicente e Granadinas",WSM:"Samoa",SMR:"São Marinho",STP:"São Tomé e Príncipe",SAU:"Arábia Saudita",SEN:"Senegal",SRB:"Sérvia",SYC:"Seicheles",SLE:"Serra Leoa",SGP:"Singapura",SVK:"Eslováquia",SVN:"Eslovénia",SLB:"Ilhas Salomão",SOM:"Somália",ZAF:"África do Sul",SSD:"Sudão do Sul",ESP:"Espanha",LKA:"Sri Lanka",SDN:"Sudão",SUR:"Suriname",SWE:"Suécia",CHE:"Suíça",SYR:"Síria",TWN:"Taiwan",TJK:"Tajiquistão",TZA:"Tanzânia",THA:"Tailândia",TLS:"Timor-Leste",TGO:"Togo",TON:"Tonga",TTO:"Trindade e Tobago",TUN:"Tunísia",TUR:"Turquia",TKM:"Turquemenistão",TUV:"Tuvalu",UGA:"Uganda",UKR:"Ucrânia",ARE:"Emirados Árabes Unidos",GBR:"Reino Unido",GBD:"Reino Unido",GBN:"Reino Unido",GBO:"Reino Unido",GBS:"Reino Unido",GBP:"Reino Unido",USA:"Estados Unidos",URY:"Uruguai",UZB:"Usbequistão",VUT:"Vanuatu",VAT:"Santa Sé",VEN:"Venezuela",VNM:"Vietname",YEM:"Iémen",ZMB:"Zâmbia",ZWE:"Zimbabué",HKG:"Hong Kong",MAC:"Macau",XXA:"Apátrida",XXB:"Refugiado",XXC:"Refugiado",XXX:"Nacionalidade não especificada",EUE:"União Europeia",UNO:"Nações Unidas"};
+const UE_SCHENGEN=new Set(["AUT","BEL","BGR","HRV","CYP","CZE","DNK","EST","FIN","FRA","D","DEU","GRC","HUN","IRL","ITA","LVA","LTU","LUX","MLT","NLD","POL","PRT","ROU","SVK","SVN","ESP","SWE","ISL","LIE","NOR","CHE"]);
+const PESOS=[7,3,1];
+function valCar(c){ if(c==='<') return 0; if(c>='0'&&c<='9') return c.charCodeAt(0)-48; return c.charCodeAt(0)-55; }
+function digito(s){ let t=0; for(let i=0;i<s.length;i++) t+=valCar(s[i])*PESOS[i%3]; return String(t%10); }
+const P_NUM={O:'0',Q:'0',D:'0',U:'0',I:'1',L:'1',Z:'2',S:'5',B:'8',G:'6',T:'7'};
+const P_ALF={'0':'O','1':'I','2':'Z','5':'S','8':'B','6':'G'};
+const soNum=s=>s.split('').map(c=>P_NUM[c]||c).join('');
+const soAlf=s=>s.split('').map(c=>P_ALF[c]||c).join('');
+const limpaLinha=l=>l.toUpperCase().replace(/[«‹＜〈≤]/g,'<').replace(/\s+/g,'').replace(/[^A-Z0-9<]/g,'');
+function ajusta(l,n){ if(l.length===n) return l; const runs=[...l.matchAll(/<+/g)];
+  if(l.length<n){ const r=runs.length?runs[runs.length-1]:null;
+    if(r&&!l.endsWith('<')){ const pos=r.index+r[0].length; return l.slice(0,pos)+'<'.repeat(n-l.length)+l.slice(pos); }
+    return l+'<'.repeat(n-l.length); }
+  let x=l; while(x.length>n){ const rs=[...x.matchAll(/<{2,}/g)]; if(!rs.length) break; const m=rs.reduce((a,b)=>b[0].length>a[0].length?b:a); x=x.slice(0,m.index)+x.slice(m.index+1); }
+  return x.slice(0,n); }
+function dataMRZ(s,futuro){ if(!/^\d{6}$/.test(s)) return null; const yy=+s.slice(0,2),mm=+s.slice(2,4),dd=+s.slice(4,6), ag=new Date().getFullYear()%100;
+  const ano=futuro?2000+yy:(yy>ag?1900+yy:2000+yy); if(mm<1||mm>12||dd<1||dd>31) return null;
+  return `${ano}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}`; }
+const PARTICULAS=new Set(['de','da','do','das','dos','e','del','la','van','von','der','du','di']);
+function titulo(t){ return t.toLowerCase().split(/\s+/).filter(Boolean).map((w,i)=>i>0&&PARTICULAS.has(w)?w:w.replace(/(^|['-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())).join(' '); }
+function nomesMRZ(s){ const fim=s.search(/<<<|<<[LKC]<|<[LKC]<</); const truncado=fim<0&&!s.endsWith('<'); if(fim>=0) s=s.slice(0,fim);
+  const [prim,...resto]=s.split('<<'); const ap=prim.replace(/<+/g,' ').trim(), pr=resto.join(' ').replace(/<+/g,' ').trim();
+  return {apelidos:ap,proprios:pr,completo:titulo([pr,ap].filter(Boolean).join(' ')),truncado}; }
+function parseTD3(l1,l2){ l1=ajusta(l1,44); l2=ajusta(l2,44);
+  const doc=l2.slice(0,9).replace(/O/g,'0'),cdoc=soNum(l2[9]),nac=soAlf(l2.slice(10,13)),dn=soNum(l2.slice(13,19)),cdn=soNum(l2[19]),sexo=l2[20];
+  const val=soNum(l2.slice(21,27)),cval=soNum(l2[27]),pess=l2.slice(28,42),cpess=soNum(l2[42]),cfin=soNum(l2[43]);
+  return {formato:'Passaporte (TD3)',tipo:soAlf(l1.slice(0,2)).replace(/</g,''),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),numero:doc.replace(/</g,''),nac,dn,sexo,validade:val,
+    checks:{numero:digito(doc)===cdoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(doc+cdoc+dn+cdn+val+cval+pess+cpess)===cfin}}; }
+function parseTD2(l1,l2){ l1=ajusta(l1,36); l2=ajusta(l2,36);
+  const doc=l2.slice(0,9),cdoc=soNum(l2[9]),nac=soAlf(l2.slice(10,13)),dn=soNum(l2.slice(13,19)),cdn=soNum(l2[19]),sexo=l2[20],val=soNum(l2.slice(21,27)),cval=soNum(l2[27]),opc=l2.slice(28,35),cfin=soNum(l2[35]);
+  return {formato:'Documento (TD2)',tipo:soAlf(l1.slice(0,2)).replace(/</g,''),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),numero:doc.replace(/</g,''),nac,dn,sexo,validade:val,
+    checks:{numero:digito(doc)===cdoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(doc+cdoc+dn+cdn+val+cval+opc)===cfin}}; }
+function parseTD1(l1,l2,l3){ l1=ajusta(l1,30); l2=ajusta(l2,30); l3=ajusta(l3,30);
+  const doc=l1.slice(5,14),cdoc=l1[14],opc1=l1.slice(15,30); let numero=doc.replace(/</g,''),okDoc;
+  if(cdoc==='<'){ const m=opc1.match(/^([A-Z0-9]*?)(\d)</)||opc1.match(/^([A-Z0-9]*)(\d)$/); if(m){ numero=doc.replace(/</g,'')+m[1]; okDoc=digito(doc+m[1])===m[2]; } else okDoc=false; }
+  else okDoc=digito(doc)===soNum(cdoc);
+  const dn=soNum(l2.slice(0,6)),cdn=soNum(l2[6]),sexo=l2[7],val=soNum(l2.slice(8,14)),cval=soNum(l2[14]),nac=soAlf(l2.slice(15,18)),opc2=l2.slice(18,29),cfin=soNum(l2[29]);
+  return {formato:'Cartão (TD1)',tipo:soAlf(l1.slice(0,2)).replace(/</g,''),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l3)),numero,nac,dn,sexo,validade:val,
+    checks:{numero:okDoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(l1.slice(5,30)+dn+cdn+val+cval+opc2)===cfin}}; }
+const pontos=r=>Object.values(r.checks).filter(Boolean).length;
+function procuraMRZ(texto){
+  const L=texto.split(/\n/).map(limpaLinha).filter(l=>l.length>=20&&(l.includes('<')||l.replace(/\D/g,'').length>=l.length*0.5));
+  let melhor=null;
+  const tenta=(r,ls,n,orig)=>{ if(!r) return; r.linhas=ls; const desvio=orig.reduce((a,l)=>a+Math.abs(l.length-n),0);
+    const p=pontos(r)*10+(r.nomes.completo?3:0)-Math.min(5,desvio/10); if(!melhor||p>melhor._p){ r._p=p; melhor=r; } };
+  for(let i=0;i<L.length;i++){ const a=L[i],b=L[i+1],c=L[i+2];
+    if(b){ tenta(parseTD3(a,b),[ajusta(a,44),ajusta(b,44)],44,[a,b]); tenta(parseTD2(a,b),[ajusta(a,36),ajusta(b,36)],36,[a,b]); }
+    if(b&&c) tenta(parseTD1(a,b,c),[ajusta(a,30),ajusta(b,30),ajusta(c,30)],30,[a,b,c]); }
+  return melhor&&melhor._p>=10?melhor:null; }
+
+function carregaImg(src){ return new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
+function preparaCanvas(img,recorte,rodar){
+  const w=img.naturalWidth,h=img.naturalHeight,y0=Math.round(h*recorte),hh=h-y0;
+  const alvo=Math.min(2200,Math.max(1400,w)),esc=alvo/w,cw=Math.round(w*esc),ch=Math.round(hh*esc);
+  const c=document.createElement('canvas'),rot=rodar%180!==0; c.width=rot?ch:cw; c.height=rot?cw:ch;
+  const g=c.getContext('2d'); g.translate(c.width/2,c.height/2); g.rotate(rodar*Math.PI/180); g.drawImage(img,0,y0,w,hh,-cw/2,-ch/2,cw,ch);
+  const d=g.getImageData(0,0,c.width,c.height),p=d.data,lum=new Uint8ClampedArray(p.length/4);
+  for(let i=0,j=0;i<p.length;i+=4,j++) lum[j]=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];
+  const hist=new Array(256).fill(0); lum.forEach(v=>hist[v]++); let mn=0,mx=255,acc=0; const tot=lum.length;
+  for(let v=0;v<256;v++){ acc+=hist[v]; if(acc>tot*0.02){ mn=v; break; } } acc=0;
+  for(let v=255;v>=0;v--){ acc+=hist[v]; if(acc>tot*0.02){ mx=v; break; } }
+  const k=255/Math.max(1,mx-mn); for(let i=0,j=0;i<p.length;i+=4,j++){ const v=Math.max(0,Math.min(255,(lum[j]-mn)*k)); p[i]=p[i+1]=p[i+2]=v; }
+  g.setTransform(1,0,0,1,0,0); g.putImageData(d,0,0); return c; }
+/* frente do Cartão de Cidadão: nome com acentos ("Apelido(s) / Surname", "Nome(s) / Given Name(s)") */
+function valorApos(L,i){ for(let j=i+1;j<Math.min(L.length,i+3);j++){ const v=L[j].replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g,' ').replace(/\s+/g,' ').trim();
+  if(v.length>=2&&!/surname|given|nome|apelido|sexo|altura|sex|height|nacional/i.test(v)&&v===v.toUpperCase()) return v; } return ''; }
+function nomeDaFrente(texto){ const L=texto.split('\n').map(s=>s.trim()).filter(Boolean); let ap='',np='';
+  for(let i=0;i<L.length;i++){ const l=norm(L[i]); if(!ap&&/apelido|surname/.test(l)) ap=valorApos(L,i); if(!np&&/(nome\s*\(?s?\)?\s*\/)|given/.test(l)) np=valorApos(L,i); }
+  return (ap||np)?{apelidos:ap,proprios:np}:null; }
+const ACENTOS={"joao": "João", "simao": "Simão", "sebastiao": "Sebastião", "estevao": "Estevão", "adao": "Adão", "damiao": "Damião", "romao": "Romão", "goncalo": "Gonçalo", "lourenco": "Lourenço", "ines": "Inês", "lucia": "Lúcia", "sonia": "Sónia", "monica": "Mónica", "andre": "André", "jose": "José", "antonio": "António", "fabio": "Fábio", "claudia": "Cláudia", "marcia": "Márcia", "vania": "Vânia", "tania": "Tânia", "barbara": "Bárbara", "angela": "Ângela", "angelo": "Ângelo", "sergio": "Sérgio", "vitor": "Vítor", "helder": "Hélder", "ruben": "Rúben", "inacio": "Inácio", "patricio": "Patrício", "fatima": "Fátima", "assuncao": "Assunção", "conceicao": "Conceição", "graca": "Graça", "gloria": "Glória", "julio": "Júlio", "julia": "Júlia", "mario": "Mário", "silvia": "Sílvia", "flavio": "Flávio", "debora": "Débora", "tomas": "Tomás", "luis": "Luís", "lucio": "Lúcio", "rogerio": "Rogério", "valerio": "Valério", "aurelio": "Aurélio", "cecilia": "Cecília", "emilia": "Emília", "amelia": "Amélia", "natalia": "Natália", "vitoria": "Vitória", "veronica": "Verónica", "jessica": "Jéssica", "leticia": "Letícia", "catia": "Cátia", "flavia": "Flávia", "fabiola": "Fabíola", "nadia": "Nádia", "darcio": "Dárcio", "goncalves": "Gonçalves", "simoes": "Simões", "magalhaes": "Magalhães", "guimaraes": "Guimarães", "falcao": "Falcão", "leitao": "Leitão", "brandao": "Brandão", "galvao": "Galvão", "araujo": "Araújo", "bras": "Brás", "sa": "Sá", "felix": "Félix", "nobrega": "Nóbrega", "melania": "Melânia", "anuncia": "Anúncia", "ascensao": "Ascensão", "purificacao": "Purificação", "encarnacao": "Encarnação", "dionisio": "Dionísio", "eugenio": "Eugénio", "eugenia": "Eugénia", "oscar": "Óscar", "ivania": "Ivânia", "anibal": "Aníbal", "braulio": "Bráulio", "cristovao": "Cristóvão", "fernao": "Fernão", "ze": "Zé"};
+function acentuar(nome){ return nome.split(' ').map(w=>{ const k=w.toLowerCase(); return (ACENTOS[k]&&k===norm(w))?ACENTOS[k]:w; }).join(' '); }
+const soLetras=s=>norm(s).replace(/[^a-z]/g,'');
+function fmtNumDoc(r){ const n=r.numero||''; if(r.emissor==='PRT'&&/^\d{9}[A-Z]{2}\d$/.test(n)) return `${n.slice(0,8)} ${n[8]} ${n.slice(9)}`; return n; }
+function tipoDocDe(r){ const t=r.tipo||'';
+  if(t[0]==='P') return {docTipo:'PASS',txt:'Passaporte'};
+  if(t[0]==='R'||t==='IR'||t==='AR'||(r.emissor&&r.nac&&r.emissor!==r.nac&&UE_SCHENGEN.has(r.emissor))) return {docTipo:'TR',txt:'Título de Residência'};
+  if((t[0]==='I'||t[0]==='C'||t[0]==='A')&&r.emissor==='PRT') return {docTipo:'CC',txt:'Cartão de Cidadão'};
+  return {docTipo:'OUTRO',docTipoOutro:'Cartão de identidade'+(PAISES[r.emissor]?' ('+PAISES[r.emissor]+')':''),txt:'Outro: cartão de identidade estrangeiro'}; }
+
+
+/* ======== motor de leitura ======== */
+const carregados = {};
+function carregarScript(url) {
+  if (!carregados[url]) carregados[url] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url; s.async = true;
+    s.onload = res; s.onerror = () => { delete carregados[url]; rej(new Error('Sem ligação à internet para descarregar o leitor.')); };
+    document.head.appendChild(s);
+  });
+  return carregados[url];
+}
+let wMRZ = null, wTXT = null;
+async function workerMRZ(prog) {
+  if (wMRZ) return wMRZ;
+  await carregarScript(TESS_URL);
+  prog('A preparar o leitor de documentos (na 1.ª vez pode demorar)…');
+  wMRZ = await Tesseract.createWorker('eng', 1, { logger: m => { if (m.status === 'recognizing text') prog('A ler o código do documento… ' + Math.round(m.progress * 100) + '%'); } });
+  await wMRZ.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<', preserve_interword_spaces: '0' });
+  return wMRZ;
+}
+async function workerTXT(prog) {
+  if (wTXT) return wTXT;
+  await carregarScript(TESS_URL);
+  prog('A preparar a leitura do nome (português)…');
+  wTXT = await Tesseract.createWorker('por', 1, { logger: m => { if (m.status === 'recognizing text') prog('A ler o nome na frente… ' + Math.round(m.progress * 100) + '%'); } });
+  return wTXT;
+}
+async function terminarWorkers() {
+  try { if (wMRZ) await wMRZ.terminate(); } catch (e) {}
+  try { if (wTXT) await wTXT.terminate(); } catch (e) {}
+  wMRZ = wTXT = null;
+}
+async function lerMRZ(src, prog) {
+  const img = await carregaImg(src), w = await workerMRZ(prog); let melhor = null;
+  for (const [rec, rot] of [[0, 0], [0.45, 0], [0, 90], [0, 270], [0, 180]]) {
+    const { data } = await w.recognize(preparaCanvas(img, rec, rot)); const r = procuraMRZ(data.text);
+    if (r && (!melhor || r._p > melhor._p)) melhor = r;
+    if (melhor && pontos(melhor) === 4) break;
+  }
+  return melhor;
+}
+const dmY = iso => iso ? iso.split('-').reverse().join('/') : '';
+const TIPO_TXT = { CC: 'Cartão de Cidadão', TR: 'Título de Residência', PASS: 'Passaporte' };
+
+/** Lê um interveniente e devolve os campos propostos + avisos. */
+async function extrair(x, prog) {
+  const d = { qualidade: x.qualidade || '', morada: x.morada || '', telefone: x.telefone || '',
+    nome: '', dataNasc: '', sexo: '', nacionalidade: '', tipoDoc: '', numDoc: '', validade: '', emissor: '', avisos: [] };
+  let mrz = null;
+  for (const [src, lado] of [[x.verso, 'verso'], [x.frente, 'frente']]) {
+    if (!src) continue;
+    prog('A procurar o código MRZ (linhas <<<) no ' + lado + '…');
+    const r = await lerMRZ(src, prog);
+    if (r && (!mrz || r._p > mrz._p)) mrz = r;
+    if (mrz && pontos(mrz) === 4) break;
+  }
+  let frente = null;
+  if (x.frente && (!mrz || mrz.emissor === 'PRT' || !String(mrz.tipo).startsWith('P'))) {
+    try { const w = await workerTXT(prog); const { data } = await w.recognize(preparaCanvas(await carregaImg(x.frente), 0, 0)); frente = nomeDaFrente(data.text); } catch (e) {}
+  }
+  if (mrz) {
+    let nome = mrz.nomes.completo;
+    if (frente) {
+      const fn = [frente.proprios, frente.apelidos].filter(Boolean).join(' ');
+      const a = soLetras(fn), b = soLetras([mrz.nomes.proprios, mrz.nomes.apelidos].join(' '));
+      if (a && (a === b || (mrz.nomes.truncado && a.startsWith(b)))) nome = titulo(fn);
+    }
+    if (mrz.nomes.truncado && nome === mrz.nomes.completo) d.avisos.push('O nome pode estar cortado no código do documento: confirme.');
+    if (nome && mrz.emissor === 'PRT') nome = acentuar(nome);
+    d.nome = nome || '';
+    d.dataNasc = dmY(dataMRZ(mrz.dn, false));
+    d.nacionalidade = mrz.nac ? (PAISES[mrz.nac] || mrz.nac) : '';
+    d.sexo = mrz.sexo === 'M' ? 'Masculino' : (mrz.sexo === 'F' ? 'Feminino' : '');
+    d.numDoc = fmtNumDoc(mrz);
+    const t = tipoDocDe(mrz); d.tipoDoc = t.docTipo === 'OUTRO' ? t.docTipoOutro : TIPO_TXT[t.docTipo];
+    const val = dataMRZ(mrz.validade, true); d.validade = dmY(val);
+    d.emissor = mrz.emissor ? (PAISES[mrz.emissor] || mrz.emissor) : '';
+    if (val && new Date(val) < new Date()) d.avisos.push('Documento caducado (validade ' + dmY(val) + ').');
+    if (!Object.values(mrz.checks).every(Boolean)) d.avisos.push('Alguns dígitos de controlo não batem certo: confirme o n.º do documento, a data de nascimento e o nome.');
+  } else if (frente) {
+    const fn = [frente.proprios, frente.apelidos].filter(Boolean).join(' ');
+    if (fn) d.nome = acentuar(titulo(fn));
+    d.avisos.push('Só foi possível ler o nome. Preencha os restantes dados a partir das fotografias.');
+  } else {
+    d.avisos.push('Não foi possível ler este documento. Preencha os dados a partir das fotografias.');
+  }
+  return d;
+}
+
+/* ======== janela ======== */
+const CSS = `
+.ipdf-fundo{position:fixed;inset:0;z-index:4000;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:12px}
+.ipdf-caixa{background:#fff;color:#1d2330;border-radius:14px;width:100%;max-width:680px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.ipdf-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #dde1e8}
+.ipdf-topo h2{margin:0;font-size:1.05rem}
+.ipdf-x{background:#eef0f4;border:0;border-radius:50%;width:36px;height:36px;font-size:1.3rem;cursor:pointer}
+.ipdf-corpo{padding:14px 16px;overflow-y:auto}
+.ipdf-rodape{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #dde1e8}
+.ipdf-btn{border:0;border-radius:8px;padding:11px 16px;font-weight:600;font-size:.95rem;cursor:pointer;background:#1a3c6e;color:#fff}
+.ipdf-btn.sec{background:#e6e9ef;color:#1d2330}
+.ipdf-btn:disabled{opacity:.6;cursor:wait}
+.ipdf-prog{text-align:center;padding:26px 6px}
+.ipdf-roda{width:42px;height:42px;margin:0 auto 14px;border:4px solid #c9d3e3;border-top-color:#1a3c6e;border-radius:50%;animation:ipdfroda .8s linear infinite}
+@keyframes ipdfroda{to{transform:rotate(360deg)}}
+.ipdf-int{border:1px solid #dde1e8;border-radius:10px;padding:12px;margin-bottom:14px}
+.ipdf-int h3{margin:0 0 8px;font-size:1rem;color:#1a3c6e}
+.ipdf-fotos{display:flex;gap:8px;margin-bottom:10px}
+.ipdf-fotos img{width:calc(50% - 4px);max-height:130px;object-fit:contain;background:#f2f4f7;border-radius:6px;cursor:zoom-in}
+.ipdf-grelha{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.ipdf-grelha label{display:flex;flex-direction:column;font-size:.78rem;font-weight:600;color:#5f6675}
+.ipdf-grelha label.l2{grid-column:1/-1}
+.ipdf-grelha input{margin-top:3px;padding:9px 10px;border:1px solid #c5cbd5;border-radius:7px;font-size:.95rem;color:#1d2330;font-weight:400}
+.ipdf-aviso{font-size:.84rem;color:#8a5a00;margin:6px 0 0}
+.ipdf-nota{font-size:.82rem;color:#5f6675;margin:0 0 12px}
+.ipdf-ok{font-size:1rem;margin:4px 0 12px}
+.ipdf-zoom{position:fixed;inset:0;z-index:4100;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center}
+.ipdf-zoom img{max-width:100%;max-height:100%}
+@media (max-width:560px){.ipdf-fundo{padding:0}.ipdf-caixa{border-radius:0;height:100%;max-width:none}.ipdf-grelha{grid-template-columns:1fr}}
+`;
+function h(tag, props, ...filhos) {
+  const e = document.createElement(tag);
+  for (const k in (props || {})) {
+    const v = props[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  filhos.flat().forEach(f => { if (f != null && f !== false) e.append(f instanceof Node ? f : document.createTextNode(String(f))); });
+  return e;
+}
+function janela(titulo) {
+  if (!document.getElementById('ipdf-css')) document.head.append(h('style', { id: 'ipdf-css' }, CSS));
+  const corpo = h('div', { class: 'ipdf-corpo' }), rodape = h('div', { class: 'ipdf-rodape' });
+  const fundo = h('div', { class: 'ipdf-fundo', role: 'dialog', 'aria-modal': 'true' },
+    h('div', { class: 'ipdf-caixa' },
+      h('div', { class: 'ipdf-topo' }, h('h2', null, titulo), h('button', { class: 'ipdf-x', type: 'button', 'aria-label': 'Fechar', onclick: () => fechar() }, '×')),
+      corpo, rodape));
+  let aoFechar = null;
+  const fechar = () => { fundo.remove(); if (aoFechar) aoFechar(); };
+  document.body.append(fundo);
+  return { corpo, rodape, fechar, set aoFechar(f) { aoFechar = f; } };
+}
+const ampliar = src => { const z = h('div', { class: 'ipdf-zoom', onclick: () => z.remove() }, h('img', { src, alt: 'Documento' })); document.body.append(z); };
+
+const CAMPOS = [
+  ['qualidade', 'Qualidade'], ['nome', 'Nome completo', 'l2'], ['dataNasc', 'Data de nascimento'], ['sexo', 'Sexo'],
+  ['nacionalidade', 'Nacionalidade'], ['tipoDoc', 'Tipo de documento'], ['numDoc', 'N.º do documento'], ['validade', 'Validade do documento'],
+  ['emissor', 'País emissor'], ['telefone', 'Telefone'], ['morada', 'Morada', 'l2']
+];
+
+/* ======== PDF ======== */
+async function criarPDF(o, lista, eu) {
+  await carregarScript(PDFLIB_URL);
+  const { PDFDocument, StandardFonts, rgb } = PDFLib;
+  const pdf = await PDFDocument.create();
+  pdf.setTitle('Intervenientes — ocorrência ' + o.id); pdf.setCreator('Ocorrências');
+  const f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const permitidos = new Set(f.getCharacterSet());
+  const limpa = t => Array.from(String(t == null ? '' : t).replace(/[\r\t]/g, ' ')).map(c => c === '\n' || permitidos.has(c.codePointAt(0)) ? c
+    : (permitidos.has(c.normalize('NFD')[0].codePointAt(0)) ? c.normalize('NFD')[0] : '?')).join('');
+  const W = 595.28, H = 841.89, M = 50, LARG = W - 2 * M;
+  let pag, y;
+  const novaPagina = () => { pag = pdf.addPage([W, H]); y = H - M; };
+  const quebra = (txt, fonte, tam, larg) => {
+    const out = [];
+    limpa(txt).split('\n').forEach(par => {
+      let linha = '';
+      par.split(' ').forEach(p => {
+        const t = linha ? linha + ' ' + p : p;
+        if (fonte.widthOfTextAtSize(t, tam) <= larg || !linha) linha = t; else { out.push(linha); linha = p; }
+      });
+      out.push(linha);
+    });
+    return out;
+  };
+  const escreve = (txt, { fonte = f, tam = 10.5, cor = rgb(0.11, 0.14, 0.19), x = M, larg = LARG, depois = 3 } = {}) => {
+    quebra(txt, fonte, tam, larg).forEach(l => {
+      if (y < M + 40) novaPagina();
+      pag.drawText(l, { x, y: y - tam, size: tam, font: fonte, color: cor });
+      y -= tam + depois;
+    });
+  };
+  const campo = (rot, val) => {
+    const r = limpa(rot + ': ');
+    const linhas = quebra(val || '—', f, 10.5, LARG - fb.widthOfTextAtSize(r, 10.5));
+    linhas.forEach((l, i) => {
+      if (y < M + 40) novaPagina();
+      if (i === 0) pag.drawText(r, { x: M, y: y - 10.5, size: 10.5, font: fb, color: rgb(0.3, 0.33, 0.4) });
+      pag.drawText(l, { x: M + fb.widthOfTextAtSize(r, 10.5), y: y - 10.5, size: 10.5, font: f, color: rgb(0.07, 0.09, 0.13) });
+      y -= 14.5;
+    });
+  };
+  const agora = new Date(), p2 = n => String(n).padStart(2, '0');
+  const quando = p2(agora.getDate()) + '/' + p2(agora.getMonth() + 1) + '/' + agora.getFullYear() + ' ' + p2(agora.getHours()) + ':' + p2(agora.getMinutes());
+  const fmt = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : (s || ''); };
+
+  novaPagina();
+  escreve('Dados de intervenientes', { fonte: fb, tam: 17, cor: rgb(0.1, 0.235, 0.43), depois: 6 });
+  escreve('Ocorrência ' + o.id + ' — ' + o.tipo, { fonte: fb, tam: 12, depois: 4 });
+  escreve('Data e hora: ' + fmt(o.dataHora) + (o.morada ? '   ·   Local: ' + o.morada : ''), { tam: 10, cor: rgb(0.37, 0.4, 0.46) });
+  if (o.resolvidoPor) escreve('Resolvida por nº ' + o.resolvidoPor + ' em ' + fmt(o.resolvidoEm), { tam: 10, cor: rgb(0.37, 0.4, 0.46) });
+  y -= 6; pag.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.8, color: rgb(0.8, 0.83, 0.88) }); y -= 14;
+
+  lista.forEach((d, i) => {
+    if (y < M + 150) novaPagina();
+    escreve('Interveniente ' + (i + 1) + (d.qualidade ? ' — ' + d.qualidade : ''), { fonte: fb, tam: 12.5, cor: rgb(0.1, 0.235, 0.43), depois: 6 });
+    CAMPOS.filter(c => c[0] !== 'qualidade').forEach(([k, rot]) => campo(rot, d[k]));
+    y -= 12;
+  });
+
+  const paginas = pdf.getPages();
+  paginas.forEach((pg, i) => {
+    const nota = limpa('Dados lidos automaticamente dos documentos e revistos por nº ' + (eu && eu.numero ? eu.numero : '?') + ' em ' + quando +
+      '. Confirmar sempre com o documento original. Documento com dados pessoais: não partilhar fora do serviço.');
+    quebra(nota, f, 7.5, LARG - 60).forEach((l, j) => pg.drawText(l, { x: M, y: 30 - j * 9, size: 7.5, font: f, color: rgb(0.45, 0.48, 0.54) }));
+    const n = 'Página ' + (i + 1) + ' de ' + paginas.length;
+    pg.drawText(n, { x: W - M - f.widthOfTextAtSize(n, 7.5), y: 30, size: 7.5, font: f, color: rgb(0.45, 0.48, 0.54) });
+  });
+  return pdf.save();
+}
+
+/* ======== fluxo ======== */
+async function abrir(o, ctx) {
+  ctx = ctx || {};
+  const toast = ctx.toast || (m => alert(m));
+  const j = janela('Dados dos intervenientes');
+  let cancelado = false;
+  j.aoFechar = () => { cancelado = true; terminarWorkers(); };
+  const estado = h('p', null, 'A obter as fotografias dos documentos…');
+  j.corpo.replaceChildren(h('div', { class: 'ipdf-prog' }, h('div', { class: 'ipdf-roda' }), h('b', { class: 'ipdf-passo' }, ''), estado));
+  const passo = j.corpo.querySelector('.ipdf-passo');
+  const prog = t => { estado.textContent = t; };
+  let ints;
+  try { ints = (await ctx.chamar('intervenientes', { id: o.id })).intervenientes || []; }
+  catch (e) { j.fechar(); return toast(e.message, true); }
+  if (!ints.length) { j.fechar(); return toast('Esta ocorrência não tem intervenientes registados.', true); }
+
+  const lidos = [];
+  for (let i = 0; i < ints.length; i++) {
+    if (cancelado) return;
+    passo.textContent = 'Interveniente ' + (i + 1) + ' de ' + ints.length;
+    try { lidos.push(await extrair(ints[i], prog)); }
+    catch (e) {
+      lidos.push({ qualidade: ints[i].qualidade || '', morada: ints[i].morada || '', telefone: ints[i].telefone || '',
+        avisos: ['Não foi possível ler o documento (' + (e.message || e) + '). Preencha os dados a partir das fotografias.'] });
+    }
+  }
+  terminarWorkers();
+  if (cancelado) return;
+
+  /* revisão */
+  const entradas = lidos.map((d, i) => {
+    const x = ints[i], inputs = {};
+    const grelha = h('div', { class: 'ipdf-grelha' }, CAMPOS.map(([k, rot, cl]) => {
+      const inp = h('input', { type: 'text', value: d[k] || '', autocomplete: 'off', 'aria-label': rot + ' do interveniente ' + (i + 1) });
+      inputs[k] = inp; return h('label', { class: cl || null }, rot, inp);
+    }));
+    return { inputs, el: h('div', { class: 'ipdf-int' },
+      h('h3', null, 'Interveniente ' + (i + 1) + (x.qualidade ? ' — ' + x.qualidade : '')),
+      h('div', { class: 'ipdf-fotos' },
+        x.frente ? h('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : null,
+        x.verso ? h('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : null),
+      grelha, (d.avisos || []).map(a => h('p', { class: 'ipdf-aviso' }, '⚠ ' + a))) };
+  });
+  j.corpo.replaceChildren(h('p', { class: 'ipdf-nota' }, 'Confirme os dados com as fotografias (toque numa fotografia para a ampliar) e corrija o que for preciso. O PDF é criado neste aparelho.'),
+    ...entradas.map(e => e.el));
+  const bCriar = h('button', { class: 'ipdf-btn', type: 'button' }, 'Criar PDF');
+  j.rodape.replaceChildren(h('button', { class: 'ipdf-btn sec', type: 'button', onclick: () => j.fechar() }, 'Cancelar'), bCriar);
+  bCriar.onclick = async () => {
+    bCriar.disabled = true; bCriar.textContent = 'A criar…';
+    try {
+      const dados = entradas.map(e => { const d = {}; CAMPOS.forEach(([k]) => d[k] = e.inputs[k].value.trim()); return d; });
+      const bytes = await criarPDF(o, dados, ctx.eu);
+      const hoje = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const nome = 'Intervenientes_' + String(o.id).replace(/[^\w-]/g, '') + '_' + hoje + '.pdf';
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const descarregar = () => { const a = h('a', { href: url, download: nome }); document.body.append(a); a.click(); a.remove(); };
+      descarregar();
+      const fich = typeof File === 'function' ? new File([blob], nome, { type: 'application/pdf' }) : null;
+      const podePartilhar = fich && navigator.canShare && navigator.canShare({ files: [fich] });
+      j.corpo.replaceChildren(h('p', { class: 'ipdf-ok' }, '✔ PDF criado: ', h('b', null, nome)),
+        h('p', { class: 'ipdf-nota' }, 'Se o download não começou, carregue em "Descarregar outra vez". No PDF pode selecionar e copiar o texto de cada campo.'));
+      j.rodape.replaceChildren(...[
+        h('button', { class: 'ipdf-btn sec', type: 'button', onclick: () => j.fechar() }, 'Fechar'),
+        podePartilhar ? h('button', { class: 'ipdf-btn sec', type: 'button', onclick: () => navigator.share({ files: [fich], title: nome }).catch(() => {}) }, 'Partilhar') : null,
+        h('button', { class: 'ipdf-btn', type: 'button', onclick: descarregar }, 'Descarregar outra vez')].filter(Boolean));
+      j.aoFechar = () => setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      toast('Não foi possível criar o PDF: ' + (e.message || e), true);
+      bCriar.disabled = false; bCriar.textContent = 'Criar PDF';
+    }
+  };
+}
+
+window.IntPDF = { abrir, _extrair: extrair, _criarPDF: criarPDF };
+})();

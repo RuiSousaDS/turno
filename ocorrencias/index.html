@@ -812,7 +812,9 @@ function abrirDetalhe(id) {
     res ? ['Resolvida por', `nº ${o.resolvidoPor} · ${fmtData(o.resolvidoEm)}`] : null,
     res ? ['Conclusão', o.conclusao || '—'] : null,
     res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
-      ? el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')')
+      ? el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+          el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')'),
+          window.IntPDF ? el('button', { class: 'btn sec', type: 'button', id: 'b-pdf-int', onclick: () => window.IntPDF.abrir(o, { chamar, toast, eu: EU }) }, 'Descarregar dados de intervenientes') : null)
       : el('span', { class: 'restrito' }, o.nInt + ' registado(s) — acesso restrito'))] : null,
     res && o.podeVerInt && o.acesso ? ['Acesso adicional', 'nº ' + o.acesso] : null,
     res ? ['Escalão superior', o.enviado ? 'Enviada em ' + fmtData(o.enviado) + o.enviado.slice(16).replace(/^:\d\d/, '') : 'Não enviada'] : null,
@@ -1213,5 +1215,6 @@ $('#f-oc').onsubmit = async e => {
   ocupado(false);
 })();
 </script>
+<script src="intervenientes.js"></script>
 </body>
 </html>
