@@ -68,6 +68,28 @@
   .carregar{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.4)}
   .carregar::after{content:"";width:44px;height:44px;border:4px solid #fff;border-top-color:var(--azul);border-radius:50%;animation:gira .8s linear infinite}
   @keyframes gira{to{transform:rotate(360deg)}}
+  /* ---------- ajuda ---------- */
+  .modal{position:fixed;inset:0;z-index:40;background:rgba(10,20,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal-caixa{background:#fff;border-radius:14px;width:100%;max-width:640px;max-height:100%;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  .modal-topo{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--linha)}
+  .modal-topo h2{margin:0;font-size:1.15rem;color:var(--azul)}
+  .fechar{background:#eef0f4;border:0;border-radius:50%;width:36px;height:36px;font-size:1.3rem;line-height:1}
+  .modal-corpo{padding:14px 16px;overflow-y:auto}
+  .aj-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--linha);flex-shrink:0}
+  .aj-tab{flex-shrink:0;border:1px solid var(--linha);background:#f5f7fa;color:var(--texto);border-radius:20px;padding:7px 12px;font-weight:600;font-size:.88rem}
+  .aj-tab.on{background:var(--azul);border-color:var(--azul);color:#fff}
+  .aj-tab.tk{border-color:var(--laranja)}
+  .aj-tab.tk.on{background:var(--laranja);color:#1d2330}
+  .aj-top{border:1px solid var(--linha);border-radius:10px;margin-bottom:8px;background:#fff}
+  .aj-top summary{cursor:pointer;padding:11px 12px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  .aj-top summary::after{content:"+";color:var(--azul2);font-weight:800}
+  .aj-top[open] summary::after{content:"−"}
+  .aj-top p{margin:0;padding:0 12px 12px;color:#33405a;line-height:1.5;font-size:.94rem}
+  .aj-nao{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px;background:#fff6e5;border-radius:10px;font-size:.92rem}
+  .aj-tk .campo select,.aj-tk .campo textarea{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font:inherit;font-weight:400;background:#fff}
+  .aj-ok{text-align:center;padding:16px 4px}
+  .btn.sec{background:#e6e9ef;color:var(--texto)}
+  @media (max-width:560px){.modal{padding:0}.modal-caixa{border-radius:0;height:100%;max-width:none}}
 </style>
 </head>
 <body>
@@ -129,6 +151,7 @@
     <div class="utilizador">
       <span id="eu-num"></span>
       <span id="eu-perfil" class="selo" hidden></span>
+      <button class="btn-topo" id="b-ajuda" type="button" aria-label="Ajuda" title="Ajuda">? Ajuda</button>
       <button class="btn-topo" id="b-sair" type="button">Sair</button>
     </div>
   </header>
@@ -154,8 +177,17 @@
     </nav>
     <p class="rede" id="sem-rede" hidden>Sem internet: os Formulários Droga e o INFOCEST funcionam. As Ocorrências e os Alertas precisam de rede.</p>
   </main>
-  <div class="rodape">TURNO V1.0.3 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">TURNO V1.1.0 · Desenvolvido por RS · 2026</div>
 </section>
+
+<!-- ======================= AJUDA ======================= -->
+<div class="modal" id="m-ajuda" hidden>
+  <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="aj-titulo">
+    <div class="modal-topo"><h2 id="aj-titulo">Ajuda</h2><button class="fechar" id="aj-fechar" type="button" aria-label="Fechar">×</button></div>
+    <div class="aj-tabs" id="aj-tabs"></div>
+    <div class="modal-corpo" id="aj-corpo"></div>
+  </div>
+</div>
 
 <div class="carregar" id="carregar" hidden></div>
 
@@ -244,6 +276,10 @@ $('#f-codigo2').onsubmit = async e => {
   b.disabled = false;
 };
 
+/* ---------- ajuda ---------- */
+window.TURNO_chamar = chamar;
+$('#b-ajuda').onclick = () => window.TURNO_ajuda && window.TURNO_ajuda('TURNO');
+
 /* ---------- sair ---------- */
 $('#b-sair').onclick = async () => {
   $('#carregar').hidden = false;
@@ -274,5 +310,6 @@ addEventListener('pageshow', () => { if (sessao() && expirou()) { limparSessao()
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="ajuda.js"></script>
 </body>
 </html>

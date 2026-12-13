@@ -1,0 +1,110 @@
+/* TURNO — Ajuda por aplicação e tickets (incluído no index.html pelo build) */
+(function () {
+'use strict';
+const AJUDA = {
+  'TURNO': [
+    ['Entrar pela primeira vez', 'Carregue em "Primeiro acesso ou esqueceu a palavra-passe?", escreva o seu número mecanográfico e carregue em "Enviar código". O código chega ao email que o administrador associou ao seu número e é válido durante 10 minutos. Depois crie a palavra-passe: mínimo 8 caracteres, com letras e números.'],
+    ['Esqueci-me da palavra-passe', 'Faça o mesmo que no primeiro acesso: peça um código novo e crie outra palavra-passe.'],
+    ['A sessão terminou sozinha', 'Por segurança, a sessão termina depois de 1 hora sem utilização. Volte a entrar com o seu número e palavra-passe.'],
+    ['Instalar no telemóvel', 'Android (Chrome): menu ⋮ → "Adicionar ao ecrã principal". iPhone (Safari): botão Partilhar → "Adicionar ao ecrã principal". A TURNO fica com ícone próprio.'],
+    ['Sem internet', 'Depois de entrar, os Formulários Droga e o INFOCEST funcionam sem rede. As Ocorrências, os Alertas e os tickets precisam de internet.'],
+    ['Receber a versão mais recente', 'Feche a TURNO e volte a abri-la. Se não mudar, feche também o separador ou a app no telemóvel e abra de novo.'],
+    ['Voltar ao menu', 'Em qualquer aplicação, carregue no botão "TURNO" no topo do ecrã.']
+  ],
+  'Ocorrências': [
+    ['Registar uma ocorrência', 'Carregue em "+ Nova ocorrência". Preencha o tipo, a situação (Normal, Médio perigo ou Perigo), uma breve descrição sem nomes, a data e hora e a localização. Pode escrever a morada e carregar em Procurar, colar coordenadas ou tocar no mapa. O marcador pode ser arrastado.'],
+    ['Lista, mapa e filtros', 'A lista mostra as ocorrências ativas com a cor da situação. No telemóvel o mapa está no separador "Mapa". Pode filtrar por data e hora e procurar por texto.'],
+    ['Ir ao local (GPS)', 'Abra a ocorrência e carregue em "Direções (Google Maps)" ou "Direções (Waze)".'],
+    ['Fechar (resolver) uma ocorrência', 'Abra a ocorrência e carregue em "Marcar como resolvida". Escreva a conclusão. Se houver intervenientes, indique quantos e, para cada um, a qualidade, as fotografias da frente e do verso do documento, a morada e o telefone. Pode dar acesso aos intervenientes a outro utilizador e enviar ao escalão superior.'],
+    ['Descarregar dados de intervenientes (PDF)', 'Na ocorrência resolvida, carregue em "Descarregar dados de intervenientes". A app lê os documentos, mostra os dados para confirmar e corrigir e cria um PDF com texto que se pode copiar. Na primeira utilização precisa de internet.'],
+    ['Quem pode fazer o quê', 'Todos veem e registam ocorrências. Editar, reabrir e apagar: quem criou, o Comando ou o Administrador. Os dados dos intervenientes só são vistos por quem fechou, pelo utilizador indicado no fecho, pelo Comando e pelo Administrador.'],
+    ['Avisos de novas ocorrências', 'Com a aplicação aberta, quando outro utilizador regista uma ocorrência aparece um aviso com som (3 bips se for Perigo).'],
+    ['Ocorrências resolvidas', 'Passam para o separador "Ocorrências resolvidas" e são apagadas automaticamente 10 dias depois, com as fotografias.']
+  ],
+  'Fichas e Alertas': [
+    ['Onde ficam as fichas', 'As fichas ficam guardadas só neste aparelho. Para as passar a um colega use "Exportar / partilhar" e o colega usa "Importar ficheiro".'],
+    ['Trazer fichas da app Fichas RSDB antiga', 'Na app antiga use "Exportar / partilhar" para criar o ficheiro. Depois, aqui, use "Importar ficheiro" com esse ficheiro.'],
+    ['Ler o documento por fotografia', 'Na ficha, fotografe a frente e o verso do documento. A app lê o código MRZ (linhas <<<) e propõe nome, data de nascimento, nacionalidade e n.º. Confirme sempre com o documento.'],
+    ['Consultar pessoa (alertas)', 'Em "Consultar pessoa" escreva o nome e a data de nascimento, ou o n.º do documento, ou fotografe o documento. Se constar algum alerta ativo aparece um aviso vermelho com som. Confirme sempre em sistema oficial.'],
+    ['Desaparecidos', 'Em "Desaparecidos" vê as pessoas desaparecidas com fotografia. Se localizar a pessoa, carregue em "Pessoa localizada — concluir" e escreva o que foi feito.'],
+    ['Criar e gerir alertas (Comando / Administrador)', 'Em "Alertas" → "+ Novo alerta". Motivos: Mandado de Detenção e Condução (Tribunal ou Est. Prisional), Inibição de conduzir, Notificação Pendente, Procurado e Desaparecido. Pode fotografar ou escolher vários ficheiros (imagens ou PDF) e a app preenche os campos que conseguir ler.'],
+    ['Inibição de conduzir', 'Indique o trânsito em julgado e a duração: a app calcula o "Até", que pode alterar. Depois dessa data o alerta deixa de aparecer nas pesquisas.'],
+    ['Procurado', 'Indique o motivo da procura, por exemplo "Falar com militar …".'],
+    ['Concluir um alerta', 'Qualquer utilizador pode marcar um alerta como concluído, com um breve texto. Fica registado com o seu número, data e hora.']
+  ],
+  'Formulários Droga': [
+    ['O que emite', 'Cadeia de Custódia da Prova, Formulário TCD Modelo A, um Modelo B por interveniente e, se escolher, o Formulário de Quesitos. Os documentos são criados em Word (.docx) no próprio aparelho.'],
+    ['NUIPC', 'Escreva só o número no formato 245/26.7. A sigla (GESLV por defeito) está ao lado e pode ser alterada se o autuante for de outra unidade.'],
+    ['Dados do funcionário', 'Nome, posto/categoria, NIP e local onde presta serviço. Marque "Lembrar dados" para não ter de escrever da próxima vez.'],
+    ['Artigos apreendidos', 'Para cada artigo indique a droga, o peso, a quantidade, o acondicionamento e a quem foi apreendido. A descrição da Cadeia é escrita automaticamente e preenche o Modelo A.'],
+    ['Verificar e Emitir', 'Carregue em "Verificar": os erros ficam assinalados. Depois de corrigir, carregue em "Emitir" para descarregar os documentos.'],
+    ['Funciona sem internet', 'Depois de entrar na TURNO, os Formulários Droga funcionam mesmo sem rede.']
+  ],
+  'INFOCEST': [
+    ['Ler o documento', 'Fotografe a frente e o verso do documento (no passaporte basta a página da fotografia). A app lê o código MRZ e preenche nome, data de nascimento, nacionalidade, n.º e tipo de documento. Filiação e morada preenchem-se à mão.'],
+    ['Verificar', 'Os erros ficam a vermelho e os avisos a amarelo. Toque numa linha da lista para ir diretamente ao campo.'],
+    ['Emitir e enviar', 'Carregue em "Emitir PDF". Envie o PDF para os dois destinatários: use "Abrir email com destinatários" (anexe o PDF) ou, no telemóvel, "Partilhar / Enviar".'],
+    ['Entidade e contactos', 'A entidade, o telefone e o email da unidade podem ficar guardados no aparelho com a opção "Lembrar".']
+  ]
+};
+const MODULOS = Object.keys(AJUDA);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let tab = 'TURNO';
+
+function abrir(inicio) {
+  tab = inicio || tab;
+  $('#m-ajuda').hidden = false;
+  desenhar();
+}
+function fechar() { $('#m-ajuda').hidden = true; }
+
+function desenhar() {
+  $('#aj-tabs').innerHTML = MODULOS.map(m => `<button type="button" class="aj-tab${m === tab ? ' on' : ''}" data-t="${esc(m)}">${esc(m)}</button>`).join('') +
+    `<button type="button" class="aj-tab tk${tab === 'ticket' ? ' on' : ''}" data-t="ticket">🎫 Abrir ticket</button>`;
+  const c = $('#aj-corpo');
+  if (tab !== 'ticket') {
+    c.innerHTML = AJUDA[tab].map(([t, x]) => `<details class="aj-top"><summary>${esc(t)}</summary><p>${esc(x)}</p></details>`).join('') +
+      `<div class="aj-nao"><span>Não encontrou a resposta?</span><button type="button" class="btn" data-tk="${esc(tab)}">🎫 Abrir ticket</button></div>`;
+    return;
+  }
+  c.innerHTML = `<form id="f-ticket" class="aj-tk" novalidate>
+    <p class="dica" style="margin-top:0">Descreva o problema ou a sugestão. O ticket é enviado por email ao administrador da TURNO, com o seu número, para poder ser contactado.</p>
+    <label class="campo">Aplicação
+      <select id="tk-mod">${MODULOS.map(m => `<option${m === ajModulo ? ' selected' : ''}>${esc(m)}</option>`).join('')}<option${ajModulo === 'Outro' ? ' selected' : ''}>Outro</option></select></label>
+    <label class="campo">Assunto *<input id="tk-ass" maxlength="150" placeholder="Ex.: Não consigo ler o documento" required></label>
+    <label class="campo">Descrição *<textarea id="tk-desc" rows="6" maxlength="4000" placeholder="O que estava a fazer, o que aconteceu e o que esperava que acontecesse." required></textarea></label>
+    <p class="msg" id="tk-msg"></p>
+    <button type="submit" class="btn largo" id="tk-env">Enviar ticket</button>
+  </form>`;
+  $('#f-ticket').onsubmit = enviar;
+}
+let ajModulo = 'TURNO';
+
+async function enviar(e) {
+  e.preventDefault();
+  const msg = (t, tipo) => { const m = $('#tk-msg'); m.textContent = t; m.className = 'msg ' + (tipo || ''); };
+  const d = { modulo: $('#tk-mod').value, assunto: $('#tk-ass').value.trim(), descricao: $('#tk-desc').value.trim(),
+    aparelho: (navigator.userAgent || '').slice(0, 280) };
+  if (d.assunto.length < 3) return msg('Escreva o assunto.', 'erro');
+  if (d.descricao.length < 10) return msg('Descreva o problema (pelo menos 10 caracteres).', 'erro');
+  if (navigator.onLine === false) return msg('Sem internet: o ticket só pode ser enviado com rede.', 'erro');
+  const b = $('#tk-env'); b.disabled = true; msg('A enviar…');
+  try {
+    await window.TURNO_chamar('ticket', d);
+    $('#aj-corpo').innerHTML = `<div class="aj-ok"><b>✔ Ticket enviado.</b><p>Obrigado. O administrador recebeu o seu pedido por email e pode responder-lhe para o email associado ao seu número.</p>
+      <button type="button" class="btn sec" data-fim="1">Fechar</button></div>`;
+  } catch (er) { msg(er.message, 'erro'); b.disabled = false; }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-t]');
+  if (t && t.closest('#aj-tabs')) { tab = t.dataset.t; if (tab !== 'ticket') ajModulo = tab; desenhar(); return; }
+  const tk = e.target.closest('[data-tk]');
+  if (tk) { ajModulo = tk.dataset.tk; tab = 'ticket'; desenhar(); return; }
+  if (e.target.closest('[data-fim]') || e.target.closest('#aj-fechar')) fechar();
+  if (e.target.id === 'm-ajuda') fechar();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#m-ajuda').hidden) fechar(); });
+window.TURNO_ajuda = abrir;
+})();
