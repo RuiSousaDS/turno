@@ -206,6 +206,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 .tag.tcinza{background:#e3e6e5;color:#4b5551}
 .alc.desap{border-color:#b26a00;background:#fffaf2}.alc.desap .alm{color:#8a4b00}
 @media (max-width:520px){.lerdocs{grid-template-columns:1fr}}
+.syncinfo{font-size:12.5px;color:#4a5a55;margin:0 0 10px}.syncinfo:empty{display:none}.syncinfo.av{color:#8a5a00}.syncinfo.ok{color:#2c6b4f}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.uno{max-width:340px}.so-leitura input:disabled,.so-leitura textarea:disabled,.so-leitura select:disabled{background:transparent;color:inherit;opacity:1;border-color:transparent}.so-leitura .slot .acts{display:none}.so-leitura #btnTipo{display:none}.slot.acarregar::after{content:"A carregar…";position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#556}.alertbar.ok{background:#e6f3ec;color:#1f5a3f}
 </style>
 </head>
 <body>
@@ -221,6 +222,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <!-- MENU -->
 <section class="view" id="v-home">
   <div id="estadoAl" class="alertbar cinza"></div>
+  <div id="syncInfo" class="syncinfo"></div>
   <div class="hint" id="hintNome" style="display:none">Indique o seu nome e posto em <a href="#definicoes">Definições</a>, para ficar registado em cada ficha que criar.</div>
   <form class="search-big" onsubmit="event.preventDefault();go('#pesquisa?q='+encodeURIComponent(homeQ.value))">
     <input id="homeQ" type="search" placeholder="Pesquisar por nome, matrícula, documento ou NUIPC" autocomplete="off">
@@ -229,16 +231,13 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
   <div class="menu">
     <button class="mi" onclick="go('#nova/ocorrencia')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9zM8 13h8v2H8zm0 4h8v2H8z"/></svg><div><b>Nova Ficha de Ocorrência</b><span>Indivíduo, documento e viatura</span></div></button>
     <button class="mi" onclick="go('#nova/caracteristicas')"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg><div><b>Nova Ficha de Características</b><span>Ficha completa com sinais físicos e tatuagens</span></div></button>
-    <button class="mi" onclick="go('#pesquisa')"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg><div><b>Fichas guardadas</b><span id="homeCount">—</span></div></button>
+    <button class="mi" onclick="go('#pesquisa')"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg><div><b>Base de fichas</b><span id="homeCount">—</span></div></button>
     <button class="mi red" onclick="go('#consulta')"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg><div><b>Consultar pessoa</b><span>Verificar se consta algum alerta</span></div></button>
     <button class="mi red" id="miAlertas" style="display:none" onclick="go('#alertas')"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1z"/></svg><div><b>Alertas</b><span>Criar e gerir alertas (Comando / Administrador)</span></div></button>
 <button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
-    <button class="mi" onclick="importar()"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/></svg><div><b>Importar ficheiro</b><span>Juntar fichas recebidas de outro militar</span></div></button>
-    <button class="mi" onclick="exportarTodas()"><svg viewBox="0 0 24 24"><path d="M18 16a3 3 0 0 0-2 .8L8.9 12.7a3 3 0 0 0 0-1.4L16 7.2A3 3 0 1 0 15 5a3 3 0 0 0 .1.7L8 9.8a3 3 0 1 0 0 4.4l7.1 4.2a2.8 2.8 0 0 0-.1.6 3 3 0 1 0 3-3z"/></svg><div><b>Exportar / partilhar</b><span>Criar ficheiro com todas as fichas</span></div></button>
-    <button class="mi" onclick="go('#apagados')"><svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg><div><b>Fichas apagadas</b><span id="homeDel">Restaurar ou eliminar de vez</span></div></button>
     <button class="mi" onclick="go('#definicoes')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/></svg><div><b>Definições</b><span>Utilizador, cópias e armazenamento</span></div></button>
   </div>
-  <div class="rodape">Fichas RSDB V2.0.0 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">Fichas — base comum · TURNO V1.2.0 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- PESQUISA -->
@@ -251,9 +250,9 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
     <button class="chip" data-t="viatura">Com viatura</button>
   </div>
   <div id="alertaPesq"></div>
+  <div class="syncinfo" id="syncPesq"></div>
   <p class="count" id="resCount"></p>
   <div id="resList"></div>
-  <div class="noprint" style="margin-top:12px"><button class="btn sec2 sm" onclick="exportarResultados()">Exportar os resultados desta pesquisa</button></div>
 </section>
 
 <!-- FICHA -->
@@ -277,8 +276,8 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
   </div></div>
   <div class="sec"><h3>Armazenamento</h3><div class="pad" style="font-size:14px">
     <p id="storeInfo" style="margin-top:0">—</p>
-    <p>Os dados ficam <b>apenas neste aparelho</b>, dentro do navegador. Se limpar os dados do navegador ou desinstalar a app, perde as fichas. Exporte uma cópia regularmente (Menu → Exportar).</p>
-    <button class="btn danger sm" onclick="apagarTudo()">Apagar todos os dados deste aparelho</button>
+    <p>As fichas ficam na <b>base comum</b> e são vistas por todos os utilizadores. Este aparelho guarda uma cópia para consultar sem internet; fichas criadas sem rede ficam "por enviar" e seguem quando houver ligação. As fichas antigas (anteriores à base comum) continuam guardadas no aparelho, na app Fichas antiga.</p>
+    <button class="btn danger sm" onclick="apagarTudo()">Limpar a cópia deste aparelho</button>
   </div></div>
 </section>
 
@@ -290,10 +289,11 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 </main>
 
 <div class="actionbar noprint" id="actionbar" style="display:none">
-  <button class="btn" onclick="guardar()">Guardar</button>
-  <button class="btn sec2" onclick="partilharFicha()">Partilhar</button>
+  <button class="btn" data-b="guardar" onclick="guardar()">Guardar</button>
+  <button class="btn" data-b="acrescentar" onclick="acrescentarDados()" style="display:none">Acrescentar dados</button>
   <button class="btn sec2" onclick="imprimir()">PDF</button>
-  <button class="btn danger" onclick="apagarFicha()">Apagar</button>
+  <button class="btn sec2" data-b="hist" onclick="verHistorico()" style="display:none">Histórico</button>
+  <button class="btn danger" data-b="apagar" onclick="apagarFicha()">Apagar</button>
 </div>
 <div class="toast" id="toast"></div>
 <div class="viewer" id="viewer" onclick="this.classList.remove('on')"><img alt=""></div>
@@ -326,8 +326,8 @@ let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList
 /* ---------- base de dados (IndexedDB) ---------- */
 let _db;
 function getDB(){ if(_db) return Promise.resolve(_db);
-  return new Promise((res,rej)=>{ const r=indexedDB.open('gnr_fichas',1);
-    r.onupgradeneeded=()=>{ const d=r.result; ['registos','apagados','tombstones'].forEach(s=>{ if(!d.objectStoreNames.contains(s)) d.createObjectStore(s,{keyPath:'uuid'}); }); };
+  return new Promise((res,rej)=>{ const r=indexedDB.open('turno_fichas',1);
+    r.onupgradeneeded=()=>{ const d=r.result; ['registos','fotos','meta'].forEach(s=>{ if(!d.objectStoreNames.contains(s)) d.createObjectStore(s,{keyPath:'uuid'}); }); };
     r.onsuccess=()=>{ _db=r.result; res(_db); }; r.onerror=()=>rej(r.error); }); }
 async function tx(store,mode,fn){ const db=await getDB();
   return new Promise((res,rej)=>{ const t=db.transaction(store,mode), s=t.objectStore(store); let out; const r=fn(s);
@@ -373,7 +373,7 @@ function formHTML(){ return `
 <div id="fAlerta" class="noprint"></div>
 <div class="noprint" style="margin:-4px 0 10px"><button type="button" class="btn sec2 sm" id="btnTipo"></button></div>
 <div class="grid-top gwrap">
- <section class="sec"><h3>Fotografia do indivíduo</h3><div class="pad">${slot('fotos.individuo','Inserir fotografia','person','tall')}</div></section>
+ <section class="sec"><h3>Fotografias do indivíduo <small>(até 3)</small></h3><div class="pad">${slot('fotos.individuos.0','Inserir fotografia','person','tall')}<div class="duo">${slot('fotos.individuos.1','Foto 2','person')}${slot('fotos.individuos.2','Foto 3','person')}</div></div></section>
  <section class="sec"><h3>Identificação do indivíduo</h3>
   ${row('Nome Completo:',txt('nome','autocomplete="off"'))}
   ${row('Data de Nascimento:','<input type="date" data-f="dataNasc">')}
@@ -398,7 +398,7 @@ function formHTML(){ return `
   ${row('Sinais Particulares:','<textarea data-f="sinaisParticulares" rows="2"></textarea>')}
  </section>
  <section class="sec"><h3>Tatuagens</h3><div class="pad">
-  <div class="trio">${[0,1,2].map(i=>`<div>${slot('tatuagens.'+i+'.foto','Tatuagem '+(i+1),'cam')}<div class="loc">Localização: <input type="text" data-f="tatuagens.${i}.loc"></div></div>`).join('')}</div>
+  <div class="uno">${[0].map(i=>`<div>${slot('tatuagens.'+i+'.foto','Tatuagem','cam')}<div class="loc">Localização: <input type="text" data-f="tatuagens.${i}.loc"></div></div>`).join('')}</div>
   <div class="lbl2">Descrição das Tatuagens:</div><div class="v" style="padding:0"><textarea data-f="tatuagensDesc" rows="3"></textarea></div>
  </div></section>
 </div>
@@ -426,8 +426,8 @@ function formHTML(){ return `
   ${[['cicatrizes','Cicatrizes'],['piercings','Piercings'],['sinais','Sinais de nascença']].map(([k,l])=>`<div class="marca"><label class="opt"><input type="checkbox" data-f="marcas.${k}.on"><b>${l}</b></label><span style="font-size:13px">Localização:</span><input type="text" data-f="marcas.${k}.loc"></div>`).join('')}
   <div class="marca"><label class="opt"><input type="checkbox" data-f="marcas.outros.on"><b>Outros:</b></label><input type="text" data-f="marcas.outros.loc" style="grid-column:2/4"></div>
  </section>
- <section class="sec"><h3>Fotografias complementares</h3><div class="pad"><div class="trio">
-  ${[0,1,2].map(i=>slot('fotos.comp.'+i,'Foto '+(i+1),'cam')).join('')}
+ <section class="sec"><h3>Fotografia complementar</h3><div class="pad"><div class="uno">
+  ${[0].map(i=>slot('fotos.comp.'+i,'Fotografia','cam')).join('')}
  </div></div></section>
 </div>
 
@@ -451,10 +451,10 @@ function buildForm(){ F().innerHTML=formHTML();
   f.addEventListener('click',e=>{ const t=e.target;
     if(t.type==='radio'){ if(t.dataset.was==='1'){ t.checked=false; t.dataset.was='0'; } else { f.querySelectorAll(`input[name="${t.name}"]`).forEach(x=>x.dataset.was='0'); t.dataset.was='1'; } dirty=true; return; }
     const s=t.closest('.slot'); if(!s) return;
-    const a=t.dataset.a, path=s.dataset.photo;
+    const a=t.dataset.a, path=s.dataset.photo; if(!fichaEditavel()&&(a||!s.classList.contains('has'))) return;
     if(a==='rm'){ if(confirm('Remover esta fotografia?')){ setP(cur,path,''); dirty=true; renderSlot(s); } return; }
     if(a==='chg'||!s.classList.contains('has')){ pickPhoto(s); return; }
-    const v=$('#viewer'); v.querySelector('img').src=getP(cur,path); v.classList.add('on');
+    const v=$('#viewer'); const _s=fotoResolvida(getP(cur,path)); if(!_s) return; v.querySelector('img').src=_s; v.classList.add('on');
   });
   $('#btLerDoc').onclick=()=>lerDocumento(true);
   $('#btnTipo').onclick=()=>{ readForm(); cur.tipo=cur.tipo==='caracteristicas'?'ocorrencia':'caracteristicas'; dirty=true; applyTipo(); };
@@ -522,7 +522,7 @@ function cameraApp(guia){ return new Promise(async res=>{
 }); }
 const ehDoc=p=>/^fotos\.cc/.test(p);
 async function pickPhoto(s){ const path=s.dataset.photo, doc=ehDoc(path);
-  const r=await escolherFoto(doc?(path==='fotos.ccFrente'?'Documento — frente':'Documento — verso'):'Fotografia', doc?'doc':(path==='fotos.individuo'?'pessoa':''));
+  const r=await escolherFoto(doc?(path==='fotos.ccFrente'?'Documento — frente':'Documento — verso'):'Fotografia', doc?'doc':(/^fotos\.individuos/.test(path)?'pessoa':''));
   if(!r) return;
   try{ const d=r.canvas?reduzir(r.canvas,r.canvas.width,r.canvas.height,doc?1800:1400,doc?.88:.78):await compress(r.file,doc?1800:1400,doc?.88:.78);
     setP(cur,path,d); dirty=true; renderSlot(s);
@@ -654,7 +654,7 @@ let filaDoc=Promise.resolve(), leituraUUID=null;
 const estadoDoc=h=>{ const e=$('#docEstado'); if(e) e.innerHTML=h; };
 function agendarLeitura(){ lerDocumento(false); }
 function lerDocumento(manual){
-  const fr=cur?.fotos?.ccFrente, ve=cur?.fotos?.ccVerso, uid=cur?.uuid;
+  const fr=fotoResolvida(cur?.fotos?.ccFrente), ve=fotoResolvida(cur?.fotos?.ccVerso), uid=cur?.uuid;
   if(!fr&&!ve){ if(manual) toast('Fotografe primeiro o documento (frente e/ou verso).'); return; }
   filaDoc=filaDoc.then(async()=>{
     if(!cur||cur.uuid!==uid) return;
@@ -1236,6 +1236,175 @@ async function montarFormAlerta(id){ const v=$('#v-alerta');
   if($('#afApagar')) $('#afApagar').onclick=async()=>{ if(!confirm('Apagar o alerta '+a.id+'?'+(a.nFotos?' As fotografias também são apagadas.':'')+' Fica registado quem apagou.')) return;
     try{ await chamar('alertaApagar',{id:a.id}); _cacheAl.clear(); toast('Alerta apagado'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } }; }
 
+/* =====================================================================
+   FICHAS PARTILHADAS (base comum) — TURNO V1.2.0 (13/12/2026)
+   As fichas ficam na base comum (servidor das Ocorrências). Este aparelho guarda uma cópia para
+   funcionar sem internet; fichas criadas sem rede ficam "por enviar" e seguem quando houver ligação.
+   ===================================================================== */
+const FOTOS_IND_P=['fotos.individuos.0','fotos.individuos.1','fotos.individuos.2'];
+const FOTOS_TODAS_P=FOTOS_IND_P.concat(['fotos.ccFrente','fotos.ccVerso','viatura.foto','tatuagens.0.foto','fotos.comp.0']);
+const FOTO_MEM=new Map();               // drive:id -> dataURL (em memória)
+const ehLocal=r=>!!(r&&r._pend);
+const online=()=>navigator.onLine!==false;
+
+/* ---------- modelo ---------- */
+function blank(tipo){ const t=nowISO(); return {
+  tipo:tipo||'ocorrencia', criadoEm:t, atualizadoEm:t, criadoPor:SESS?'nº '+SESS.numero:autor(),
+  nome:'', dataNasc:'', nacionalidade:'', sexo:'', docNum:'', docTipo:'', docTipoOutro:'', nuipc:'', motivos:[], motivoOutro:'',
+  altura:'', constituicao:'', corPele:'', corCabelo:'', tipoCabelo:'', corOlhos:'', sinaisParticulares:'',
+  tatuagens:[{foto:'',loc:''}], tatuagensDesc:'',
+  marcas:{cicatrizes:{on:false,loc:''},piercings:{on:false,loc:''},sinais:{on:false,loc:''},outros:{on:false,loc:''}},
+  viatura:{foto:'',matricula:'',marca:'',modelo:'',cor:'',outras:''},
+  fotos:{individuos:['','',''],ccFrente:'',ccVerso:'',comp:['']},
+  observacoes:'' }; }
+function temConteudo(r){ return !!(r.nome||r.docNum||r.nuipc||r.viatura.matricula||r.observacoes||FOTOS_TODAS_P.some(p=>getP(r,p))); }
+function paraEnvio(r){ const o=JSON.parse(JSON.stringify(r)); ['uuid','_pend','_decidir','_erro','criadoEm','criadoPor','atualizadoEm','atualizadoPor','versao'].forEach(k=>delete o[k]); return o; }
+
+/* ---------- fotografias guardadas na base (drive:<id>) ---------- */
+function fotoResolvida(v){ v=String(v||''); return v.startsWith('drive:')?(FOTO_MEM.get(v)||''):v; }
+async function obterFotos(r){ const falta=FOTOS_TODAS_P.map(p=>String(getP(r,p)||'')).filter(v=>v.startsWith('drive:')&&!FOTO_MEM.has(v));
+  if(!falta.length) return;
+  for(const v of falta){ const c=await dbGet('fotos',v).catch(()=>null); if(c) FOTO_MEM.set(v,c.src); }
+  const ainda=falta.filter(v=>!FOTO_MEM.has(v)); if(!ainda.length||!SESS||!online()||ehLocal(r)) return;
+  try{ const res=await chamar('fichaFotos',{id:r.uuid,ids:ainda.map(v=>v.slice(6))});
+    for(const id in res.fotos){ if(!res.fotos[id]) continue; FOTO_MEM.set('drive:'+id,res.fotos[id]); dbPut('fotos',{uuid:'drive:'+id,src:res.fotos[id]}).catch(()=>{}); } }
+  catch(e){ /* sem rede: mostra o que houver */ } }
+function renderSlot(s){ const v=getP(cur,s.dataset.photo); const src=fotoResolvida(v);
+  s.classList.toggle('has',!!v); const im=s.querySelector('img');
+  if(src) im.src=src; else im.removeAttribute('src');
+  s.classList.toggle('acarregar',!!v&&!src); }
+
+/* ---------- sincronização ---------- */
+let _sync=null, _ultSync=0;
+function syncInfo(t,cls){ ['#syncInfo','#syncPesq'].forEach(q=>{ const e=$(q); if(e){ e.className='syncinfo '+(cls||''); e.innerHTML=t; } }); }
+async function sincronizar(forcar){
+  if(!SESS) { syncInfo('Entre com a sua conta para ver a base de fichas.','av'); return; }
+  if(!online()){ syncInfo('Sem internet: a mostrar a cópia deste aparelho.','av'); return; }
+  if(_sync) return _sync;
+  if(!forcar&&Date.now()-_ultSync<45000) return;
+  _sync=(async()=>{ try{
+      await enviarPendentes();
+      const meta=await dbGet('meta','sync').catch(()=>null);
+      const r=await chamar('fichasSync',{desde:meta?.desde||''});
+      for(const f of r.fichas) await dbPut('registos',f);
+      for(const id of r.apagadas) await dbDel('registos',id);
+      await dbPut('meta',{uuid:'sync',desde:r.agora,total:r.total});
+      _ultSync=Date.now();
+      const p=(await dbAll('registos')).filter(ehLocal).length;
+      syncInfo(`✔ Base de fichas atualizada às ${new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} — ${r.total} ficha${r.total===1?'':'s'}${p?` · <b>${p} por enviar</b>`:''}`,'ok');
+      if(lastView==='pesquisa') renderLista(); if(lastView==='home'||!lastView) atualizarContagem();
+    }catch(e){ syncInfo('⚠ Não foi possível atualizar a base: '+esc(e.message)+' A mostrar a cópia deste aparelho.','av'); }
+    finally{ _sync=null; } })();
+  return _sync; }
+async function enviarPendentes(){ const l=(await dbAll('registos')).filter(r=>ehLocal(r)&&!r._decidir);
+  for(const r of l){ try{ const res=await chamar('fichaGuardar',{modo:'novo',ficha:paraEnvio(r)});
+      if(res.possiveis){ r._decidir=res.possiveis; await dbPut('registos',r); continue; }
+      await dbDel('registos',r.uuid); await dbPut('registos',res.ficha);
+      if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(r,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
+      if(cur&&cur.uuid===r.uuid&&lastView==='ficha'&&!dirty){ cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; history.replaceState(null,'','#ficha/'+res.ficha.uuid); fillForm(); } }
+    catch(e){ if(e.sessao||e.rede) break; r._erro=e.message; await dbPut('registos',r); } } }
+window.addEventListener('online',()=>sincronizar(true));
+setInterval(()=>{ if(document.visibilityState==='visible') sincronizar(); },120000);
+async function atualizarContagem(){ const l=await dbAll('registos'); const p=l.filter(ehLocal).length; const el=$('#homeCount');
+  if(el) el.textContent=`${l.length-p} ficha${l.length-p===1?'':'s'} na base${p?` · ${p} por enviar`:''} — pesquisar por nome, matrícula ou documento`; }
+
+/* ---------- guardar ---------- */
+function escolherPossivel(l){ return dialogo('Pode ser a mesma pessoa',
+  `<p style="margin-top:0">Já existe na base uma ficha com o mesmo nome, mas sem data de nascimento que permita confirmar. É a mesma pessoa?</p>
+   ${l.map(x=>`<label class="opt" style="display:flex;gap:8px;align-items:flex-start;border:1px solid #d5dbd8;border-radius:8px;padding:8px;margin-bottom:6px"><input type="radio" name="poss" value="${esc(x.id)}">
+     <span><b>${esc(x.nome||'(sem nome)')}</b><br><small>${x.dataNasc?'Nasc. '+esc(dmy(x.dataNasc))+' · ':''}${x.doc?'Doc. '+esc(x.doc)+' · ':''}${x.matricula?'Matr. '+esc(x.matricula)+' · ':''}${esc(x.id)}</small></span></label>`).join('')}`,
+  [{t:'Cancelar',v:null,cls:'sec2'},{t:'Não, criar ficha nova',v:'nova',cls:'sec2'},{t:'Sim, juntar',v:'juntar'}]); }
+async function enviarFicha(r,modo,extra){ return chamar('fichaGuardar',Object.assign({modo,ficha:paraEnvio(r)},modo==='editar'?{id:r.uuid}:{},extra||{})); }
+async function guardar(silencioso){ if(!cur) return; if(lastView==='ficha'&&!fichaEditavel()) return true; readForm();
+  if(!temConteudo(cur)){ if(!silencioso) toast('Preencha pelo menos o nome, documento, matrícula ou uma fotografia.'); return false; }
+  const novo=ehLocal(cur);
+  /* sem rede ou guardar automático de ficha nova: fica neste aparelho e segue quando houver ligação */
+  if(novo&&(silencioso||!online()||!SESS)){ cur.atualizadoEm=nowISO(); delete cur._decidir; delete cur._erro;
+    try{ await dbPut('registos',cur); }catch(e){ alert('Erro ao guardar neste aparelho: '+e.message); return false; }
+    isNew=false; dirty=false; if(!silencioso){ toast('Guardada neste aparelho — será enviada para a base quando houver internet'); history.replaceState(null,'','#ficha/'+cur.uuid); fillForm(); }
+    else setTimeout(()=>sincronizar(true),500);
+    return true; }
+  if(!novo&&!online()){ toast('Sem internet: as alterações só podem ser guardadas com rede.'); return false; }
+  const b=document.querySelector('#actionbar .btn'); if(b) b.disabled=true;
+  try{ let res=await enviarFicha(cur,novo?'novo':'editar');
+    if(res.possiveis){ const {v,vals}=await escolherPossivel(res.possiveis); if(!v){ return false; }
+      if(v==='juntar'&&!vals.poss){ toast('Escolha a ficha com que quer juntar.'); return false; }
+      res=await enviarFicha(cur,'novo',v==='juntar'?{juntarCom:vals.poss}:{criarNova:true}); }
+    const antigo=cur.uuid; if(novo) await dbDel('registos',antigo).catch(()=>{});
+    if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(cur,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
+    await dbPut('registos',res.ficha);
+    cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; dirty=false;
+    const msg={criou:'Ficha criada na base ('+res.ficha.uuid+')',juntou:`Já existia: ficha ${res.ficha.uuid} atualizada (${res.alteracoes} alteraç${res.alteracoes===1?'ão':'ões'})`,
+      juntouSemNovidades:`Já existia (${res.ficha.uuid}): sem dados novos`,editou:'Ficha guardada',semAlteracoes:'Sem alterações'}[res.acao]||'Ficha guardada';
+    toast(msg+(res.fotosIgnoradas?` · ${res.fotosIgnoradas} fotografia(s) do indivíduo não entraram (já tem 3)`:''));
+    if(!silencioso){ history.replaceState(null,'','#ficha/'+res.ficha.uuid); fillForm(); obterFotos(cur).then(()=>F().querySelectorAll('[data-photo]').forEach(renderSlot)); }
+    _ultSync=0; return true; }
+  catch(e){ if(e.rede&&novo){ return guardar(true).then(()=>{ toast('Sem ligação: guardada neste aparelho, segue quando houver internet'); return true; }); }
+    alert(e.message); return false; }
+  finally{ if(b) b.disabled=false; } }
+async function apagarFicha(){ if(!cur) return;
+  if(isNew){ dirty=false; go(''); return; }
+  if(ehLocal(cur)){ if(!confirm('Apagar esta ficha que ainda não foi enviada para a base?')) return; await dbDel('registos',cur.uuid); dirty=false; toast('Ficha apagada'); go('#pesquisa'); return; }
+  if(!eGestor()) return toast('Só o Comando ou o Administrador podem apagar fichas.');
+  if(!confirm(`Apagar a ficha ${cur.uuid} da base?\n\nDeixa de estar disponível para todos os utilizadores e as fotografias são apagadas. Não é possível recuperar.`)) return;
+  try{ await chamar('fichaApagar',{id:cur.uuid}); await dbDel('registos',cur.uuid); dirty=false; toast('Ficha apagada da base'); go('#pesquisa'); }
+  catch(e){ alert(e.message); } }
+async function verHistorico(){ try{ const r=await chamar('fichaHistorico',{id:cur.uuid});
+    await dialogo('Histórico da ficha '+esc(cur.uuid),r.historico.length?`<div style="max-height:60vh;overflow:auto;font-size:13px">${r.historico.map(h=>`<div style="border-bottom:1px solid #e3e6e5;padding:6px 0"><b>${esc(h.em)}</b> · nº ${esc(h.numero)} · ${esc(h.acao)}${h.campo?`<br>${esc(h.campo)}: <s style="color:#8a4b4b">${esc(h.antes||'—')}</s> → <b>${esc(h.depois||'—')}</b>`:''}</div>`).join('')}</div>`:'Sem registos.',[{t:'Fechar',v:1}]); }
+  catch(e){ alert(e.message); } }
+function acrescentarDados(){ go('#nova/'+(cur.tipo||'ocorrencia')+'?de='+encodeURIComponent(cur.uuid)); }
+async function novaFicha(tipo,qs){ cur=blank(tipo==='caracteristicas'?'caracteristicas':'ocorrencia'); cur.uuid='L-'+uuid(); cur._pend=true; isNew=true;
+  const de=qs&&new URLSearchParams(qs).get('de');
+  if(de){ const o=await dbGet('registos',de); if(o) ['nome','dataNasc','docNum','docTipo','docTipoOutro','nacionalidade','sexo'].forEach(k=>cur[k]=o[k]||''); }
+  show('ficha'); fillForm();
+  if(de) $('#fMeta').innerHTML=`Dados novos para a ficha <b>${esc(de)}</b>: preencha só o que é novo (fotografias, morada, viatura…). Ao guardar, é junto automaticamente à ficha existente.`; }
+
+/* ---------- permissões no formulário ---------- */
+function fichaEditavel(){ return !cur||ehLocal(cur)||isNew||eGestor(); }
+const _fillOrig=fillForm;
+fillForm=function(){ _fillOrig(); const f=F(), ed=fichaEditavel();
+  f.classList.toggle('so-leitura',!ed);
+  f.querySelectorAll('input,textarea,select').forEach(el=>{ if(el.id!=='fIdade') el.disabled=!ed; });
+  let av=$('#fPerm'); if(!av){ av=document.createElement('div'); av.id='fPerm'; av.className='noprint'; $('#fAlerta').after(av); }
+  if(ehLocal(cur)&&!isNew) av.innerHTML=`<div class="alertbar cinza">${cur._decidir?'⚠ <b>Falta decidir</b>: pode ser a mesma pessoa de uma ficha da base. Carregue em <b>Guardar</b> para escolher.':cur._erro?'⚠ Não foi enviada: '+esc(cur._erro)+' Corrija e carregue em Guardar.':'⏳ <b>Por enviar</b>: esta ficha está só neste aparelho e segue para a base quando houver internet.'}</div>`;
+  else if(!ed) av.innerHTML=`<div class="alertbar cinza">Ficha da base comum (só leitura). Só o Comando ou o Administrador podem editar. Para acrescentar dados novos use <b>Acrescentar dados</b>: a nova informação é junta a esta ficha.</div>`;
+  else if(!isNew&&eGestor()) av.innerHTML=`<div class="alertbar ok">Pode editar esta ficha (${esc(SESS?.perfil||'Comando')}). As alterações ficam no histórico.</div>`;
+  else av.innerHTML='';
+  if(!isNew&&!ehLocal(cur)) $('#fMeta').innerHTML=`<b>${esc(cur.uuid)}</b> · criada ${esc(fmtData(cur.criadoEm))}${cur.criadoPor?' por '+esc(cur.criadoPor):''}<br>Última atualização ${esc(fmtData(cur.atualizadoEm))}${cur.atualizadoPor?' por '+esc(cur.atualizadoPor):''}`;
+  const ab=$('#actionbar');
+  ab.querySelector('[data-b=guardar]').style.display=ed?'':'none';
+  ab.querySelector('[data-b=acrescentar]').style.display=!ed?'':'none';
+  ab.querySelector('[data-b=hist]').style.display=!isNew&&!ehLocal(cur)&&eGestor()?'':'none';
+  ab.querySelector('[data-b=apagar]').style.display=(isNew||ehLocal(cur)||eGestor())?'':'none';
+  const ld=$('#btLerDoc'); if(ld) ld.style.display=ed?'':'none';
+  if(!ehLocal(cur)) obterFotos(cur).then(()=>{ if(lastView==='ficha') f.querySelectorAll('[data-photo]').forEach(renderSlot); }); };
+
+/* ---------- lista ---------- */
+async function renderLista(){ cacheRegs=await dbAll('registos'); const res=filtrar(cacheRegs).sort((a,b)=>(ehLocal(b)?1:0)-(ehLocal(a)?1:0));
+  $('#resCount').textContent=`${res.length} ficha${res.length===1?'':'s'}${$('#q').value.trim()||filtroT?' encontrada'+(res.length===1?'':'s'):' na base'}`;
+  $('#resList').innerHTML=res.length?res.map(r=>cardHTML(r)).join(''):'<div class="empty">Nenhuma ficha encontrada.</div>';
+  miniaturas(res.slice(0,15)); }
+/* miniaturas: primeira fotografia do indivíduo (ou da viatura), da cópia do aparelho ou da base */
+let _mini=0;
+async function miniaturas(lista){ const vez=++_mini;
+  for(const r of lista){ if(vez!==_mini||lastView!=='pesquisa') return;
+    const v=String(r.fotos?.individuos?.[0]||r.viatura?.foto||''); if(!v.startsWith('drive:')||FOTO_MEM.has(v)) continue;
+    const c=await dbGet('fotos',v).catch(()=>null);
+    if(c) FOTO_MEM.set(v,c.src);
+    else if(SESS&&online()){ try{ const res=await chamar('fichaFotos',{id:r.uuid,ids:[v.slice(6)],mini:true}); const src=res.fotos[v.slice(6)]; if(src){ FOTO_MEM.set(v,src); dbPut('fotos',{uuid:v,src}).catch(()=>{}); } }catch(e){ if(e.rede||e.sessao) return; } }
+    const src=FOTO_MEM.get(v), el=document.querySelector(`#resList .card[data-id="${CSS.escape(r.uuid)}"] .th`);
+    if(src&&el){ el.style.backgroundImage=`url('${src}')`; el.innerHTML=''; } } }
+function cardHTML(r,extra=''){ const th=fotoResolvida(r.fotos?.individuos?.[0])||fotoResolvida(r.viatura?.foto); const mot=(r.motivos||[]).map(m=>m==='Outro'&&r.motivoOutro?r.motivoOutro:m);
+  return `<div class="card" data-id="${esc(r.uuid)}"><div class="th" ${th?`style="background-image:url('${th}')"`:''}>${th?'':IC.person.replace('class="ic"','')}</div><div class="info">
+  <div class="nm">${esc(r.nome)||'<i style="color:#888">(sem nome)</i>'}</div>
+  <div class="sub">${ehLocal(r)?`<span class="tag tred">${r._decidir?'Falta decidir':'Por enviar'}</span>`:''}${r.viatura?.matricula?`<span class="tag mat">${esc(r.viatura.matricula)}</span>`:''}<span class="tag">${r.tipo==='caracteristicas'?'Características':'Ocorrência'}</span>${mot.map(m=>`<span class="tag">${esc(m)}</span>`).join('')}</div>
+  <div class="sub">${r.docNum?'Doc. '+esc(r.docNum)+' · ':''}${r.nuipc?'NUIPC '+esc(r.nuipc)+' · ':''}${esc(fmtData(r.atualizadoEm))}${ehLocal(r)?'':' · '+esc(r.uuid)}</div>${extra}</div></div>`; }
+
+/* ---------- definições ---------- */
+async function apagarTudo(){ if(!confirm('Limpar a cópia das fichas guardada neste aparelho?\n\nAs fichas da base não são apagadas: voltam a ser descarregadas. As fichas "por enviar" mantêm-se.')) return;
+  for(const r of await dbAll('registos')) if(!ehLocal(r)) await dbDel('registos',r.uuid);
+  await dbClear('fotos'); FOTO_MEM.clear(); await dbDel('meta','sync'); _ultSync=0; toast('Cópia limpa — a descarregar da base…'); sincronizar(true); }
+
 /* ---------- navegação ---------- */
 function go(h){ if(location.hash===h||(h===''&&!location.hash)) route(); else location.hash=h; }
 let lastView='';
@@ -1254,22 +1423,20 @@ async function route(){
     montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
   if(parts[0]==='desaparecidos'){ show('desaparecidos'); $('#topTitle').textContent='Desaparecidos'; montarDesaparecidos(); return; }
   if(parts[0]==='alerta'){ show('alerta'); $('#topTitle').textContent='Alerta'; montarFormAlerta(decodeURIComponent(parts[1]||'novo')); return; }
-  if(parts[0]==='nova'){ cur=blank(parts[1]==='caracteristicas'?'caracteristicas':'ocorrencia'); isNew=true; show('ficha'); fillForm(); return; }
-  if(parts[0]==='ficha'){ const r=await dbGet('registos',parts[1]); if(!r){ toast('Ficha não encontrada'); return go('#pesquisa'); }
+  if(parts[0]==='nova'){ await novaFicha(parts[1],qs); return; }
+  if(parts[0]==='ficha'){ let r=await dbGet('registos',decodeURIComponent(parts[1]||'')); if(!r){ await sincronizar(true); r=await dbGet('registos',decodeURIComponent(parts[1]||'')); } if(!r){ toast('Ficha não encontrada (pode ter sido apagada)'); return go('#pesquisa'); }
     cur=deepFill(blank(r.tipo),r); isNew=false; show('ficha'); fillForm(); verificarFicha(); return; }
-  if(parts[0]==='pesquisa'){ show('pesquisa'); $('#topTitle').textContent='Fichas guardadas';
+  if(parts[0]==='pesquisa'){ show('pesquisa'); $('#topTitle').textContent='Base de fichas'; sincronizar();
     if(qs){ const q=new URLSearchParams(qs).get('q'); if(q!==null) $('#q').value=q; }
     renderLista(); verificarPesquisa(true); return; }
-  if(parts[0]==='apagados'){ show('apagados'); $('#topTitle').textContent='Fichas apagadas'; renderApagados(); return; }
+  if(parts[0]==='apagados'){ location.replace('#'); return; }
   if(parts[0]==='definicoes'){ show('definicoes'); $('#topTitle').textContent='Definições'; const d=getDef(); $('#setNome').value=d.nome||''; $('#setPosto').value=d.posto||'';
-    const n=(await dbAll('registos')).length; let info=`${n} ficha(s) guardada(s).`;
+    const n=(await dbAll('registos')).length; let info=`${n} ficha(s) na cópia deste aparelho.`;
     if(navigator.storage?.estimate){ const e=await navigator.storage.estimate(); info+=` Espaço usado: ${(e.usage/1048576).toFixed(1)} MB.`; }
     if(navigator.storage?.persisted) info+=(await navigator.storage.persisted())?' Armazenamento persistente: ativo.':' Armazenamento persistente: não confirmado pelo navegador (instale a app no ecrã inicial).';
     $('#storeInfo').textContent=info; return; }
   show('home'); $('#topTitle').textContent='Fichas';
-  const n=(await dbAll('registos')).length, a=(await dbAll('apagados')).length;
-  $('#homeCount').textContent=`${n} ficha${n===1?'':'s'} — pesquisar por nome ou matrícula`;
-  $('#homeDel').textContent=a?`${a} apagada${a===1?'':'s'} — restaurar ou eliminar`:'Restaurar ou eliminar de vez';
+  atualizarContagem(); sincronizar();
   $('#hintNome').style.display=getDef().nome?'none':'block';
 }
 function show(v){ $('#v-'+v).classList.add('on'); lastView=v; if(v==='ficha') $('#actionbar').style.display='flex'; }
@@ -1292,4 +1459,3 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 </script>
 </body>
 </html>
-<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="3c7cdcc3-38a7-4b6e-8b73-8c21b96c5f93" data-app-host="app.netlify.com" data-account-tier="free"></script>
