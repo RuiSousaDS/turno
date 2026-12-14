@@ -170,6 +170,10 @@
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>
         <div><b>Ocorrências</b><span>Registo, mapa e direções GPS</span></div>
       </a>
+      <a class="mod" href="ocorrencias/#historico" id="t-hist" style="--c:#6b3fa0" hidden>
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z"/></svg></div>
+        <div><b>Histórico de Ocorrências</b><span>Ocorrências resolvidas por ano e mês · PDF</span></div>
+      </a>
       <a class="mod" href="fichas/" style="--c:#0b3d2e">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg></div>
         <div><b>Fichas e Alertas</b><span>Indivíduos, viaturas e consulta de alertas</span></div>
@@ -185,7 +189,7 @@
     </nav>
     <p class="rede" id="sem-rede" hidden>Sem internet: os Formulários Droga e o INFOCEST funcionam. As Ocorrências e os Alertas precisam de rede.</p>
   </main>
-  <div class="rodape">TURNO V1.3.1 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">TURNO V1.4.0 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- ======================= AJUDA ======================= -->
@@ -244,6 +248,7 @@ function mostrarMenu() {
   $('#eu-num').textContent = 'nº ' + s.numero;
   $('#eu-perfil').textContent = s.perfil;
   $('#eu-perfil').hidden = !(s.admin || s.comando);
+  $('#t-hist').hidden = !(s.admin || s.comando);
   $('#ecra-login').hidden = true; $('#ecra-menu').hidden = false;
   $('#sem-rede').hidden = navigator.onLine !== false;
   // veio de uma notificação com a sessão terminada: seguir para o alerta/ocorrência depois de entrar

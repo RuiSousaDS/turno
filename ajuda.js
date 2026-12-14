@@ -14,6 +14,8 @@ const AJUDA = {
   ],
   'Ocorrências': [
     ['Registar uma ocorrência', 'Carregue em "+ Nova ocorrência". Preencha o tipo, a situação (Normal, Médio perigo ou Perigo), uma breve descrição sem nomes, a data e hora e a localização. Pode escrever a morada e carregar em Procurar, colar coordenadas ou tocar no mapa. O marcador pode ser arrastado.'],
+    ['Em resolução', 'Quando alguém abre uma ocorrência ativa, ela passa para o separador "Em resolução" (com o número de quem a abriu) enquanto estiver aberta. Se fechar sem a marcar como resolvida, volta sozinha a "Ativas" (também volta se a app deixar de estar aberta durante uns minutos).'],
+    ['Histórico de Ocorrências', 'Só para Comando e Administrador: botão "Histórico de Ocorrências" no menu da TURNO (ou "Histórico" no topo das Ocorrências). As ocorrências resolvidas ficam organizadas por ano e mês; ao abrir um mês vê todas as ocorrências desse mês e pode "Emitir PDF do mês". O histórico não guarda dados pessoais, só o nome dos suspeitos com ficha, e não é apagado com a limpeza automática das resolvidas.'],
     ['Notificar militares', 'Ao registar uma ocorrência indique 1, 2 ou 3 militares (número mecanográfico). O primeiro é obrigatório. Eles recebem no telemóvel o aviso "Nova ocorrência registada" se tiverem as notificações ativas na TURNO; se não tiverem, a app avisa.'],
     ['Lista, mapa e filtros', 'A lista mostra as ocorrências ativas com a cor da situação. No telemóvel o mapa está no separador "Mapa". Pode filtrar por data e hora e procurar por texto.'],
     ['Ir ao local (GPS)', 'Abra a ocorrência e carregue em "Direções (Google Maps)" ou "Direções (Waze)".'],
