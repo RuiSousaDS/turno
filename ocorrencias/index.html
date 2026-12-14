@@ -31,7 +31,7 @@
   .login-caixa h1{margin:0 0 4px;font-size:1.5rem;color:var(--azul)}
   .login-caixa .sub{margin:0 0 20px;color:var(--cinza);font-size:.9rem}
   .campo{display:block;margin-bottom:14px;font-size:.88rem;font-weight:600;color:#333}
-  .campo input,.campo textarea,.campo select{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font-weight:400;background:#fff}
+  .campo input,.campo textarea,.campo select,.notif-nums input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font-weight:400;background:#fff}
   .campo input:focus,.campo textarea:focus{outline:2px solid var(--azul2);border-color:transparent}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border:0;border-radius:8px;background:var(--azul);color:#fff;font-weight:600;text-decoration:none}
   .btn:hover{background:var(--azul2)}
@@ -167,6 +167,10 @@
   .foto .foto-txt{display:flex;align-items:center;justify-content:center;text-align:center;min-height:96px;padding:6px;font-size:.82rem;font-weight:600;color:var(--cinza)}
   .foto img{display:block;width:100%;height:110px;object-fit:cover}
   .foto.ok{border-style:solid;border-color:var(--normal)}
+  .foto-bts{display:flex;gap:4px;margin-top:4px}
+  .foto-bts button{flex:1;font-size:.78rem;padding:7px 4px;border:1px solid #b8c0cc;border-radius:6px;background:#f4f6f9;color:#223;cursor:pointer;font-weight:600}
+  .foto-caixa{display:flex;flex-direction:column}
+  .notif-nums{display:flex;flex-direction:column;gap:6px;margin-top:6px}
   .check{display:flex;gap:10px;align-items:flex-start;background:#fff4e5;border:1px solid #f3c27a;border-radius:10px;padding:10px 12px;margin:0 0 14px;cursor:pointer}
   .check input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
   .check small{color:var(--cinza)}
@@ -310,6 +314,15 @@
       </label>
       <p class="aviso-dados">Não escrever nomes nem dados pessoais.</p>
 
+      <fieldset class="grupo" id="o-notif">
+        <legend>Notificar militares</legend>
+        <label class="campo">Quantos militares recebem a notificação?
+          <select id="o-notif-n"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+        </label>
+        <div class="notif-nums" id="o-notif-nums"></div>
+        <p class="dica">Os militares indicados recebem no telemóvel o aviso "Nova ocorrência registada" (se tiverem as notificações ativas na TURNO). Obrigatório pelo menos um.</p>
+      </fieldset>
+
       <label class="campo">Data e hora da ocorrência
         <input type="datetime-local" id="o-data" required>
       </label>
@@ -374,6 +387,9 @@
       <label class="campo">Conclusão — como terminou a ocorrência
         <textarea id="res-conclusao" rows="4" maxlength="1000" placeholder="Ex.: Suspeito identificado e notificado; situação normalizada."></textarea>
       </label>
+      <label class="campo">NUIPC (se tiver sido atribuído)
+        <input id="res-nuipc" maxlength="60" autocomplete="off" placeholder="Ex.: 123/26.0GBABF">
+      </label>
       <p class="aviso-dados">Dados pessoais apenas na secção Intervenientes.</p>
 
       <fieldset class="grupo">
@@ -387,7 +403,7 @@
             <select id="res-int-n"></select>
           </label>
           <div id="res-int-lista"></div>
-          <p class="dica">Toque em cada quadrado para fotografar o documento. Estes dados só são visíveis para o Comando, o Administrador, quem fecha a ocorrência e o utilizador indicado abaixo.</p>
+          <p class="dica">Em cada quadrado escolha "Câmara" para fotografar o documento ou "Galeria / ficheiro" para usar uma fotografia já guardada. Os suspeitos ficam com ficha na base de fichas. Estes dados só são visíveis para o Comando, o Administrador, quem fecha a ocorrência e o utilizador indicado abaixo.</p>
         </div>
       </fieldset>
 
@@ -811,10 +827,13 @@ function abrirDetalhe(id) {
     o.alteradoPor ? ['Última edição', `nº ${o.alteradoPor} · ${fmtData(o.alteradoEm)}`] : null,
     res ? ['Resolvida por', `nº ${o.resolvidoPor} · ${fmtData(o.resolvidoEm)}`] : null,
     res ? ['Conclusão', o.conclusao || '—'] : null,
+    res || o.nuipc ? ['NUIPC', o.nuipc || '—'] : null,
+    o.notificados ? ['Militares notificados', 'nº ' + String(o.notificados).split(/,\s*/).join(', nº ')] : null,
     res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
       ? el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
           el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')'),
-          window.IntPDF ? el('button', { class: 'btn sec', type: 'button', id: 'b-pdf-int', onclick: () => window.IntPDF.abrir(o, { chamar, toast, eu: EU }) }, 'Descarregar dados de intervenientes') : null)
+          window.IntPDF ? el('button', { class: 'btn sec', type: 'button', id: 'b-pdf-int', onclick: () => window.IntPDF.abrir(o, { chamar, toast, eu: EU }) }, 'Descarregar dados de intervenientes') : null,
+          window.IntPDF && window.IntPDF.fichasDeOcorrencia ? el('button', { class: 'btn sec', type: 'button', id: 'b-fichas-susp', onclick: () => window.IntPDF.fichasDeOcorrencia(o, { chamar, toast }) }, 'Fichas dos suspeitos') : null)
       : el('span', { class: 'restrito' }, o.nInt + ' registado(s) — acesso restrito'))] : null,
     res && o.podeVerInt && o.acesso ? ['Acesso adicional', 'nº ' + o.acesso] : null,
     res ? ['Escalão superior', o.enviado ? 'Enviada em ' + fmtData(o.enviado) + o.enviado.slice(16).replace(/^:\d\d/, '') : 'Não enviada'] : null,
@@ -898,22 +917,28 @@ function blocoFoto(i, lado, rotulo) {
   const atual = intEstado[i][lado];
   const img = el('img', { alt: rotulo, hidden: !atual });
   if (atual) img.src = atual;
-  const caixa = el('label', { class: 'foto' + (atual ? ' ok' : '') },
-    el('input', { type: 'file', accept: 'image/*', capture: 'environment', onchange: async e => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      try {
-        txt.textContent = 'A processar…';
-        const d = await lerFoto(f);
-        intEstado[i][lado] = d;
-        intEstado[i][lado + 'Id'] = '';
-        img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
-      } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
-    } }),
-    img);
   const txt = el('span', { class: 'foto-txt', hidden: !!atual }, rotulo);
-  caixa.append(txt);
-  return caixa;
+  const caixa = el('div', { class: 'foto' + (atual ? ' ok' : '') }, img, txt);
+  const aoEscolher = async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      txt.textContent = 'A processar…'; txt.hidden = false;
+      const d = await lerFoto(f);
+      intEstado[i][lado] = d;
+      intEstado[i][lado + 'Id'] = '';
+      img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
+    } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
+  };
+  const inCam = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: aoEscolher });
+  const inGal = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: aoEscolher });
+  caixa.onclick = () => inCam.click();
+  return el('div', { class: 'foto-caixa' }, caixa,
+    el('div', { class: 'foto-bts' },
+      el('button', { type: 'button', onclick: () => inCam.click() }, '📷 Câmara'),
+      el('button', { type: 'button', onclick: () => inGal.click() }, '🖼 Galeria / ficheiro')),
+    inCam, inGal);
 }
 
 function desenharIntervenientes() {
@@ -930,8 +955,8 @@ function desenharIntervenientes() {
             onchange: () => { intEstado[i].qualidade = q; } }),
           el('span', null, q)))),
       el('div', { class: 'fotos' },
-        blocoFoto(i, 'frente', 'Documento — frente (tocar para fotografar)'),
-        blocoFoto(i, 'verso', 'Documento — verso (tocar para fotografar)')),
+        blocoFoto(i, 'frente', 'Documento — frente'),
+        blocoFoto(i, 'verso', 'Documento — verso')),
       el('label', { class: 'campo' }, 'Morada',
         el('input', { value: intEstado[i].morada, maxlength: 300, oninput: e => { intEstado[i].morada = e.target.value; } })),
       el('label', { class: 'campo' }, 'Contacto telefónico',
@@ -965,6 +990,7 @@ function abrirFecho(o, existentes) {
     (edicao ? ' · fechada por nº ' + o.resolvidoPor + '. As alterações ficam registadas.' : '');
   $('#res-conclusao').value = edicao ? o.conclusao : '';
   $('#res-acesso').value = edicao ? (o.acesso || '') : '';
+  $('#res-nuipc').value = edicao ? (o.nuipc || '') : '';
   $('#res-enviar').checked = false;
   const temInt = edicao && intEstado.length > 0;
   $$('input[name=res-int]').forEach(r => r.checked = r.value === (temInt ? 'sim' : 'nao'));
@@ -1003,13 +1029,19 @@ function abrirFecho(o, existentes) {
     const enviar = !edicao && $('#res-enviar').checked;
     const b = $('#res-ok'); b.disabled = true; ocupado(true);
     try {
+      const nuipcFecho = $('#res-nuipc').value.trim();
+      const suspeitos = edicao ? [] : intEstado.slice(0, n).filter(x => x.qualidade === 'Suspeito')
+        .map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada, telefone: x.telefone }));
       const r = await chamar(edicao ? 'editarFecho' : 'resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
-        acesso: $('#res-acesso').value.trim(), enviar });
+        acesso: $('#res-acesso').value.trim(), nuipc: $('#res-nuipc').value.trim(), enviar });
       fecharModais(); intEstado = [];
       await carregar(false);
       if (edicao) toast(r.semAlteracoes ? 'Sem alterações.' : 'Fecho atualizado.');
       else if (enviar && r.envio && !r.envio.ok) toast('Ocorrência resolvida, mas o envio falhou: ' + r.envio.erro + ' Pode reenviar na ocorrência.', true);
       else toast(enviar ? 'Ocorrência resolvida e enviada ao escalão superior.' : 'Ocorrência marcada como resolvida.');
+      if (!edicao && suspeitos.length && window.IntPDF && window.IntPDF.fichasSuspeitos) {
+        window.IntPDF.fichasSuspeitos(o, suspeitos, { chamar, toast, nuipc: nuipcFecho });
+      }
     } catch (e) { toast(e.message, true); }
     b.disabled = false; ocupado(false);
   };
@@ -1103,6 +1135,9 @@ function abrirForm(o) {
   $('#o-morada').value = o ? o.morada : '';
   $('#o-coord').value = '';
   $('#geo-res').replaceChildren();
+  $('#o-notif').hidden = !!o;
+  $('#o-notif-n').value = '1';
+  desenharNotificar([]);
   moradaAuto = false;
   $('#m-form').hidden = false;
   $('#m-form .modal-caixa').scrollTop = 0;
@@ -1121,6 +1156,15 @@ function abrirForm(o) {
   }, 40);
   if (!o) setTimeout(() => $('#o-tipo').focus(), 60);
 }
+
+function desenharNotificar(valores) {
+  const n = Number($('#o-notif-n').value) || 1;
+  const atuais = valores || $$('#o-notif-nums input').map(x => x.value);
+  $('#o-notif-nums').replaceChildren(...Array.from({ length: n }, (_, i) => el('input', {
+    inputmode: 'numeric', autocomplete: 'off', maxlength: 20, value: atuais[i] || '',
+    placeholder: 'Número mecanográfico do militar ' + (i + 1) + (i === 0 ? ' (obrigatório)' : '') })));
+}
+$('#o-notif-n').onchange = () => desenharNotificar();
 
 function definirPonto(lat, lng, procurarMorada, zoom) {
   lat = +lat; lng = +lng;
@@ -1195,12 +1239,18 @@ $('#f-oc').onsubmit = async e => {
   if (!d.dataHora) return toast('Indique a data e a hora.', true);
   if (!marcForm) return toast('Marque a localização da ocorrência (morada, coordenadas ou toque no mapa).', true);
   const p = marcForm.getLatLng(); d.lat = p.lat; d.lng = p.lng;
+  if (!editarId) {
+    d.notificar = $$('#o-notif-nums input').map(x => x.value.trim()).filter(Boolean);
+    if (!d.notificar.length) { $('#o-notif-nums input').focus(); return toast('Indique o número mecanográfico de pelo menos um militar a notificar.', true); }
+  }
   const b = $('#b-guardar'); b.disabled = true; ocupado(true);
   try {
     const r = await chamar(editarId ? 'editar' : 'criar', d);
     fecharModais();
     await carregar(false);
-    toast(editarId ? (r.semAlteracoes ? 'Sem alterações.' : 'Ocorrência atualizada.') : 'Ocorrência registada (' + r.id + ').');
+    const sem = (!editarId && r.semNotificacoes) || [];
+    toast(editarId ? (r.semAlteracoes ? 'Sem alterações.' : 'Ocorrência atualizada.') : 'Ocorrência registada (' + r.id + ').' +
+      (sem.length ? ' Atenção: nº ' + sem.join(', nº ') + ' não ' + (sem.length > 1 ? 'têm' : 'tem') + ' as notificações ativas na TURNO e não ' + (sem.length > 1 ? 'receberam' : 'recebeu') + ' o aviso.' : ''), sem.length > 0);
   } catch (err) { toast(err.message, true); }
   b.disabled = false; ocupado(false);
 };

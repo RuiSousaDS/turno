@@ -165,6 +165,7 @@ async function extrair(x, prog) {
     d.sexo = mrz.sexo === 'M' ? 'Masculino' : (mrz.sexo === 'F' ? 'Feminino' : '');
     d.numDoc = fmtNumDoc(mrz);
     const t = tipoDocDe(mrz); d.tipoDoc = t.docTipo === 'OUTRO' ? t.docTipoOutro : TIPO_TXT[t.docTipo];
+    d._docTipo = t.docTipo; d._docTipoOutro = t.docTipoOutro || ''; d._sexo = mrz.sexo === 'M' || mrz.sexo === 'F' ? mrz.sexo : '';
     const val = dataMRZ(mrz.validade, true); d.validade = dmY(val);
     d.emissor = mrz.emissor ? (PAISES[mrz.emissor] || mrz.emissor) : '';
     if (val && new Date(val) < new Date()) d.avisos.push('Documento caducado (validade ' + dmY(val) + ').');
@@ -201,7 +202,7 @@ const CSS = `
 .ipdf-grelha{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
 .ipdf-grelha label{display:flex;flex-direction:column;font-size:.78rem;font-weight:600;color:#5f6675}
 .ipdf-grelha label.l2{grid-column:1/-1}
-.ipdf-grelha input{margin-top:3px;padding:9px 10px;border:1px solid #c5cbd5;border-radius:7px;font-size:.95rem;color:#1d2330;font-weight:400}
+.ipdf-grelha input,.ipdf-grelha select{margin-top:3px;padding:9px 10px;border:1px solid #c5cbd5;border-radius:7px;font-size:.95rem;color:#1d2330;font-weight:400}
 .ipdf-aviso{font-size:.84rem;color:#8a5a00;margin:6px 0 0}
 .ipdf-nota{font-size:.82rem;color:#5f6675;margin:0 0 12px}
 .ipdf-ok{font-size:1rem;margin:4px 0 12px}
@@ -383,5 +384,115 @@ async function abrir(o, ctx) {
   };
 }
 
-window.IntPDF = { abrir, _extrair: extrair, _criarPDF: criarPDF };
+/* ======== fichas dos suspeitos (base comum de fichas) ======== */
+const isoDeDmy = s => { const m = String(s || '').trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; };
+const TIPOS_DOC = [['CC', 'Cartão de Cidadão'], ['TR', 'Título de Residência'], ['PASS', 'Passaporte'], ['OUTRO', 'Outro']];
+
+/** Depois de fechar a ocorrência: lê os documentos dos suspeitos, mostra para rever e cria/atualiza as fichas. */
+async function fichasSuspeitos(o, suspeitos, ctx) {
+  ctx = ctx || {};
+  const toast = ctx.toast || (m => alert(m));
+  if (!suspeitos || !suspeitos.length) return;
+  const j = janela('Fichas dos suspeitos');
+  let cancelado = false;
+  j.aoFechar = () => { cancelado = true; terminarWorkers(); };
+  const estado = h('p', null, 'A ler os documentos…');
+  j.corpo.replaceChildren(h('div', { class: 'ipdf-prog' }, h('div', { class: 'ipdf-roda' }), h('b', { class: 'ipdf-passo' }, ''), estado));
+  const passo = j.corpo.querySelector('.ipdf-passo');
+  const lidos = [];
+  for (let i = 0; i < suspeitos.length; i++) {
+    if (cancelado) return;
+    passo.textContent = 'Suspeito ' + (i + 1) + ' de ' + suspeitos.length;
+    try { lidos.push(await extrair(suspeitos[i], t => { estado.textContent = t; })); }
+    catch (e) { lidos.push({ avisos: ['Não foi possível ler o documento. Preencha os dados a partir das fotografias.'] }); }
+  }
+  terminarWorkers();
+  if (cancelado) return;
+
+  const entradas = lidos.map((d, i) => {
+    const x = suspeitos[i];
+    const inp = (v, extra) => h('input', Object.assign({ type: 'text', value: v || '', autocomplete: 'off' }, extra || {}));
+    const f = {
+      nome: inp(d.nome), dataNasc: inp(d.dataNasc, { placeholder: 'dd/mm/aaaa', inputmode: 'numeric' }),
+      sexo: h('select', null, ['', 'M', 'F'].map(v => h('option', { value: v, selected: (d._sexo || '') === v ? '' : null }, v === 'M' ? 'Masculino' : v === 'F' ? 'Feminino' : '—'))),
+      nacionalidade: inp(d.nacionalidade),
+      docTipo: h('select', null, [['', '—']].concat(TIPOS_DOC).map(([v, t]) => h('option', { value: v, selected: (d._docTipo || '') === v ? '' : null }, t))),
+      docTipoOutro: inp(d._docTipoOutro), docNum: inp(d.numDoc)
+    };
+    const res = h('div', { class: 'ipdf-res' });
+    const el = h('div', { class: 'ipdf-int' },
+      h('h3', null, 'Suspeito ' + (i + 1)),
+      h('div', { class: 'ipdf-fotos' },
+        x.frente ? h('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : null,
+        x.verso ? h('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : null),
+      h('div', { class: 'ipdf-grelha' },
+        h('label', { class: 'l2' }, 'Nome completo', f.nome), h('label', null, 'Data de nascimento', f.dataNasc),
+        h('label', null, 'Sexo', f.sexo), h('label', null, 'Nacionalidade', f.nacionalidade),
+        h('label', null, 'Tipo de documento', f.docTipo), h('label', null, 'Outro tipo (se "Outro")', f.docTipoOutro),
+        h('label', { class: 'l2' }, 'N.º do documento', f.docNum)),
+      (d.avisos || []).map(a => h('p', { class: 'ipdf-aviso' }, '⚠ ' + a)), res);
+    return { f, el, res, x, feito: false };
+  });
+  j.corpo.replaceChildren(h('p', { class: 'ipdf-nota' }, 'Confirme os dados lidos com as fotografias e corrija o que for preciso. Cada suspeito fica com ficha na base comum de fichas (vista por todos os utilizadores), com o documento e esta ocorrência no histórico de interações. Se já tiver ficha, os dados novos são juntos à ficha existente.'),
+    ...entradas.map(e => e.el));
+  const bOk = h('button', { class: 'ipdf-btn', type: 'button' }, 'Guardar fichas');
+  j.rodape.replaceChildren(h('button', { class: 'ipdf-btn sec', type: 'button', onclick: () => { if (confirm('Fechar sem guardar as fichas? Pode criá-las mais tarde no botão "Fichas dos suspeitos" da ocorrência.')) j.fechar(); } }, 'Agora não'), bOk);
+
+  const enviar = async (e, extra) => {
+    const v = k => (e.f[k].value || '').trim();
+    const dn = isoDeDmy(v('dataNasc'));
+    if (v('dataNasc') && !dn) throw new Error('data de nascimento inválida (use dd/mm/aaaa).');
+    if (!v('nome') && !v('docNum')) throw new Error('indique pelo menos o nome ou o n.º do documento.');
+    const ficha = { tipo: 'ocorrencia', nome: v('nome'), dataNasc: dn, sexo: v('sexo'), nacionalidade: v('nacionalidade'),
+      docTipo: v('docTipo'), docTipoOutro: v('docTipo') === 'OUTRO' ? v('docTipoOutro') : '', docNum: v('docNum'),
+      nuipc: ctx.nuipc != null ? String(ctx.nuipc) : (o.nuipc || ''), motivos: [], fotos: { individuos: ['', '', ''], ccFrente: e.x.frente || '', ccVerso: e.x.verso || '', comp: [''] } };
+    return ctx.chamar('fichaGuardar', Object.assign({ modo: 'novo', ficha, ocorrencia: o.id }, extra || {}));
+  };
+  const mostrar = (e, r) => {
+    e.feito = true;
+    const txt = r.acao === 'criou' ? 'Ficha criada: ' : 'Já tinha ficha — atualizada: ';
+    e.res.replaceChildren(h('p', { class: 'ipdf-ok' }, '✔ ' + txt, h('b', null, r.ficha.uuid + ' — ' + (r.ficha.nome || ''))));
+    e.el.querySelectorAll('input,select').forEach(x => x.disabled = true);
+  };
+  const escolher = (e, poss) => {
+    const nome = 'poss-' + Math.random().toString(36).slice(2);
+    e.res.replaceChildren(h('div', { class: 'ipdf-aviso' },
+      h('p', null, 'Já existe na base uma ficha com o mesmo nome, sem data de nascimento que permita confirmar. É a mesma pessoa?'),
+      ...poss.map(p => h('label', { style: 'display:block;margin:4px 0' }, h('input', { type: 'radio', name: nome, value: p.id }), ' ',
+        h('b', null, p.nome || '(sem nome)'), ' — ' + [p.dataNasc ? 'nasc. ' + dmY(p.dataNasc) : '', p.doc ? 'doc. ' + p.doc : '', p.id].filter(Boolean).join(' · '))),
+      h('label', { style: 'display:block;margin:4px 0' }, h('input', { type: 'radio', name: nome, value: '__nova' }), ' Não é: criar ficha nova')));
+    e.escolha = () => { const r = e.res.querySelector('input[name="' + nome + '"]:checked'); return r ? r.value : ''; };
+  };
+  bOk.onclick = async () => {
+    bOk.disabled = true; bOk.textContent = 'A guardar…';
+    let falta = 0;
+    for (const e of entradas) {
+      if (e.feito) continue;
+      try {
+        let extra = null;
+        if (e.escolha) { const c = e.escolha(); if (!c) { falta++; continue; } extra = c === '__nova' ? { criarNova: true } : { juntarCom: c }; }
+        const r = await enviar(e, extra);
+        if (r.possiveis) { escolher(e, r.possiveis); falta++; continue; }
+        mostrar(e, r);
+      } catch (err) { e.res.replaceChildren(h('p', { class: 'ipdf-aviso' }, '⚠ Suspeito não guardado: ' + (err.message || err))); falta++; }
+    }
+    if (!falta) {
+      toast('Fichas dos suspeitos guardadas na base de fichas.');
+      j.rodape.replaceChildren(h('button', { class: 'ipdf-btn', type: 'button', onclick: () => j.fechar() }, 'Fechar'));
+    } else { bOk.disabled = false; bOk.textContent = 'Guardar fichas'; }
+  };
+}
+
+/** Botão "Fichas dos suspeitos" numa ocorrência resolvida. */
+async function fichasDeOcorrencia(o, ctx) {
+  const toast = ctx.toast || (m => alert(m));
+  let ints;
+  try { ints = (await ctx.chamar('intervenientes', { id: o.id })).intervenientes || []; }
+  catch (e) { return toast(e.message, true); }
+  const s = ints.filter(x => x.qualidade === 'Suspeito');
+  if (!s.length) return toast('Esta ocorrência não tem suspeitos registados.', true);
+  return fichasSuspeitos(o, s, ctx);
+}
+
+window.IntPDF = { abrir, fichasSuspeitos, fichasDeOcorrencia, _extrair: extrair, _criarPDF: criarPDF };
 })();
