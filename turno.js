@@ -19,6 +19,7 @@
     if (aSair) return; aSair = true;
     apagar(K); CHAVES.forEach(apagar);
     try { if (msg) sessionStorage.setItem('turno_msg', msg); } catch (e) {}
+    try { if (/^#(OC-\d{4}-\d+|verAlerta\/[\w-]+)$/.test(decodeURIComponent(location.hash))) sessionStorage.setItem('turno_destino', location.href); } catch (e) {}
     location.replace(BASE);
   }
 
@@ -96,13 +97,13 @@
     var alvo = ds.alvo && document.querySelector(ds.alvo);
     if (alvo) alvo.insertBefore(b, alvo.firstChild); else { b.classList.add('flutua'); document.body.appendChild(b); }
 
-    if (ds.modulo === 'fichas' && ler('turno_aviso_fichas') !== '1') {
+    if (ds.modulo === 'fichas' && ler('turno_aviso_fichas2') !== '1') {
       var casa = document.querySelector('#v-home');
       if (casa) {
         var a = document.createElement('div'); a.className = 'turno-aviso';
-        a.innerHTML = '<div><b>Já usava a app Fichas RSDB?</b> As fichas ficam guardadas em cada aparelho e não passam sozinhas para a TURNO. ' +
-          'Na app antiga, use <b>Exportar / partilhar</b>. Depois, aqui, use <b>Importar ficheiro</b> com o ficheiro criado.</div><button type="button">Percebi</button>';
-        a.querySelector('button').onclick = function () { gravar('turno_aviso_fichas', '1'); a.remove(); };
+        a.innerHTML = '<div><b>Base comum de fichas:</b> as fichas são vistas por todos os utilizadores. Se já existir ficha da mesma pessoa, ' +
+          'os dados novos são juntos à existente. As fichas da app Fichas RSDB antiga continuam nessa app.</div><button type="button">Percebi</button>';
+        a.querySelector('button').onclick = function () { gravar('turno_aviso_fichas2', '1'); a.remove(); };
         casa.insertBefore(a, casa.firstChild);
       }
     }

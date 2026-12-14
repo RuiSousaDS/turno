@@ -84,7 +84,7 @@
   .aj-top summary{cursor:pointer;padding:11px 12px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
   .aj-top summary::after{content:"+";color:var(--azul2);font-weight:800}
   .aj-top[open] summary::after{content:"−"}
-  .aj-top p{margin:0;padding:0 12px 12px;color:#33405a;line-height:1.5;font-size:.94rem}
+  .aj-top p{white-space:pre-line;margin:0;padding:0 12px 12px;color:#33405a;line-height:1.5;font-size:.94rem}
   .aj-nao{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:12px;background:#fff6e5;border-radius:10px;font-size:.92rem}
   .aj-tk .campo select,.aj-tk .campo textarea{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;font:inherit;font-weight:400;background:#fff}
   .aj-ok{text-align:center;padding:16px 4px}
@@ -185,7 +185,7 @@
     </nav>
     <p class="rede" id="sem-rede" hidden>Sem internet: os Formulários Droga e o INFOCEST funcionam. As Ocorrências e os Alertas precisam de rede.</p>
   </main>
-  <div class="rodape">TURNO V1.3.0 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">TURNO V1.3.1 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- ======================= AJUDA ======================= -->
@@ -246,6 +246,10 @@ function mostrarMenu() {
   $('#eu-perfil').hidden = !(s.admin || s.comando);
   $('#ecra-login').hidden = true; $('#ecra-menu').hidden = false;
   $('#sem-rede').hidden = navigator.onLine !== false;
+  // veio de uma notificação com a sessão terminada: seguir para o alerta/ocorrência depois de entrar
+  let destino = '';
+  try { destino = sessionStorage.getItem('turno_destino') || ''; sessionStorage.removeItem('turno_destino'); } catch (e) {}
+  if (destino && destino.indexOf(location.origin + location.pathname.replace(/index\.html$/, '')) === 0) location.href = destino;
 }
 function expirou() { return Date.now() - (+ler('turno_ativ') || 0) > LIMITE; }
 
