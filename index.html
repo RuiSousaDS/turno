@@ -90,6 +90,14 @@
   .aj-ok{text-align:center;padding:16px 4px}
   .btn.sec{background:#e6e9ef;color:var(--texto)}
   @media (max-width:560px){.modal{padding:0}.modal-caixa{border-radius:0;height:100%;max-width:none}}
+  .push-caixa{margin-top:16px;background:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .push-caixa .push-txt{flex:1 1 240px;display:flex;flex-direction:column;gap:3px;font-size:.9rem;color:var(--texto)}
+  .push-caixa .push-txt span{font-size:.84rem;color:#4b5563}
+  .push-caixa.ok{border-left:5px solid #1e8e3e}.push-caixa.av{border-left:5px solid #c58a00}
+  .push-bts{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-push{border:0;border-radius:9px;padding:10px 14px;font-weight:700;font-size:.9rem;background:#1a3c6e;color:#fff;cursor:pointer}
+  .btn-push.sec{background:#e8edf5;color:#1a3c6e}
+  .btn-push:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -177,7 +185,7 @@
     </nav>
     <p class="rede" id="sem-rede" hidden>Sem internet: os Formulários Droga e o INFOCEST funcionam. As Ocorrências e os Alertas precisam de rede.</p>
   </main>
-  <div class="rodape">TURNO V1.2.1 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">TURNO V1.3.0 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- ======================= AJUDA ======================= -->
@@ -311,5 +319,6 @@ addEventListener('pageshow', () => { if (sessao() && expirou()) { limparSessao()
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script src="ajuda.js"></script>
+<script src="push.js"></script>
 </body>
 </html>
