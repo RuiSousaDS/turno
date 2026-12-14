@@ -237,7 +237,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
     <button class="mi" onclick="go('#definicoes')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/></svg><div><b>Definições</b><span>Utilizador, cópias e armazenamento</span></div></button>
   </div>
-  <div class="rodape">Fichas — base comum · TURNO V1.3.0 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">Fichas — base comum · TURNO V1.3.1 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- PESQUISA -->
@@ -1410,6 +1410,13 @@ async function apagarTudo(){ if(!confirm('Limpar a cópia das fichas guardada ne
   for(const r of await dbAll('registos')) if(!ehLocal(r)) await dbDel('registos',r.uuid);
   await dbClear('fotos'); FOTO_MEM.clear(); await dbDel('meta','sync'); _ultSync=0; toast('Cópia limpa — a descarregar da base…'); sincronizar(true); }
 
+/* ---------- notificação de alerta ---------- */
+async function verAlertaNotif(id){
+  try{ const r=await chamar('alertaVer',{id});
+    if(!r.alerta) return toast('O alerta '+id+' já não está ativo ('+(r.estado||'concluído')+').');
+    await mostrarAlertas([r.alerta]); }
+  catch(e){ toast(e.message); } }
+
 /* ---------- navegação ---------- */
 function go(h){ if(location.hash===h||(h===''&&!location.hash)) route(); else location.hash=h; }
 let lastView='';
@@ -1427,6 +1434,7 @@ async function route(){
     if(!eGestor()){ $('#v-alertas').innerHTML='<div class="empty">Só o Administrador ou o Comando podem gerir alertas.</div>'; return; }
     montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
   if(parts[0]==='desaparecidos'){ show('desaparecidos'); $('#topTitle').textContent='Desaparecidos'; montarDesaparecidos(); return; }
+  if(parts[0]==='verAlerta'){ const idA=decodeURIComponent(parts[1]||''); history.replaceState(null,'',location.pathname); await route(); verAlertaNotif(idA); return; }
   if(parts[0]==='alerta'){ show('alerta'); $('#topTitle').textContent='Alerta'; montarFormAlerta(decodeURIComponent(parts[1]||'novo')); return; }
   if(parts[0]==='nova'){ await novaFicha(parts[1],qs); return; }
   if(parts[0]==='ficha'){ let r=await dbGet('registos',decodeURIComponent(parts[1]||'')); if(!r){ await sincronizar(true); r=await dbGet('registos',decodeURIComponent(parts[1]||'')); } if(!r){ toast('Ficha não encontrada (pode ter sido apagada)'); return go('#pesquisa'); }
