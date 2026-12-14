@@ -69,6 +69,7 @@
   .painel-mapa{flex:1;min-width:0;position:relative}
   #mapa{position:absolute;inset:0}
   main[data-tab="ativas"] .painel-mapa,
+  main[data-tab="emres"] .painel-mapa,
   main[data-tab="resolvidas"] .painel-mapa{display:none}
   main[data-tab="mapa"] .painel-lista{display:none}
 
@@ -100,6 +101,8 @@
 
   .fab{display:none !important}
   #principal[data-tab="mapa"] ~ .fab{display:block !important}
+  @media (max-width:600px){ #b-hist{display:none} }
+  .selo-emres{display:inline-block;margin-top:6px;background:#fff4d6;color:#7a5200;border:1px solid #f0c75e;border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
   .btn-nova-lista{display:block;width:100%;margin:10px 0 6px;border:0;border-radius:12px;background:var(--perigo);color:#fff;font-weight:700;padding:14px;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer}
   .fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:900;border:0;border-radius:30px;background:var(--perigo);color:#fff;font-weight:700;padding:14px 20px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:1rem}
 
@@ -185,7 +188,7 @@
   .so-movel{}
   @media (min-width:900px){
     .so-movel{display:none}
-    main[data-tab="ativas"] .painel-mapa{display:block}
+    main[data-tab="ativas"] .painel-mapa,main[data-tab="emres"] .painel-mapa{display:block}
     .painel-lista{flex:0 0 440px;border-right:1px solid var(--linha)}
     main[data-tab="resolvidas"] .painel-lista{flex:1}
     .modal-caixa{max-height:92vh}
@@ -252,6 +255,7 @@
     <div class="utilizador">
       <span id="eu-num"></span>
       <span id="eu-admin" class="selo" hidden>Admin</span>
+      <button class="btn-topo" id="b-hist" type="button" hidden>Histórico</button>
       <button class="btn-topo" id="b-admin" type="button" hidden>Administração</button>
       <button class="btn-topo" id="b-sair" type="button">Sair</button>
     </div>
@@ -259,6 +263,7 @@
 
   <nav class="abas">
     <button class="aba ativa" data-tab="ativas" type="button">Ativas <span class="contador" id="n-ativas">0</span></button>
+    <button class="aba" data-tab="emres" type="button">Em resolução <span class="contador" id="n-emres">0</span></button>
     <button class="aba so-movel" data-tab="mapa" type="button">Mapa</button>
     <button class="aba" data-tab="resolvidas" type="button">Ocorrências resolvidas <span class="contador" id="n-resolvidas">0</span></button>
   </nav>
@@ -634,6 +639,7 @@ async function entrarApp() {
   $('#eu-admin').textContent = EU.perfil || 'Admin';
   $('#eu-admin').hidden = !(EU.admin || EU.comando);
   $('#b-admin').hidden = !EU.admin;
+  $('#b-hist').hidden = !(EU.admin || EU.comando);
   iniciarMapa();
   setTimeout(() => mapa && mapa.invalidateSize(), 60);
   clearInterval(temporizador);
@@ -672,6 +678,12 @@ async function carregar(alertar, bg) {
 
 /* Notificações: ocorrencias/#OC-2026-0001 abre essa ocorrência depois de carregar a lista */
 function abrirDoEndereco() {
+  if (location.hash === '#historico' && EU) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if ((EU.admin || EU.comando) && window.Historico) window.Historico.abrir();
+    else toast('O histórico de ocorrências é só para o Comando e o Administrador.', true);
+    return;
+  }
   const m = decodeURIComponent(location.hash || '').match(/^#(OC-\d{4}-\d+)$/);
   if (!m || !DADOS) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -681,6 +693,36 @@ function abrirDoEndereco() {
   abrirDetalhe(o.id);
 }
 addEventListener('hashchange', abrirDoEndereco);
+
+/* "Em resolução": enquanto o detalhe (ou o fecho/edição) de uma ocorrência ativa estiver aberto */
+let emResId = null, emResBatida = 0;
+function marcarEmResolucao(id) {
+  if (emResId && emResId !== id) libertarEmResolucao();
+  emResId = id; emResBatida = Date.now();
+  const o = encontrar(id);
+  if (o && !o.emResolucao) { o.emResolucao = { numeros: [EU.numero], desde: new Date().toISOString().replace('T', ' ').slice(0, 19) }; render(); }
+  chamar('abrirOc', { id }).catch(() => {});
+}
+function libertarEmResolucao() {
+  const id = emResId; emResId = null;
+  if (!id) return;
+  const o = DADOS && encontrar(id);
+  if (o && o.emResolucao) {
+    o.emResolucao.numeros = o.emResolucao.numeros.filter(n => String(n) !== String(EU && EU.numero));
+    if (!o.emResolucao.numeros.length) delete o.emResolucao;
+    render();
+  }
+  if (TOKEN) fetch(window.__API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, keepalive: true, credentials: 'omit',
+    body: JSON.stringify({ acao: 'fecharOc', token: TOKEN, dados: { id, __bg: true } }) }).catch(() => {});
+}
+setInterval(() => {
+  if (!emResId) return;
+  const aberta = ['#m-det', '#m-resolver', '#m-form'].some(q => { const m = $(q); return m && !m.hidden; });
+  if (!aberta) return libertarEmResolucao();
+  if (Date.now() - emResBatida > 60000) { emResBatida = Date.now(); chamar('abrirOc', { id: emResId, __bg: true }).catch(() => {}); }
+}, 1500);
+addEventListener('pagehide', () => libertarEmResolucao());
+$('#b-hist').onclick = () => window.Historico && window.Historico.abrir();
 
 async function verificar() {
   if (!TOKEN || inativo()) return;
@@ -731,6 +773,7 @@ function cartao(o) {
     el('div', { class: 'c-linha' }, o.morada || `${o.lat.toFixed(5)}, ${o.lng.toFixed(5)}`),
     o.descricao ? el('div', { class: 'c-desc' }, o.descricao) : null,
     res && o.conclusao ? el('div', { class: 'c-concl' }, el('b', null, 'Conclusão: '), o.conclusao) : null,
+    !res && o.emResolucao ? el('span', { class: 'selo-emres' }, '🛠 Em resolução — nº ' + o.emResolucao.numeros.join(', nº ')) : null,
     el('div', { class: 'c-rodape' },
       el('span', null, 'Criada por ', el('b', null, 'nº ' + o.criadoPor), ' · ' + fmtData(o.criadoEm)),
       res ? el('span', null, 'Resolvida por ', el('b', null, 'nº ' + o.resolvidoPor), ' · ' + fmtData(o.resolvidoEm)) : null)
@@ -738,20 +781,22 @@ function cartao(o) {
 }
 
 function render() {
-  $('#n-ativas').textContent = DADOS.ativas.length;
+  const ativas = DADOS.ativas.filter(o => !o.emResolucao), emres = DADOS.ativas.filter(o => o.emResolucao);
+  $('#n-ativas').textContent = ativas.length;
+  $('#n-emres').textContent = emres.length;
   $('#n-resolvidas').textContent = DADOS.resolvidas.length;
-  const res = TAB === 'resolvidas';
-  const base = res ? DADOS.resolvidas : DADOS.ativas;
+  const res = TAB === 'resolvidas', er = TAB === 'emres';
+  const base = res ? DADOS.resolvidas : er ? emres : ativas;
   const arr = filtrar(base);
   const lista = $('#lista');
   lista.replaceChildren();
   const filtrado = arr.length !== base.length ? ` (${arr.length} de ${base.length} com o filtro)` : '';
-  $('#titulo-lista').textContent = (res ? 'Ocorrências resolvidas' : 'Ocorrências ativas') + filtrado;
+  $('#titulo-lista').textContent = (res ? 'Ocorrências resolvidas' : er ? 'Ocorrências em resolução' : 'Ocorrências ativas') + filtrado;
   if (!arr.length) {
     lista.append(el('div', { class: 'vazio' }, base.length ? 'Nenhuma ocorrência corresponde ao filtro.' :
-      (res ? 'Ainda não há ocorrências resolvidas.' : 'Não há ocorrências ativas.')));
+      (res ? 'Ainda não há ocorrências resolvidas.' : er ? 'Nenhuma ocorrência está a ser tratada neste momento.' : 'Não há ocorrências ativas.')));
   } else arr.forEach(o => lista.append(cartao(o)));
-  if (!res) lista.append(el('button', { class: 'btn-nova-lista', id: 'b-nova-lista', type: 'button', onclick: () => abrirForm(null) }, '+ Nova ocorrência'));
+  if (!res && !er) lista.append(el('button', { class: 'btn-nova-lista', id: 'b-nova-lista', type: 'button', onclick: () => abrirForm(null) }, '+ Nova ocorrência'));
   renderMapa();
 }
 
@@ -830,12 +875,13 @@ function abrirDetalhe(id) {
   if (!o) return toast('A ocorrência já não existe.', true);
   if (mapaDet) { mapaDet.remove(); mapaDet = null; }
   const res = o.estado === 'Resolvida';
+  if (!res) marcarEmResolucao(o.id);
   $('#det-faixa').style.setProperty('--cor', cor(o.situacao));
   $('#det-titulo').textContent = o.tipo;
   const dest = `${o.lat},${o.lng}`;
   const campos = [
     ['Situação', el('span', { class: 'selo-sit', style: '--cor:' + cor(o.situacao) }, o.situacao)],
-    ['Estado', res ? 'Resolvida' : 'Ativa'],
+    ['Estado', res ? 'Resolvida' : (o.emResolucao ? 'Em resolução — nº ' + o.emResolucao.numeros.join(', nº ') + ' desde ' + fmtData(o.emResolucao.desde) : 'Ativa')],
     ['Data e hora', fmtData(o.dataHora)],
     ['Morada', o.morada || '—'],
     ['Coordenadas', `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}`],
@@ -1283,5 +1329,6 @@ $('#f-oc').onsubmit = async e => {
 })();
 </script>
 <script src="intervenientes.js"></script>
+<script src="historico.js"></script>
 </body>
 </html>
