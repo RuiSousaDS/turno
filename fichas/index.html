@@ -206,7 +206,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 .tag.tcinza{background:#e3e6e5;color:#4b5551}
 .alc.desap{border-color:#b26a00;background:#fffaf2}.alc.desap .alm{color:#8a4b00}
 @media (max-width:520px){.lerdocs{grid-template-columns:1fr}}
-.syncinfo{font-size:12.5px;color:#4a5a55;margin:0 0 10px}.syncinfo:empty{display:none}.syncinfo.av{color:#8a5a00}.syncinfo.ok{color:#2c6b4f}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.uno{max-width:340px}.so-leitura input:disabled,.so-leitura textarea:disabled,.so-leitura select:disabled{background:transparent;color:inherit;opacity:1;border-color:transparent}.so-leitura .slot .acts{display:none}.so-leitura #btnTipo{display:none}.slot.acarregar::after{content:"A carregar…";position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#556}.alertbar.ok{background:#e6f3ec;color:#1f5a3f}
+.syncinfo{font-size:12.5px;color:#4a5a55;margin:0 0 10px}.syncinfo:empty{display:none}.syncinfo.av{color:#8a5a00}.syncinfo.ok{color:#2c6b4f}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.uno{max-width:340px}.so-leitura input:disabled,.so-leitura textarea:disabled,.so-leitura select:disabled{background:transparent;color:inherit;opacity:1;border-color:transparent}.so-leitura .slot .acts{display:none}.so-leitura #btnTipo{display:none}.slot.acarregar::after{content:"A carregar…";position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#556}.alertbar.ok{background:#e6f3ec;color:#1f5a3f}.hist-int{width:100%;border-collapse:collapse;font-size:13px}.hist-int th,.hist-int td{border-bottom:1px solid #e1e5e3;padding:6px 4px;text-align:left;vertical-align:top}.hist-int th{font-size:11.5px;color:#5a6763;font-weight:700}.hist-vazio{font-size:13px;color:#6b7773;margin:0}
 </style>
 </head>
 <body>
@@ -237,7 +237,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
     <button class="mi" onclick="go('#definicoes')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/></svg><div><b>Definições</b><span>Utilizador, cópias e armazenamento</span></div></button>
   </div>
-  <div class="rodape">Fichas — base comum · TURNO V1.2.1 · Desenvolvido por RS · 2026</div>
+  <div class="rodape">Fichas — base comum · TURNO V1.3.0 · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- PESQUISA -->
@@ -431,6 +431,7 @@ function formHTML(){ return `
  </div></div></section>
 </div>
 
+<section class="sec" id="secHist"><h3>Histórico de interações</h3><div class="pad" id="fHist"></div></section>
 <section class="sec"><h3>Observações / Notas</h3><div class="pad"><div class="v" style="padding:0"><textarea data-f="observacoes" rows="5"></textarea></div></div></section>
 `; }
 
@@ -1377,8 +1378,12 @@ fillForm=function(){ _fillOrig(); const f=F(), ed=fichaEditavel();
   ab.querySelector('[data-b=hist]').style.display=!isNew&&!ehLocal(cur)&&eGestor()?'':'none';
   ab.querySelector('[data-b=apagar]').style.display=(isNew||ehLocal(cur)||eGestor())?'':'none';
   const ld=$('#btLerDoc'); if(ld) ld.style.display=ed?'':'none';
+  const hi=(cur.interacoes||[]).slice().sort((a,b)=>String(b.dataHora).localeCompare(String(a.dataHora)));
+  $('#fHist').innerHTML=hi.length?`<table class="hist-int"><thead><tr><th>Dia e hora</th><th>Local</th><th>Tipo de crime / situação</th><th>NUIPC</th></tr></thead><tbody>${hi.map(x=>`<tr><td>${esc(fmtDH(x.dataHora))}</td><td>${esc(x.local||'—')}</td><td>${esc(x.tipo||'—')}<br><small style="color:#6b7773">${esc(x.oc||'')}</small></td><td>${esc(x.nuipc||'—')}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="hist-vazio">Sem interações registadas. São acrescentadas automaticamente quando esta pessoa é registada como suspeito no fecho de uma ocorrência.</p>';
   if(!ehLocal(cur)) obterFotos(cur).then(()=>{ if(lastView==='ficha') f.querySelectorAll('[data-photo]').forEach(renderSlot); }); };
 
+function fmtDH(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`:String(v||''); }
 /* ---------- lista ---------- */
 async function renderLista(){ cacheRegs=await dbAll('registos'); const res=filtrar(cacheRegs).sort((a,b)=>(ehLocal(b)?1:0)-(ehLocal(a)?1:0));
   $('#resCount').textContent=`${res.length} ficha${res.length===1?'':'s'}${$('#q').value.trim()||filtroT?' encontrada'+(res.length===1?'':'s'):' na base'}`;
