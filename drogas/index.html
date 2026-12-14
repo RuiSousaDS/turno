@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="drogas"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>DROGAS · TURNO</title>
+<style>
+  :root{--azul:#1a3c6e;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--verm-claro:#fdecea;--ok:#1f6f43;--ok-claro:#e7f4ec;
+        --i-a:#7b4bb7;--i-b:#2e7d32;--i-c:#5a8f29;--ii-a:#c2410c;--ii-b:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:90px}
+  .topo{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;letter-spacing:.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topo button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font:600 14px system-ui;cursor:pointer}
+  #b-voltar[hidden]{display:none}
+  main{max-width:760px;margin:0 auto;padding:16px 14px}
+  .vista[hidden]{display:none}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .nota{font-size:13px;color:var(--cinza)}
+  .claro{color:#dbe5f5}
+  /* menu */
+  .grelha{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .bt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#fff;border-radius:14px;padding:20px 10px;text-align:center;
+      text-decoration:none;color:var(--texto);font-weight:700;letter-spacing:.4px;font-size:14.5px;box-shadow:0 2px 10px rgba(0,0,0,.2);border:0;cursor:pointer}
+  .bt:active{transform:scale(.98)}
+  .bt .ic{width:50px;height:50px;border-radius:50%;background:var(--c,#1a3c6e);display:grid;place-items:center}
+  .bt .ic svg{width:26px;height:26px;fill:#fff}
+  /* lista de drogas */
+  .pesq{width:100%;padding:12px 14px;border-radius:12px;border:0;font:inherit;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .lista{display:flex;flex-direction:column;gap:8px}
+  .item{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--texto);box-shadow:0 1px 6px rgba(0,0,0,.15);cursor:pointer;border:0;width:100%;text-align:left;font:inherit}
+  .item .tb{flex-shrink:0;min-width:48px;text-align:center;font-size:12px;font-weight:800;color:#fff;border-radius:8px;padding:6px 4px;background:var(--t,#555)}
+  .item b{display:block;font-size:15px}
+  .item small{display:block;color:var(--cinza);font-size:12.5px}
+  .item .seta{margin-left:auto;color:#9aa3b2;font-size:20px}
+  /* ficha */
+  .cab{background:linear-gradient(135deg,#25508f,#1a3c6e);color:#fff;border-radius:14px;padding:18px 16px;margin-bottom:12px;text-align:center}
+  .cab h2{margin:0;font-size:20px}
+  .cab p{margin:4px 0 0;opacity:.85;font-size:13.5px}
+  .caixas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .cx{background:#fff;border-radius:12px;padding:10px 14px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .cx small{display:block;color:var(--cinza);font-size:12px}
+  .cx b{font-size:18px;color:var(--azul)}
+  .cx.lim{grid-column:1/-1;background:var(--verm);color:#fff}
+  .cx.lim small{color:#ffd9d6}.cx.lim b{color:#fff}
+  .rot{font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--cinza);text-transform:uppercase;margin:12px 0 2px}
+  .semfoto{border:2px dashed var(--linha);border-radius:12px;padding:18px;text-align:center;color:var(--cinza);font-size:13px;margin-top:12px}
+  .foto{width:100%;border-radius:12px;margin-top:12px}
+  /* tabela */
+  .tab-wrap{overflow-x:auto}
+  table.port{width:100%;border-collapse:collapse;font-size:14px}
+  table.port th{font-size:12px;color:var(--cinza);text-align:left;padding:6px;border-bottom:2px solid var(--linha);vertical-align:bottom}
+  table.port td{padding:7px 6px;border-bottom:1px solid #eef1f5}
+  table.port td.n{text-align:right;white-space:nowrap;font-weight:700}
+  ol.notas{padding-left:20px;font-size:13px;color:var(--cinza)}
+  /* calculadora */
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:10px 0 4px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;font:inherit;background:#fff;color:var(--texto)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);outline-offset:-1px}
+  .res{border-radius:14px;padding:16px;margin-bottom:14px;text-align:center;border:2px solid}
+  .res.vazio{background:#fff;border-color:transparent;color:var(--cinza)}
+  .res.co{background:var(--ok-claro);border-color:var(--ok)}
+  .res.pc{background:var(--verm-claro);border-color:var(--verm)}
+  .res .cl{font-weight:900;font-size:19px;letter-spacing:.5px}
+  .res.co .cl{color:var(--ok)} .res.pc .cl{color:var(--verm)}
+  .res .tot{font-size:16px;font-weight:700;margin-top:2px}
+  .res .det{font-size:13.5px;text-align:left;margin-top:10px;border-top:1px solid rgba(0,0,0,.1);padding-top:8px}
+  .res .lei{font-size:12.5px;color:var(--cinza);margin-top:8px;text-align:left}
+  .sub{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .sub .q{flex:1;min-width:0;cursor:pointer}
+  .sub b{display:block}.sub small{color:var(--cinza)}
+  .sub button{background:none;border:0;color:var(--verm);font-size:20px;cursor:pointer;padding:4px 8px}
+  .acoes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .btn.verm{color:var(--verm)}
+  .fab{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));width:58px;height:58px;border-radius:16px;border:0;background:#2f5fd0;color:#fff;font-size:30px;
+       box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;z-index:9}
+  .fab[hidden]{display:none}
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modal .caixa{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:100%;overflow:auto}
+  .modal h3{margin:0 0 4px}
+  .aviso-dose{font-size:13px;color:var(--cinza);margin-top:6px}
+  /* procedimento */
+  .passo{margin:10px 0}.passo b{color:var(--azul)}
+  .bloco{border-radius:14px;padding:16px;margin-bottom:14px;color:#fff}
+  .bloco h2{margin:0 0 6px}
+  .bloco ul{margin:6px 0;padding-left:20px}
+  .bloco.az{background:#2a55a3}.bloco.vm{background:#8e1c1c}
+  /* cdt */
+  .cdt-cab{background:linear-gradient(135deg,#9fb6f2,#d9c6dd);color:#13306a;border-radius:14px;padding:18px 16px;margin-bottom:12px}
+  .cdt-cab h2{margin:0;font-size:19px}
+  .ctt{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--texto);box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .ctt .ci{width:42px;height:42px;border-radius:10px;background:#2a55a3;display:grid;place-items:center;flex-shrink:0}
+  .ctt .ci svg{width:22px;height:22px;fill:#fff}
+  .ctt small{display:block;font-size:11.5px;font-weight:800;color:var(--cinza);letter-spacing:.5px}
+  .ctt b{word-break:break-all}
+  .selo{display:inline-block;background:#ffe08a;color:#5a4300;border-radius:6px;font-size:11px;font-weight:800;padding:2px 6px;margin-left:6px;vertical-align:middle}
+  .rodape{text-align:center;font-size:12px;color:#b9c6dc;margin:24px 0 8px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div id="topo-esq"></div>
+  <button id="b-voltar" type="button" hidden aria-label="Voltar">← Voltar</button>
+  <h1 id="titulo">DROGAS</h1>
+</header>
+
+<main>
+  <!-- MENU -->
+  <section class="vista" id="v-menu">
+    <div class="grelha">
+      <a class="bt" href="#tabela" style="--c:#2a55a3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 4h18v4H3zm0 6h5v10H3zm7 0h4v10h-4zm6 0h5v10h-5z"/></svg></span>TABELA</a>
+      <a class="bt" href="#drogas" style="--c:#2a55a3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 5h2v2H4zm4 0h12v2H8z"/></svg></span>DROGAS</a>
+      <a class="bt" href="#calcular" style="--c:#2f5fd0"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm1 4v2h5V7zm7 0v2h5V7zm-7 6v1.5h1.75v1.75h1.5V14.5H11V13H9.25v-1.75h-1.5V13zm7.2.4 1.2 1.2-1.2 1.2 1 1 1.2-1.2 1.2 1.2 1-1-1.2-1.2 1.2-1.2-1-1-1.2 1.2-1.2-1.2z"/></svg></span>CALCULAR DOSES</a>
+      <a class="bt" href="#historico" style="--c:#2a55a3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 3a9 9 0 0 0-9 9H1l3.9 3.9L9 12H6a7 7 0 1 1 2.05 4.95l-1.42 1.42A9 9 0 1 0 13 3zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8z"/></svg></span>HISTÓRICO</a>
+      <a class="bt" href="#procedimento" style="--c:#2a55a3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg></span>PROCEDIMENTO</a>
+      <a class="bt" href="#cdt" style="--c:#2a55a3"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg></span>CONTACTOS CDT</a>
+    </div>
+    <p class="rodape" id="rodape">DROGAS · TURNO V1.5.0 Beta · Desenvolvido por RS · 2026<br>Funciona sem internet. Ferramenta de apoio: não substitui a lei nem as orientações superiores.</p>
+  </section>
+
+  <!-- TABELA -->
+  <section class="vista" id="v-tabela" hidden>
+    <div class="card">
+      <h2>Mapa a que se refere o n.º 9.º da Portaria n.º 94/96, de 26 de março</h2>
+      <p class="nota">Limite quantitativo máximo de cada dose média individual diária (gramas, salvo indicação). O limite para 10 dias é 10 vezes este valor.</p>
+      <div class="tab-wrap"><table class="port" id="t-port"></table></div>
+      <ol class="notas">
+        <li>Os limites são expressos em gramas, exceto quando se indica outra unidade.</li>
+        <li>Valores fixados com base em dados epidemiológicos referentes ao uso habitual.</li>
+        <li>As quantidades referem-se às doses diárias das farmacopeias oficiais, a doses equipotentes da substância de abuso de referência ou à dose média diária com base no teor médio de Δ9THC dos produtos de canábis (2 % na erva, 10 % na resina e 20 % no óleo). No MDMA, as doses habituais variam entre 80 e 160 mg de substância pura, que pode surgir misturada com impurezas (MDA, cafeína) ou com heroína.</li>
+        <li>Para a cocaína há limites diferentes para o cloridrato e para o éster metílico de benzoilecgonina, porque o potencial aditivo das duas formas é muito diferente.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- LISTA DE DROGAS -->
+  <section class="vista" id="v-drogas" hidden>
+    <input class="pesq" id="pesq-droga" type="search" placeholder="🔍 Pesquisar droga ou nome de rua…" autocomplete="off">
+    <div class="lista" id="l-drogas"></div>
+  </section>
+
+  <!-- FICHA DA DROGA -->
+  <section class="vista" id="v-droga" hidden></section>
+
+  <!-- CALCULAR -->
+  <section class="vista" id="v-calcular" hidden>
+    <label for="c-nome" class="claro" style="margin-top:0">Nome do registo</label>
+    <input id="c-nome" type="text" autocomplete="off">
+    <div style="height:12px"></div>
+    <div id="c-res"></div>
+    <div id="c-lista"></div>
+    <div class="acoes">
+      <button class="btn pri" type="button" id="c-guardar">💾 Guardar no histórico</button>
+      <button class="btn" type="button" id="c-partilhar">↗ Partilhar</button>
+      <button class="btn verm" type="button" id="c-limpar">↺ Recomeçar</button>
+    </div>
+    <p class="nota claro">Os cálculos guardados ficam só neste aparelho (separador Histórico).</p>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="vista" id="v-historico" hidden>
+    <p class="claro nota" style="margin-top:0">Cálculos guardados neste aparelho. Toque num registo para o abrir.</p>
+    <div class="lista" id="l-hist"></div>
+  </section>
+
+  <!-- PROCEDIMENTO -->
+  <section class="vista" id="v-procedimento" hidden>
+    <div class="card">
+      <h2>Procedimento</h2>
+      <div class="passo"><b>1 — Teste rápido</b><br>Fazer o teste rápido adequado a cada substância suspeita.</div>
+      <div class="passo"><b>2 — Pesagem</b><br>Pesar cada substância em separado e registar o peso de cada uma.</div>
+      <div class="passo"><b>3 — Apreensão</b><br>Apreender, identificar, acondicionar e selar as substâncias e os outros objetos relevantes.</div>
+      <div class="passo"><b>4 — Calcular doses</b><br>Usar o separador <a href="#calcular">Calcular doses</a> para estimar o número de doses, segundo a Portaria n.º 94/96, de 26 de março.</div>
+    </div>
+    <div class="bloco az">
+      <h2>ATÉ 10 DOSES — CONSUMO (contraordenação)</h2>
+      Elaborar:
+      <ul><li>Teste rápido;</li><li>Auto de pesagem;</li><li>Auto de apreensão;</li><li>Auto de contraordenação por consumo;</li><li>Termo de entrega e/ou cadeia de custódia da prova.</li></ul>
+      Remeter o expediente à <a href="#cdt" style="color:#fff;font-weight:700">CDT</a> competente.
+    </div>
+    <div class="bloco vm">
+      <h2>MAIS DE 10 DOSES — PROCESSO-CRIME</h2>
+      Elaborar:
+      <ul><li>Teste rápido;</li><li>Auto de pesagem;</li><li>Auto de apreensão;</li><li>Auto de notícia;</li><li>Termo de entrega e/ou cadeia de custódia da prova;</li>
+        <li>Se houver flagrante delito e estiverem reunidos os pressupostos legais, também o expediente de detenção;</li>
+        <li><a href="../droga/" style="color:#fff;font-weight:700">Formulários TCD</a> e restante expediente aplicável.</li></ul>
+      Remeter o expediente ao Tribunal / Ministério Público competente.
+    </div>
+    <div class="card">
+      <h2>Nota legal (Lei n.º 55/2023)</h2>
+      <p>Desde 1 de outubro de 2023, a quantidade acima do consumo médio de 10 dias é <b>indício</b> de que a droga pode não ser só para consumo (Lei n.º 30/2000, art. 2.º, n.º 2). Se ficar demonstrado que se destina exclusivamente ao consumo próprio, a autoridade judiciária arquiva ou absolve e encaminha para a CDT. A decisão cabe à autoridade judiciária; à patrulha cabe registar os factos e remeter o expediente.</p>
+      <p class="nota">Ferramenta de apoio à consulta. Não é um instrumento oficial e não substitui a lei, a jurisprudência, as orientações internas da GNR nem os exames laboratoriais. As drogas mudam de aspeto e de acondicionamento com frequência.</p>
+    </div>
+  </section>
+
+  <!-- CDT -->
+  <section class="vista" id="v-cdt" hidden>
+    <input class="pesq" id="pesq-cdt" type="search" placeholder="🔍 Pesquisar distrito…" autocomplete="off">
+    <div class="lista" id="l-cdt"></div>
+    <p class="nota claro">Fonte: ICAD, I.P. (Comissões para a Dissuasão da Toxicodependência, Anexo 3). Confirme em icad.pt se algum contacto falhar.</p>
+  </section>
+
+  <section class="vista" id="v-cdt1" hidden></section>
+</main>
+
+<button class="fab" id="fab" type="button" aria-label="Adicionar substância" hidden>+</button>
+
+<div class="modal" id="m-sub" hidden>
+  <div class="caixa" role="dialog" aria-modal="true">
+    <h3 id="m-tit">Adicionar substância</h3>
+    <label for="m-droga">Substância</label>
+    <select id="m-droga"></select>
+    <label for="m-peso">Peso em gramas</label>
+    <input id="m-peso" type="text" inputmode="decimal" placeholder="ex.: 2,35" autocomplete="off">
+    <div class="aviso-dose" id="m-info"></div>
+    <label for="m-obs">Observações</label>
+    <input id="m-obs" type="text" autocomplete="off" placeholder="opcional (ex.: 3 embrulhos)">
+    <div class="acoes" style="justify-content:flex-end;margin-bottom:0">
+      <button class="btn" type="button" id="m-cancelar">Cancelar</button>
+      <button class="btn pri" type="button" id="m-ok">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===================== DADOS ===================== */
+/* Portaria n.º 94/96 — mapa do n.º 9.º (dose média individual diária, em gramas) */
+const TAB_COR = { 'I-A': 'var(--i-a)', 'I-B': 'var(--i-b)', 'I-C': 'var(--i-c)', 'II-A': 'var(--ii-a)', 'II-B': 'var(--ii-b)' };
+const DROGAS = [
+  { id: 'heroina', nome: 'Heroína', lei: 'Heroína (diacetilmorfina)', tab: 'I-A', dose: 0.1, nt: '(2)',
+    calao: 'castanha, cavalo, heroa',
+    info: 'Pó de cor bege a castanha. As doses pequenas aparecem normalmente embrulhadas em plástico; em quantidades maiores surge em sacos ou em blocos prensados.' },
+  { id: 'metadona', nome: 'Metadona', lei: 'Metadona', tab: 'I-A', dose: 0.1, nt: '(2)',
+    calao: 'meta, xarope',
+    info: 'Medicamento usado no tratamento da dependência de opiáceos, quase sempre em solução oral (por vezes em comprimidos), com rótulo de farmácia. Há quem a tenha por estar em tratamento; sem receita ou justificação legal, a posse não é permitida.' },
+  { id: 'morfina', nome: 'Morfina', lei: 'Morfina', tab: 'I-A', dose: 0.2, nt: '',
+    calao: '',
+    info: 'Medicamento para a dor (comprimidos, cápsulas, ampolas ou solução oral), identificado como medicamento. Pode ser detido legitimamente com receita; sem receita ou justificação legal, a posse não é permitida.' },
+  { id: 'opio', nome: 'Ópio', lei: 'Ópio (suco)', tab: 'I-A', dose: 1, nt: '(3-b)',
+    calao: '',
+    info: 'Extraído da papoila-do-ópio (Papaver somniferum). Aparece como massa ou pasta de cor castanho-escura a negra.' },
+  { id: 'cocaina', nome: 'Cocaína (cloridrato)', lei: 'Cocaína (cloridrato)', tab: 'I-B', dose: 0.2, nt: '(2) (4)',
+    calao: 'coca, branca, coca de cheiro, pedra, base',
+    info: 'Pó branco ou pedaços compactos ("pedras") brancos, amarelados ou acastanhados. As doses vêm normalmente em pequenos embrulhos de plástico. A chamada "coca de cheiro" aparece por vezes em pequenos frascos com uma colher presa à tampa.' },
+  { id: 'cocaina-base', nome: 'Cocaína (éster metílico de benzoilecgonina)', lei: 'Cocaína (éster metílico de benzoilecgonina)', tab: 'I-B', dose: 0.03, nt: '(2) (4)',
+    calao: '',
+    info: 'Tem um aspeto muito parecido com o cloridrato e só o exame laboratorial distingue as duas formas. Sem exame, é prudente calcular as doses como cloridrato, por ser o critério mais favorável ao detentor.' },
+  { id: 'erva', nome: 'Canábis (erva)', lei: 'Canábis (folhas e sumidades floridas ou frutificadas)', tab: 'I-C', dose: 2.5, nt: '(3-c e d)',
+    calao: 'erva, weed, verde, marijuana, liamba',
+    info: 'Folhas, flores ("cabeças") e fragmentos secos da planta, de cor verde mais clara ou mais escura e cheiro forte e característico. Costuma vir em sacos de plástico ou em frascos e caixas bem fechados para disfarçar o cheiro.' },
+  { id: 'haxixe', nome: 'Haxixe (resina de canábis)', lei: 'Canábis (resina)', tab: 'I-C', dose: 0.5, nt: '(3-c e e)',
+    calao: 'haxixe, pólen, bolotas, chocolate',
+    info: 'Placas, tiras, pedaços ou pequenas bolas prensadas ("bolotas"), de castanho-claro a preto; existe também uma variante mais clara e amarelada. Vem normalmente em película aderente ou plástico, muitas vezes várias placas juntas e fechadas com fita-cola.' },
+  { id: 'oleo', nome: 'Óleo de canábis', lei: 'Canábis (óleo)', tab: 'I-C', dose: 0.25, nt: '(3-f)',
+    calao: '',
+    info: 'Líquido ou extrato espesso, de amarelo-claro a castanho-escuro (dourado, âmbar). Surge em pequenos frascos, seringas doseadoras, cápsulas ou cartuchos de vaporizador (cigarro eletrónico).' },
+  { id: 'pcp', nome: 'Fenciclidina (PCP)', lei: 'Fenciclidina (PCP)', tab: 'II-A', dose: 0.01, nt: '(3-a)',
+    calao: 'PCP, pó de anjo, angel dust',
+    info: 'Pura, é um pó cristalino branco. É pouco comum em Portugal.' },
+  { id: 'lsd', nome: 'Lisergida (LSD)', lei: 'Lisergida (LSD)', tab: 'II-A', dose: 0.00005, unid: '50 µg', nt: '',
+    calao: 'selos, ácidos, gomas',
+    info: 'Normalmente impregnado em pequenos quadrados de papel ("selos"), muitas vezes com desenhos impressos. Pode surgir também líquido, em micro-comprimidos ou em gomas. Como 10 doses correspondem a apenas 0,0005 g (0,5 mg), contar as doses exige exame laboratorial: registe o número de selos/unidades.' },
+  { id: 'mdma', nome: 'MDMA', lei: 'MDMA', tab: 'II-A', dose: 0.1, nt: '(2) (3-g)',
+    calao: 'MD, pastilhas, ecstasy',
+    info: 'Comprimidos de várias cores, formas e tamanhos, muitas vezes com logótipos ou símbolos gravados. Aparece também em cápsulas, em pó ou em cristais.' },
+  { id: 'anfetamina', nome: 'Anfetamina', lei: 'Anfetamina', tab: 'II-B', dose: 0.1, nt: '',
+    calao: 'speed',
+    info: 'Normalmente pó ou pasta branca a amarelada; pode surgir também em comprimidos ou cápsulas.' },
+  { id: 'thc', nome: 'Tetraidrocanabinol (Δ9THC)', lei: 'Tetraidrocanabinol (Δ9THC)', tab: 'II-B', dose: 0.05, nt: '',
+    calao: '',
+    info: 'É a principal substância ativa da canábis. Isolado, aparece em extratos concentrados e produtos de vaporizador; a quantidade de THC só se sabe por exame laboratorial.' }
+];
+/* ICAD, I.P. — Guia de Apoio, Anexo 3 (Comissões para a Dissuasão da Toxicodependência) */
+const CDT = [
+  ['Aveiro', '234 004 400', 'cdt.aveiro'], ['Beja', '284 009 060', 'cdt.beja'], ['Braga', '253 008 530', 'cdt.braga'],
+  ['Bragança', '273 001 060', 'cdt.braganca'], ['Castelo Branco', '272 001 080', 'cdt.castelobranco'], ['Coimbra', '239 008 900', 'cdt.coimbra'],
+  ['Évora', '266 009 830', 'cdt.evora'], ['Faro', '289 006 840', 'cdt.faro'], ['Guarda', '271 001 090', 'cdt.guarda'],
+  ['Leiria', '244 008 770', 'cdt.leiria'], ['Lisboa', '210 079 740', 'cdt.lisboa'], ['Portalegre', '245 009 060', 'cdt.portalegre'],
+  ['Porto', '220 028 410', 'cdt.porto'], ['Santarém', '243 009 650', 'cdt.santarem'], ['Setúbal', '265 009 830', 'cdt.setubal'],
+  ['Viana do Castelo', '258 009 210', 'cdt.vianacastelo'], ['Vila Real', '259 001 110', 'cdt.vilareal'], ['Viseu', '232 001 276', 'cdt.viseu']
+].map(([d, t, e]) => ({ id: e.replace('cdt.', ''), dist: d, tel: t, email: e + '@icad.min-saude.pt' }));
+const DOMICILIO = 'faro';
+const DA = { 'Guarda': 'da', 'Porto': 'do' };
+
+/* ===================== UTIL ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function num(v, max) {
+  const casas = max == null ? 4 : max;
+  return Number(v).toLocaleString('pt-PT', { maximumFractionDigits: casas, useGrouping: false });
+}
+function gramas(g) { return num(g, 5) + (Number(g) === 1 ? ' grama' : ' gramas'); }
+function doseTxt(d) { return d.unid ? d.unid + ' (' + gramas(d.dose) + ')' : gramas(d.dose); }
+function toast(t) {
+  const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e);
+  setTimeout(() => e.remove(), 2600);
+}
+function lerLS(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function gravarLS(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+const porId = id => DROGAS.find(d => d.id === id);
+const EPS = 1e-9;
+
+/* ===================== TABELA ===================== */
+(function () {
+  let h = '<tr><th>Plantas, substâncias ou preparações</th><th>Tabela</th><th>Nota</th><th style="text-align:right">Limite (1)</th></tr>';
+  DROGAS.forEach(d => {
+    h += '<tr><td>' + esc(d.lei) + '</td><td>' + d.tab + '</td><td class="nota">' + esc(d.nt) + '</td><td class="n">' +
+         (d.unid ? esc(d.unid) : num(d.dose)) + '</td></tr>';
+  });
+  $('#t-port').innerHTML = h;
+})();
+
+/* ===================== DROGAS ===================== */
+function desenharDrogas() {
+  const q = norm($('#pesq-droga').value);
+  const l = DROGAS.filter(d => !q || norm(d.nome + ' ' + d.lei + ' ' + d.calao).includes(q));
+  $('#l-drogas').innerHTML = l.map(d =>
+    '<a class="item" href="#droga/' + d.id + '"><span class="tb" style="--t:' + TAB_COR[d.tab] + '">' + d.tab + '</span>' +
+    '<span><small>TABELA ' + d.tab + '</small><b>' + esc(d.nome) + '</b>' + (d.calao ? '<small>' + esc(d.calao) + '</small>' : '') + '</span>' +
+    '<span class="seta">›</span></a>').join('') || '<div class="card nota">Nenhuma droga encontrada.</div>';
+}
+$('#pesq-droga').addEventListener('input', desenharDrogas);
+
+function desenharDroga(id) {
+  const d = porId(id); if (!d) { location.hash = '#drogas'; return; }
+  $('#titulo').textContent = d.nome.toUpperCase();
+  $('#v-droga').innerHTML =
+    '<div class="cab"><h2>' + esc(d.lei.toUpperCase()) + '</h2>' + (d.lei !== d.nome ? '<p>' + esc(d.nome) + '</p>' : '') + '</div>' +
+    '<div class="caixas"><div class="cx"><small>tabela</small><b>' + d.tab + '</b></div>' +
+    '<div class="cx"><small>dose diária</small><b>' + esc(doseTxt(d)) + '</b></div>' +
+    '<div class="cx lim"><small>limite (10 dias)</small><b>' + gramas(d.dose * 10) + '</b></div></div>' +
+    '<div class="card">' +
+    (d.calao ? '<div class="rot" style="margin-top:0">Nomes de rua</div><div>' + esc(d.calao) + '</div>' : '') +
+    '<div class="rot"' + (d.calao ? '' : ' style="margin-top:0"') + '>Como se apresenta</div><div>' + esc(d.info) + '</div>' +
+    (d.foto ? '<img class="foto" src="' + esc(d.foto) + '" alt="' + esc(d.nome) + '">' : '<div class="semfoto">Fotografia a adicionar.</div>') +
+    '<div class="acoes" style="margin-bottom:0"><a class="btn pri" href="#calcular" data-pre="' + d.id + '" style="text-decoration:none">Calcular doses desta droga</a></div>' +
+    '</div>';
+  $('#v-droga [data-pre]').addEventListener('click', () => { preSel = d.id; });
+}
+
+/* ===================== CALCULAR ===================== */
+const K_ATUAL = 'turno_doses_atual', K_HIST = 'turno_doses_hist';
+let calc = lerLS(K_ATUAL, null);
+let preSel = null, editar = -1;
+function agoraTxt() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function novoCalc() { calc = { id: Date.now(), nome: agoraTxt(), itens: [] }; }
+if (!calc || !Array.isArray(calc.itens)) novoCalc();
+function guardarAtual() { gravarLS(K_ATUAL, calc); }
+
+function resumo(c) {
+  const por = {};
+  c.itens.forEach(it => { const d = porId(it.droga); if (!d) return; (por[it.droga] = por[it.droga] || { d, g: 0 }).g += it.peso; });
+  const linhas = Object.values(por).map(x => ({ d: x.d, g: x.g, doses: x.g / x.d.dose }));
+  const total = linhas.reduce((s, x) => s + x.doses, 0);
+  return { linhas, total, crime: total > 10 + EPS };
+}
+function dosesTxt(n) { const v = Math.round(n * 10) / 10; return num(v, 1) + (v === 1 ? ' dose' : ' doses'); }
+
+function textoResultado(c) {
+  const r = resumo(c);
+  if (!r.linhas.length) return '';
+  let t = (r.crime ? 'MAIS DE 10 DOSES — PROCESSO-CRIME' : 'ATÉ 10 DOSES — CONSUMO (contraordenação)') + '\n' +
+          'Total: ' + dosesTxt(r.total) + '\n';
+  r.linhas.forEach(x => { t += '• ' + x.d.nome + ': ' + num(x.g, 5) + ' g = ' + dosesTxt(x.doses) + '\n'; });
+  return t;
+}
+
+function desenharCalc() {
+  $('#c-nome').value = calc.nome;
+  const r = resumo(calc);
+  let h;
+  if (!r.linhas.length) {
+    h = '<div class="res vazio">Ainda não adicionou nenhuma substância.<br>Carregue no botão <b>+</b> para começar.</div>';
+  } else {
+    h = '<div class="res ' + (r.crime ? 'pc' : 'co') + '"><div class="cl">' + (r.crime ? 'MAIS DE 10 DOSES — PROCESSO-CRIME' : 'ATÉ 10 DOSES — CONSUMO') + '</div>' +
+        '<div class="tot">' + dosesTxt(r.total) + ' no total</div><div class="det">' +
+        r.linhas.map(x => '<b>' + esc(x.d.nome) + '</b>: ' + num(x.g, 5) + ' g = ' + dosesTxt(x.doses) +
+          (x.doses > 10 + EPS ? ' <span style="color:var(--verm);font-weight:700">(acima de 10)</span>' : '')).join('<br>') + '</div>' +
+        '<div class="lei">' + (r.crime
+          ? 'Acima de 10 doses: indício de que não é só para consumo (Lei n.º 30/2000, art. 2.º, n.º 2). Procedimento de processo-crime; a decisão final cabe à autoridade judiciária.'
+          : 'Até 10 doses: contraordenação por consumo — expediente para a CDT competente.') +
+        (r.linhas.some(x => x.d.id === 'lsd' || x.d.id === 'thc') ? '<br>LSD / THC: o número real de doses só se conhece por exame laboratorial.' : '') +
+        (r.linhas.length > 1 ? '<br>Várias substâncias: o total soma as doses de cada uma.' : '') + '</div></div>';
+  }
+  $('#c-res').innerHTML = h;
+  $('#c-lista').innerHTML = calc.itens.length ? '<p class="claro" style="font-weight:700;margin:0 0 8px">Substâncias adicionadas:</p>' +
+    calc.itens.map((it, i) => {
+      const d = porId(it.droga) || { nome: '?' };
+      return '<div class="sub"><div class="q" data-ed="' + i + '"><b>' + esc(d.nome) + '</b><small>' + num(it.peso, 5) + ' g' +
+        (it.obs ? ' · ' + esc(it.obs) : '') + '</small></div><button type="button" data-rm="' + i + '" aria-label="Apagar">🗑</button></div>';
+    }).join('') : '';
+}
+$('#c-nome').addEventListener('input', e => { calc.nome = e.target.value; guardarAtual(); });
+$('#c-lista').addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'), ed = e.target.closest('[data-ed]');
+  if (rm) { calc.itens.splice(+rm.dataset.rm, 1); guardarAtual(); desenharCalc(); }
+  else if (ed) abrirSub(+ed.dataset.ed);
+});
+
+$('#m-droga').innerHTML = DROGAS.map(d => '<option value="' + d.id + '">' + esc(d.nome) + ' — Tabela ' + d.tab + '</option>').join('');
+function infoSub() {
+  const d = porId($('#m-droga').value);
+  $('#m-info').textContent = d ? 'Dose diária: ' + doseTxt(d) + ' · limite de 10 dias: ' + gramas(d.dose * 10) : '';
+}
+$('#m-droga').addEventListener('change', infoSub);
+function abrirSub(i) {
+  editar = i;
+  const it = i >= 0 ? calc.itens[i] : null;
+  $('#m-tit').textContent = it ? 'Editar substância' : 'Adicionar substância';
+  $('#m-ok').textContent = it ? 'Confirmar' : 'Adicionar';
+  $('#m-droga').value = it ? it.droga : (preSel || (calc.itens.length ? calc.itens[calc.itens.length - 1].droga : DROGAS[0].id));
+  preSel = null;
+  $('#m-peso').value = it ? num(it.peso, 5) : '';
+  $('#m-obs').value = it ? (it.obs || '') : '';
+  infoSub();
+  $('#m-sub').hidden = false;
+  setTimeout(() => $('#m-peso').focus(), 50);
+}
+function fecharSub() { $('#m-sub').hidden = true; }
+$('#m-cancelar').onclick = fecharSub;
+$('#m-sub').addEventListener('click', e => { if (e.target.id === 'm-sub') fecharSub(); });
+$('#m-ok').onclick = () => {
+  const p = parseFloat(String($('#m-peso').value).replace(/\s/g, '').replace(',', '.'));
+  if (!(p > 0) || p > 100000) { toast('Indique o peso em gramas (ex.: 2,35).'); $('#m-peso').focus(); return; }
+  const it = { droga: $('#m-droga').value, peso: p, obs: $('#m-obs').value.trim() };
+  if (editar >= 0) calc.itens[editar] = it; else calc.itens.push(it);
+  guardarAtual(); fecharSub(); desenharCalc();
+};
+$('#m-peso').addEventListener('keydown', e => { if (e.key === 'Enter') $('#m-ok').click(); });
+$('#fab').onclick = () => abrirSub(-1);
+
+$('#c-limpar').onclick = () => {
+  if (calc.itens.length && !confirmar('Recomeçar? As substâncias deste cálculo são apagadas (o que já está no histórico mantém-se).')) return;
+  novoCalc(); guardarAtual(); desenharCalc();
+};
+function confirmar(t) { try { return window.confirm(t); } catch (e) { return true; } }
+$('#c-guardar').onclick = () => {
+  if (!calc.itens.length) { toast('Adicione pelo menos uma substância.'); return; }
+  const h = lerLS(K_HIST, []);
+  const reg = JSON.parse(JSON.stringify(calc)); reg.guardado = Date.now();
+  const i = h.findIndex(x => x.id === reg.id);
+  if (i >= 0) h[i] = reg; else h.unshift(reg);
+  if (gravarLS(K_HIST, h.slice(0, 200))) toast('Guardado no histórico.'); else toast('Não foi possível guardar neste aparelho.');
+};
+$('#c-partilhar').onclick = async () => {
+  if (!calc.itens.length) { toast('Adicione pelo menos uma substância.'); return; }
+  const t = 'Cálculo de doses — ' + calc.nome + '\n' + textoResultado(calc) + '(Portaria n.º 94/96 · TURNO)';
+  try { if (navigator.share) { await navigator.share({ title: 'Cálculo de doses', text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(t); toast('Copiado. Cole onde quiser.'); } catch (e) { toast('Não foi possível partilhar.'); }
+};
+
+/* ===================== HISTÓRICO ===================== */
+function desenharHist() {
+  const h = lerLS(K_HIST, []);
+  $('#l-hist').innerHTML = h.length ? h.map((c, i) => {
+    const r = resumo(c);
+    return '<div class="sub"><div class="q" data-ab="' + i + '"><b>' + esc(c.nome) + '</b><small>' + dosesTxt(r.total) + ' · ' +
+      (r.crime ? '<span style="color:var(--verm);font-weight:700">PROCESSO-CRIME</span>' : '<span style="color:var(--ok);font-weight:700">CONSUMO</span>') +
+      ' · ' + esc(r.linhas.map(x => x.d.nome).join(', ')) + '</small></div><button type="button" data-hrm="' + i + '" aria-label="Apagar">🗑</button></div>';
+  }).join('') : '<div class="card nota">Ainda não guardou nenhum cálculo. Em "Calcular doses" carregue em "Guardar no histórico".</div>';
+}
+$('#l-hist').addEventListener('click', e => {
+  const ab = e.target.closest('[data-ab]'), rm = e.target.closest('[data-hrm]');
+  const h = lerLS(K_HIST, []);
+  if (rm) {
+    if (!confirmar('Apagar este registo do histórico?')) return;
+    h.splice(+rm.dataset.hrm, 1); gravarLS(K_HIST, h); desenharHist();
+  } else if (ab) {
+    calc = JSON.parse(JSON.stringify(h[+ab.dataset.ab])); delete calc.guardado; guardarAtual(); location.hash = '#calcular';
+  }
+});
+
+/* ===================== CDT ===================== */
+function nomeCDT(c) { return 'Comissão para a Dissuasão da Toxicodependência ' + (DA[c.dist] || 'de') + ' ' + c.dist; }
+function desenharCDTs() {
+  const q = norm($('#pesq-cdt').value);
+  const l = CDT.filter(c => !q || norm(c.dist).includes(q)).sort((a, b) => (b.id === DOMICILIO) - (a.id === DOMICILIO));
+  $('#l-cdt').innerHTML = l.map(c => '<a class="item" href="#cdt/' + c.id + '"><span><small>CDT</small><b>' + esc(c.dist) +
+    (c.id === DOMICILIO ? '<span class="selo">ALGARVE</span>' : '') + '</b><small>' + esc(c.tel) + '</small></span><span class="seta">›</span></a>').join('') ||
+    '<div class="card nota">Nenhum distrito encontrado.</div>';
+}
+$('#pesq-cdt').addEventListener('input', desenharCDTs);
+const IC_TEL = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1z"/></svg>';
+const IC_MAIL = '<svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5z"/></svg>';
+function desenharCDT(id) {
+  const c = CDT.find(x => x.id === id); if (!c) { location.hash = '#cdt'; return; }
+  $('#titulo').textContent = 'CDT ' + c.dist.toUpperCase();
+  $('#v-cdt1').innerHTML = '<div class="cdt-cab"><h2>' + esc(nomeCDT(c)) + '</h2></div>' +
+    '<a class="ctt" href="tel:' + c.tel.replace(/\s/g, '') + '"><span class="ci">' + IC_TEL + '</span><span><small>TELEFONE</small><b>' + esc(c.tel) + '</b></span><span class="seta" style="margin-left:auto">›</span></a>' +
+    '<a class="ctt" href="mailto:' + c.email + '"><span class="ci">' + IC_MAIL + '</span><span><small>E-MAIL</small><b>' + esc(c.email) + '</b></span><span class="seta" style="margin-left:auto">›</span></a>' +
+    '<div class="acoes"><button class="btn" type="button" id="cdt-part">↗ Partilhar contacto</button></div>';
+  $('#cdt-part').onclick = async () => {
+    const t = nomeCDT(c) + '\nTelefone: ' + c.tel + '\nE-mail: ' + c.email;
+    try { if (navigator.share) { await navigator.share({ title: 'CDT ' + c.dist, text: t }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); toast('Copiado.'); } catch (e) { toast('Não foi possível partilhar.'); }
+  };
+}
+
+/* ===================== NAVEGAÇÃO ===================== */
+const TITULOS = { menu: 'DROGAS', tabela: 'TABELA', drogas: 'DROGAS', calcular: 'CALCULAR DOSES', historico: 'HISTÓRICO', procedimento: 'PROCEDIMENTO', cdt: 'CONTACTOS CDT' };
+function ir() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const [v, arg] = h.split('/');
+  let vista = TITULOS[v] ? v : (v === 'droga' ? 'droga' : (v === 'cdt' && arg ? 'cdt1' : 'menu'));
+  if (v === 'cdt' && arg) vista = 'cdt1';
+  document.querySelectorAll('.vista').forEach(s => { s.hidden = s.id !== 'v-' + vista; });
+  $('#titulo').textContent = TITULOS[vista] || 'DROGAS';
+  $('#b-voltar').hidden = vista === 'menu';
+  $('#fab').hidden = vista !== 'calcular';
+  fecharSub();
+  if (vista === 'drogas') desenharDrogas();
+  if (vista === 'droga') desenharDroga(arg);
+  if (vista === 'calcular') { desenharCalc(); if (preSel) abrirSub(-1); }
+  if (vista === 'historico') desenharHist();
+  if (vista === 'cdt') desenharCDTs();
+  if (vista === 'cdt1') desenharCDT(arg);
+  window.scrollTo(0, 0);
+}
+$('#b-voltar').onclick = () => {
+  const v = location.hash.replace(/^#/, '').split('/')[0];
+  location.hash = v === 'droga' ? '#drogas' : (v === 'cdt' && location.hash.includes('/') ? '#cdt' : '');
+};
+window.addEventListener('hashchange', ir);
+ir();
+</script>
+</body>
+</html>
