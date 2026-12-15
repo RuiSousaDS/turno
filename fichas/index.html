@@ -238,7 +238,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
     <button class="mi" onclick="go('#definicoes')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/></svg><div><b>Definições</b><span>Utilizador, cópias e armazenamento</span></div></button>
   </div>
-  <div class="rodape">Fichas — base comum · TURNO V1.6.0 Beta · Desenvolvido por RS · 2026</div>
+  <div class="rodape">Fichas — base comum · TURNO V1.6.1 Beta · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- PESQUISA -->
@@ -450,7 +450,7 @@ function buildForm(){ F().innerHTML=formHTML();
     if((t.dataset.f==='motivoOutro'&&t.value)) f.querySelector('input[data-arr="motivos"][value="Outro"]').checked=true;
     const m=t.dataset.f&&t.dataset.f.match(/^marcas\.(\w+)\.loc$/); if(m&&t.value) f.querySelector(`input[data-f="marcas.${m[1]}.on"]`).checked=true;
   });
-  f.addEventListener('change',e=>{ if(['nome','dataNasc','docNum'].includes(e.target.dataset.f)) verificarFicha(); });
+  f.addEventListener('change',e=>{ if(['nome','dataNasc','docNum','viatura.matricula'].includes(e.target.dataset.f)) verificarFicha(); });
   f.addEventListener('click',e=>{ const t=e.target;
     if(t.type==='radio'){ if(t.dataset.was==='1'){ t.checked=false; t.dataset.was='0'; } else { f.querySelectorAll(`input[name="${t.name}"]`).forEach(x=>x.dataset.was='0'); t.dataset.was='1'; } dirty=true; return; }
     const s=t.closest('.slot'); if(!s) return;
@@ -884,19 +884,25 @@ async function menuUser(){ if(!SESS){ go('#login'); return; }
 /* ---------- verificação de alertas ---------- */
 const PART_AL=new Set(['de','da','do','das','dos','e','del','la','van','von','der','du','di','y']);
 const tokensN=s=>norm(s).replace(/[^a-z]+/g,' ').trim().split(' ').filter(t=>t.length>1&&!PART_AL.has(t));
-function consultaValida(q){ return !!((q.doc&&normMat(q.doc).length>=5)||(q.nome&&tokensN(q.nome).length>=2)); }
+function consultaValida(q){ return !!((q.doc&&normMat(q.doc).length>=5)||(q.mat&&normMat(q.mat).length>=4)||(q.nome&&tokensN(q.nome).length>=2)); }
 function consultaDeTexto(t){ t=String(t||'').trim(); const o={};
-  if(/\d/.test(t)){ if(normMat(t).length>=5) o.doc=t; } else if(tokensN(t).length>=2) o.nome=t;
+  if(/\d/.test(t)){ if(normMat(t).length>=5) o.doc=t; else if(normMat(t).length>=4) o.mat=t; } else if(tokensN(t).length>=2) o.nome=t;
   return consultaValida(o)?o:null; }
 const _cacheAl=new Map();
 /* devolve {lista} | {semSessao:true} | {erro} */
 async function verificarAlertas(q){
   if(!consultaValida(q)) return {lista:[],vazio:true};
   if(!SESS) return {semSessao:true};
-  const k=JSON.stringify([q.nome||'',q.dataNasc||'',q.doc||'']); const c=_cacheAl.get(k);
+  const k=JSON.stringify([q.nome||'',q.dataNasc||'',q.doc||'',q.mat||'']); const c=_cacheAl.get(k);
   if(c&&Date.now()-c.t<60000) return {lista:c.l};
-  try{ const r=await chamar('alertasPesquisar',{nome:q.nome||'',dataNasc:q.dataNasc||'',doc:q.doc||''});
-    _cacheAl.set(k,{t:Date.now(),l:r.resultados}); return {lista:r.resultados}; }
+  try{ const pess=(q.nome&&tokensN(q.nome).length>=2)||(q.doc&&normMat(q.doc).length>=5);
+    /* matrículas: a da ficha e, na barra de pesquisa, o próprio texto pesquisado */
+    const mats=[...new Set([q.mat,q.doc].filter(m=>m&&normMat(m).length>=4).map(m=>normMat(m)))];
+    const rs=await Promise.all([pess?chamar('alertasPesquisar',{nome:q.nome||'',dataNasc:q.dataNasc||'',doc:q.doc||''}):{resultados:[]}]
+      .concat(mats.map(m=>chamar('veiculoPesquisar',{matricula:m}))));
+    const vistos=new Set(), l=[];
+    rs.forEach(r=>(r.resultados||[]).forEach(a=>{ if(!vistos.has(a.id)){ vistos.add(a.id); l.push(a); } }));
+    _cacheAl.set(k,{t:Date.now(),l}); return {lista:l}; }
   catch(e){ return e.sessao?{semSessao:true,terminou:true}:{erro:e.message}; } }
 function bip(){ try{ const A=window.AudioContext||window.webkitAudioContext; if(!A) return; const a=new A();
   [0,0.35,0.7].forEach(t=>{ const o=a.createOscillator(),g=a.createGain(); o.type='square'; o.frequency.value=880; g.gain.value=0.15;
@@ -954,7 +960,7 @@ async function verificarEMostrar(q,alvo,ctx){ const el=typeof alvo==='string'?$(
   if(novos.length) await mostrarAlertas(l); }
 function consultaFicha(){ const f=F(); if(!f||!f.firstChild) return {};
   const g=k=>(f.querySelector(`[data-f="${k}"]`)?.value||'').trim();
-  return {nome:g('nome'),dataNasc:g('dataNasc'),doc:g('docNum')}; }
+  return {nome:g('nome'),dataNasc:g('dataNasc'),doc:g('docNum'),mat:g('viatura.matricula')}; }
 let _tVerFicha;
 function verificarFicha(){ clearTimeout(_tVerFicha); _tVerFicha=setTimeout(()=>{ if(lastView!=='ficha'||!cur) return; const q=consultaFicha();
   const el=$('#fAlerta'); if(!el) return; el.dataset.q=JSON.stringify(q); verificarEMostrar(q,el,'ficha:'+cur.uuid); },500); }
