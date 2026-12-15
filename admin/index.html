@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="admin"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Administração · TURNO</title>
+<style>
+  :root{--azul:#1a3c6e;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--ok:#1f6f43}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+  .topo{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1}
+  main{max-width:760px;margin:0 auto;padding:16px 14px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 6px;font-size:17px}
+  .nota{font-size:13px;color:var(--cinza);margin:4px 0 0}
+  .claro{color:#dbe5f5}
+  .geral{display:flex;align-items:center;gap:14px}
+  .geral .txt{flex:1}
+  .geral.off{background:#fdecea;border:2px solid var(--verm)}
+  .pesq{width:100%;padding:12px 14px;border-radius:12px;border:0;font:inherit;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .u{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .u.off{background:#f4f5f7;opacity:.85}
+  .u .q{flex:1;min-width:0;cursor:pointer}
+  .u b{display:block}
+  .u small{color:var(--cinza);font-size:12.5px}
+  .selo{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;background:#e3e9f6;color:#1a3c6e}
+  .selo.adm{background:#1a3c6e;color:#fff}
+  .selo.cmd{background:#6b3fa0;color:#fff}
+  .estado{font-size:12px;font-weight:700}
+  .estado.on{color:var(--ok)} .estado.off{color:var(--verm)}
+  /* interruptor */
+  .sw{position:relative;width:52px;height:30px;flex-shrink:0}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw span{position:absolute;inset:0;border-radius:30px;background:#c3c9d4;transition:.2s;cursor:pointer}
+  .sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .sw input:checked+span{background:#1f8a4c}
+  .sw input:checked+span:before{transform:translateX(22px)}
+  .sw input:disabled+span{opacity:.5;cursor:not-allowed}
+  .sw input:focus-visible+span{outline:2px solid #2f5fd0;outline-offset:2px}
+  .modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modal .caixa{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:400px}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:10px 0 4px}
+  input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;font:inherit}
+  .acoes{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50}
+  .vazio{text-align:center;color:#dbe5f5;padding:20px}
+  #login-msg{display:none}
+</style>
+</head>
+<body>
+<header class="topo"><div id="topo-esq"></div><h1>Administração</h1></header>
+<main>
+  <div id="conteudo"><p class="vazio">A carregar…</p></div>
+  <p id="login-msg"></p>
+</main>
+
+<div class="modal" id="m-nome" hidden>
+  <div class="caixa" role="dialog" aria-modal="true" aria-labelledby="m-tit">
+    <h3 id="m-tit" style="margin:0">Nome do utilizador</h3>
+    <p class="nota" id="m-num"></p>
+    <label for="m-pnome">Primeiro nome</label><input id="m-pnome" type="text" autocomplete="off">
+    <label for="m-unome">Último nome</label><input id="m-unome" type="text" autocomplete="off">
+    <div class="acoes"><button class="btn" type="button" id="m-cancelar">Cancelar</button><button class="btn pri" type="button" id="m-ok">Guardar</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); }
+function sairCom(msg) { $('#login-msg').textContent = msg; try { localStorage.removeItem('oc_token'); } catch (e) {} }
+async function chamar(acao, dados) {
+  const s = sess();
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: s && s.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { sairCom(r.erro); throw new Error(r.erro); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+
+let LISTA = [], GERAL = true, editar = null;
+function nomeCompleto(u) { return [u.pnome, u.unome].filter(Boolean).join(' '); }
+function desenhar() {
+  const q = norm($('#pesq') ? $('#pesq').value : '');
+  const l = LISTA.filter(u => !q || norm(u.numero + ' ' + nomeCompleto(u) + ' ' + u.perfil).includes(q));
+  const ativos = LISTA.filter(u => u.admin || (u.ligado && GERAL)).length;
+  $('#lista').innerHTML = l.map(u => {
+    const efetivo = u.admin || (u.ligado && GERAL);
+    return '<div class="u' + (efetivo ? '' : ' off') + '"><div class="q" data-ed="' + esc(u.numero) + '" title="Alterar o nome">' +
+      '<b>' + esc(nomeCompleto(u) || '(sem nome)') + '<span class="selo' + (u.admin ? ' adm' : u.perfil === 'Comando' ? ' cmd' : '') + '">' + esc(u.perfil) + '</span></b>' +
+      '<small>nº ' + esc(u.numero) + ' · <span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>' +
+      (!u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome</small></div>' +
+      (u.admin ? '<span class="nota" style="font-size:12px;text-align:right">Sempre<br>com acesso</span>' :
+        '<label class="sw" title="Acesso de ' + esc(nomeCompleto(u) || 'nº ' + u.numero) + '"><input type="checkbox" data-sw="' + esc(u.numero) + '"' + (u.ligado ? ' checked' : '') +
+        ' aria-label="Acesso do nº ' + esc(u.numero) + '"><span></span></label>') + '</div>';
+  }).join('') || '<p class="vazio">Nenhum utilizador encontrado.</p>';
+  $('#resumo').textContent = ativos + ' de ' + LISTA.length + ' utilizadores com acesso.';
+  const g = $('#c-geral'); g.classList.toggle('off', !GERAL);
+  $('#sw-geral').checked = GERAL;
+  $('#geral-txt').innerHTML = GERAL ? '<b>Acesso geral ligado</b><br><span class="nota">Desligue para cortar o acesso a todos de uma vez (exceto Administradores).</span>'
+    : '<b style="color:var(--verm)">Acesso geral DESLIGADO</b><br><span class="nota">Só os Administradores conseguem entrar. Ao voltar a ligar, quem está desligado individualmente continua desligado.</span>';
+}
+async function carregar() {
+  try {
+    const r = await chamar('admUtilizadores');
+    LISTA = r.utilizadores; GERAL = r.geral;
+    $('#conteudo').innerHTML =
+      '<div class="card geral" id="c-geral"><div class="txt" id="geral-txt"></div>' +
+      '<label class="sw"><input type="checkbox" id="sw-geral" aria-label="Acesso geral"><span></span></label></div>' +
+      '<p class="claro nota" id="resumo" style="margin:0 0 10px"></p>' +
+      '<input class="pesq" id="pesq" type="search" placeholder="🔍 Procurar por nome ou número…" autocomplete="off">' +
+      '<div id="lista"></div>' +
+      '<p class="claro nota">Toque no nome para o alterar. Desligar o acesso termina logo a sessão do militar e impede-o de voltar a entrar. Tudo fica registado na folha "Registo". Os nomes ficam na folha "Perfis".</p>';
+    $('#pesq').addEventListener('input', desenhar);
+    $('#sw-geral').addEventListener('change', mudarGeral);
+    $('#lista').addEventListener('change', mudarUm);
+    $('#lista').addEventListener('click', e => { const q = e.target.closest('[data-ed]'); if (q) abrirNome(q.dataset.ed); });
+    desenhar();
+  } catch (e) { $('#conteudo').innerHTML = '<div class="card">' + esc(e.message) + '</div>'; }
+}
+async function mudarUm(e) {
+  const c = e.target.closest('[data-sw]'); if (!c) return;
+  const u = LISTA.find(x => x.numero === c.dataset.sw), ligado = c.checked;
+  c.disabled = true;
+  try { await chamar('admAcesso', { numero: u.numero, ligado }); u.ligado = ligado; toast((nomeCompleto(u) || 'nº ' + u.numero) + (ligado ? ': acesso ligado' : ': acesso desligado')); }
+  catch (er) { c.checked = !ligado; toast(er.message); }
+  finally { c.disabled = false; desenhar(); }
+}
+async function mudarGeral(e) {
+  const ligado = e.target.checked;
+  if (!ligado && !confirm('Desligar o acesso a TODOS os utilizadores (exceto Administradores)? As sessões abertas terminam.')) { e.target.checked = true; return; }
+  e.target.disabled = true;
+  try { await chamar('admAcessoGeral', { ligado }); GERAL = ligado; toast(ligado ? 'Acesso geral ligado' : 'Acesso geral desligado'); }
+  catch (er) { e.target.checked = !ligado; toast(er.message); }
+  finally { e.target.disabled = false; desenhar(); }
+}
+function abrirNome(num) {
+  editar = LISTA.find(x => x.numero === num); if (!editar) return;
+  $('#m-num').textContent = 'nº ' + editar.numero + ' · ' + editar.perfil;
+  $('#m-pnome').value = editar.pnome || ''; $('#m-unome').value = editar.unome || '';
+  $('#m-nome').hidden = false; setTimeout(() => $('#m-pnome').focus(), 50);
+}
+$('#m-cancelar').onclick = () => { $('#m-nome').hidden = true; };
+$('#m-ok').onclick = async () => {
+  const b = $('#m-ok'); b.disabled = true;
+  try {
+    const r = await chamar('admNome', { numero: editar.numero, pnome: $('#m-pnome').value.trim(), unome: $('#m-unome').value.trim() });
+    editar.pnome = r.pnome; editar.unome = r.unome; $('#m-nome').hidden = true; desenhar(); toast('Nome guardado');
+    const s = sess();
+    if (s && s.numero === editar.numero) { s.nome = nomeCompleto(r); try { localStorage.setItem('turno_sess', JSON.stringify(s)); } catch (e) {} }
+  } catch (e) { toast(e.message); } finally { b.disabled = false; }
+};
+(function () {
+  const s = sess();
+  if (!s || !s.admin) { $('#conteudo').innerHTML = '<div class="card">Só o Administrador tem acesso a esta área.</div>'; return; }
+  carregar();
+})();
+</script>
+</body>
+</html>
