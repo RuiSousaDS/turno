@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="suspeitas"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Suspeitas · TURNO</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{--azul:#1a3c6e;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--verm-claro:#fdecea;--ok:#1f6f43;--lar:#b45309}
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:90px}
+  .topo{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topo button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 10px;font:600 14px system-ui;cursor:pointer}
+  #b-voltar[hidden]{display:none}
+  main{max-width:760px;margin:0 auto;padding:16px 14px}
+  .vista[hidden]{display:none}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .nota{font-size:13px;color:var(--cinza)}
+  .claro{color:#dbe5f5}
+  .vazio{text-align:center;color:#dbe5f5;padding:20px}
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:20px;padding:6px 12px;font:600 13.5px system-ui;cursor:pointer}
+  .chip.on{background:#fff;color:var(--azul)}
+  .pesq{width:100%;padding:12px 14px;border-radius:12px;border:0;font:inherit;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .item{display:block;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--texto);box-shadow:0 1px 6px rgba(0,0,0,.15)}
+  .item .l1{display:flex;gap:8px;align-items:baseline}
+  .item .l1 b{flex:1}
+  .item small{display:block;color:var(--cinza);font-size:12.5px}
+  .item .desc{margin:4px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:#e8edf6;color:var(--azul);margin-right:4px}
+  .tag.part{background:#efe4fb;color:#6b3fa0}
+  .tag.minha{background:#e5f4ea;color:var(--ok)}
+  .mapa{height:280px;border-radius:12px;overflow:hidden;margin:6px 0 4px;border:1px solid var(--linha)}
+  .mapa.peq{height:200px}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;font:inherit;background:#fff;color:var(--texto)}
+  textarea{resize:vertical}
+  .linha2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  input{min-width:0}
+  @media (max-width:520px){.linha2.datas{grid-template-columns:1fr}}
+  .bloco{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fafbfd;position:relative}
+  .bloco .x{position:absolute;top:6px;right:8px;background:none;border:0;color:var(--verm);font-size:18px;cursor:pointer}
+  .bloco .t{font-weight:700;font-size:13px;color:var(--azul)}
+  .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer;text-decoration:none}
+  .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .btn.sm{padding:6px 10px;font-size:13.5px}
+  .btn.verm{color:var(--verm)}
+  .btn:disabled{opacity:.6}
+  .fab{position:fixed;right:18px;bottom:max(18px,env(safe-area-inset-bottom));height:56px;border-radius:16px;border:0;background:#b45309;color:#fff;font:700 15px system-ui;
+       padding:0 18px;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;z-index:900}
+  .fab[hidden]{display:none}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+  dt{color:var(--cinza);font-weight:700;font-size:12.5px;padding-top:2px}
+  dd{margin:0;white-space:pre-wrap;word-break:break-word}
+  .pp{border-left:3px solid var(--azul);padding:4px 10px;margin:6px 0;font-size:14px}
+  .pp.mat{border-color:var(--lar)}
+  .ent{border-left:3px solid #b9c6dc;padding:6px 0 6px 12px;margin:10px 0}
+  .ent .q{font-size:12.5px;color:var(--cinza)}
+  .ent .tx{white-space:pre-wrap;word-break:break-word}
+  .modal{position:fixed;inset:0;z-index:2000;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal[hidden]{display:none}
+  .modal .caixa{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:100%;overflow:auto}
+  .modal.alerta .caixa{border:4px solid var(--verm)}
+  .modal.alerta h3{color:var(--verm);margin:0 0 8px}
+  .alc{border:1px solid #f0c2c2;background:#fff8f8;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px}
+  .alc .m{font-weight:800;color:var(--verm)}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:3000}
+  .proc{display:flex;gap:8px}.proc input{flex:1}
+  .resgeo button{display:block;width:100%;text-align:left;margin-top:4px}
+  #login-msg{display:none}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div id="topo-esq"></div>
+  <button id="b-voltar" type="button" hidden>← Voltar</button>
+  <h1 id="titulo">Suspeitas</h1>
+</header>
+<main>
+  <section class="vista" id="v-lista">
+    <div class="filtros" id="filtros"></div>
+    <input class="pesq" id="pesq" type="search" placeholder="🔍 Procurar por texto, nome, matrícula ou n.º…" autocomplete="off">
+    <div id="lista"><p class="vazio">A carregar…</p></div>
+  </section>
+  <section class="vista" id="v-det" hidden></section>
+  <section class="vista" id="v-form" hidden></section>
+  <p id="login-msg"></p>
+</main>
+<button class="fab" id="fab" type="button" hidden>+ Nova situação suspeita</button>
+
+<div class="modal" id="m-ent" hidden><div class="caixa" role="dialog" aria-modal="true">
+  <h3 style="margin:0">Acrescentar informação</h3>
+  <label for="e-txt">Nova informação</label><textarea id="e-txt" rows="4" placeholder="O que se observou, quando, quem…"></textarea>
+  <div id="e-pes"></div><button class="btn sm" type="button" id="e-addp">+ Pessoa identificada</button>
+  <div id="e-mat" style="margin-top:8px"></div><button class="btn sm" type="button" id="e-addm">+ Matrícula</button>
+  <div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="e-ok">Guardar</button></div>
+</div></div>
+
+<div class="modal" id="m-part" hidden><div class="caixa" role="dialog" aria-modal="true">
+  <h3 style="margin:0">Militares com acesso</h3>
+  <p class="nota">Até 4 militares podem ver e acrescentar informação. Recebem uma notificação no telemóvel (se a tiverem ativado).</p>
+  <div id="p-campos"></div>
+  <div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="p-ok">Guardar</button></div>
+</div></div>
+
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const CENTRO = [37.1027, -8.3586];
+const TIPOS_DOC = ['Cartão de Cidadão', 'Título de Residência', 'Passaporte', 'Bilhete de Identidade', 'Carta de condução', 'Outro'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const normMat = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+const S = sess() || {};
+const GESTOR = !!(S.admin || S.comando);
+function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3000); }
+async function chamar(acao, dados) {
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: S.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { $('#login-msg').textContent = r.erro; try { localStorage.removeItem('oc_token'); } catch (e) {} }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+const p2 = n => String(n).padStart(2, '0');
+function agoraLocal() { const d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+function dh(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : (s || ''); }
+function dmy(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || ''); }
+function quem(n, nome) { return nome ? esc(nome) + ' (nº ' + esc(n) + ')' : 'nº ' + esc(n); }
+
+/* ---------------- mapa ---------------- */
+function camadas() {
+  return {
+    'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+    'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' })
+  };
+}
+function mapaEm(id, lat, lng, editavel, aoMudar) {
+  if (typeof L === 'undefined') { $('#' + id).innerHTML = '<p class="nota" style="padding:10px">O mapa precisa de internet.</p>'; return null; }
+  const b = camadas();
+  const m = L.map(id, { layers: [b['Mapa']] }).setView(lat != null ? [lat, lng] : CENTRO, lat != null ? 16 : 13);
+  L.control.layers(b).addTo(m);
+  let pin = lat != null ? L.marker([lat, lng], { draggable: !!editavel }).addTo(m) : null;
+  if (editavel) {
+    const por = ll => { if (pin) pin.setLatLng(ll); else { pin = L.marker(ll, { draggable: true }).addTo(m); pin.on('dragend', () => aoMudar(pin.getLatLng())); } aoMudar(ll); };
+    m.on('click', e => por(e.latlng));
+    if (pin) pin.on('dragend', () => aoMudar(pin.getLatLng()));
+    m._por = (lat2, lng2) => { por(L.latLng(lat2, lng2)); m.setView([lat2, lng2], 17); };
+  }
+  setTimeout(() => m.invalidateSize(), 200);
+  return m;
+}
+
+/* ---------------- alertas encontrados ---------------- */
+function mostrarAlertas(l) {
+  if (!l || !l.length) return;
+  try { const A = window.AudioContext || window.webkitAudioContext; const a = new A(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => o.stop(), 400); } catch (e) {}
+  const d = document.createElement('div'); d.className = 'modal alerta';
+  d.innerHTML = '<div class="caixa" role="alertdialog" aria-modal="true"><h3>⚠ ALERTA — CONSTA</h3><p class="nota" style="margin-top:0">Uma pessoa ou matrícula desta situação tem alerta ativo:</p>' +
+    l.map(a => '<div class="alc"><div class="m">' + esc(a.motivo) + '</div>' +
+      (a.tipo === 'Veículo' ? 'Matrícula <b>' + esc(a.matricula) + '</b>' + (a.pais && a.pais !== 'Portugal' ? ' (' + esc(a.pais) + ')' : '') +
+        ([a.marca, a.modelo, a.cor].filter(Boolean).length ? ' · ' + esc([a.marca, a.modelo, a.cor].filter(Boolean).join(' ')) : '') + (a.motivoOutro ? '<br>' + esc(a.motivoOutro) : '')
+       : '<b>' + esc(a.nome) + '</b>' + (a.dataNasc ? ' · nasc. ' + esc(dmy(a.dataNasc)) : '') + (a.razao ? '<br><span class="nota">' + esc(a.razao) + '</span>' : '')) +
+      (a.processo ? '<br>Proc. ' + esc(a.processo) : '') + (a.observacoes ? '<br>' + esc(a.observacoes) : '') + '<br><span class="nota">' + esc(a.id) + '</span></div>').join('') +
+    '<p class="nota"><b>Confirme obrigatoriamente em sistema oficial antes de qualquer diligência.</b></p><div class="acoes" style="justify-content:flex-end"><button class="btn pri" type="button">Fechar</button></div></div>';
+  document.body.appendChild(d);
+  d.querySelector('button').onclick = () => d.remove();
+}
+
+/* ---------------- pessoas e matrículas (editores) ---------------- */
+function blocoPessoa(p, i) {
+  p = p || {};
+  return '<div class="bloco" data-p><button type="button" class="x" data-rm aria-label="Retirar">✕</button><div class="t">Pessoa</div>' +
+    '<label>Nome</label><input data-k="nome" value="' + esc(p.nome) + '" autocomplete="off">' +
+    '<div class="linha2"><div><label>Tipo de documento</label><select data-k="docTipo"><option value=""></option>' +
+    TIPOS_DOC.map(t => '<option' + (t === p.docTipo ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></div>' +
+    '<div><label>N.º do documento</label><input data-k="docNum" value="' + esc(p.docNum) + '" autocomplete="off"></div></div>' +
+    '<label>Data de nascimento</label><input data-k="dataNasc" type="date" value="' + esc(p.dataNasc) + '">' +
+    '<label>Observações</label><input data-k="obs" value="' + esc(p.obs) + '" placeholder="Ex.: roupa, características, alcunha" autocomplete="off"></div>';
+}
+function blocoMat(m) {
+  m = m || {};
+  return '<div class="bloco" data-m><button type="button" class="x" data-rm aria-label="Retirar">✕</button><div class="t">Veículo</div>' +
+    '<div class="linha2"><div><label>Matrícula</label><input data-k="matricula" value="' + esc(m.matricula) + '" autocomplete="off" style="text-transform:uppercase"></div>' +
+    '<div><label>Marca, modelo e cor</label><input data-k="veiculo" value="' + esc(m.veiculo) + '" autocomplete="off"></div></div></div>';
+}
+function ligarBlocos(caixa) { caixa.addEventListener('click', e => { if (e.target.closest('[data-rm]')) e.target.closest('.bloco').remove(); }); }
+function lerBlocos(caixa, sel) {
+  return [...caixa.querySelectorAll(sel)].map(b => { const o = {}; b.querySelectorAll('[data-k]').forEach(i => { o[i.dataset.k] = i.value.trim(); }); return o; })
+    .filter(o => Object.values(o).some(Boolean));
+}
+
+/* ---------------- lista ---------------- */
+let LISTA = [], FILTRO = 'todas';
+async function carregarLista() {
+  try { LISTA = (await chamar('suspListar')).suspeitas; desenharLista(); }
+  catch (e) { $('#lista').innerHTML = '<div class="card">' + esc(e.message) + '</div>'; }
+}
+function desenharLista() {
+  const f = [['todas', GESTOR ? 'Todas' : 'Todas as minhas'], ['minhas', 'Criadas por mim'], ['part', 'Partilhadas comigo']];
+  $('#filtros').innerHTML = f.map(x => '<button class="chip' + (FILTRO === x[0] ? ' on' : '') + '" data-f="' + x[0] + '">' + x[1] + '</button>').join('');
+  const q = norm($('#pesq').value), qm = normMat($('#pesq').value);
+  const eu = String(S.numero);
+  const l = LISTA.filter(s => FILTRO === 'todas' || (FILTRO === 'minhas' ? s.minha : s.partilhada.some(p => String(p.numero) === eu)))
+    .filter(s => !q || norm([s.id, s.descricao, s.local, s.criadoPor, s.criadoPorNome].join(' ')).includes(q) || (qm.length >= 4 && normMat(s.descricao).includes(qm)));
+  $('#lista').innerHTML = l.length ? l.map(s => '<a class="item" href="#' + esc(s.id) + '"><div class="l1"><b>' + esc(s.local || 'Sem local escrito') + '</b><small>' + esc(dh(s.ocorreuEm)) + '</small></div>' +
+    '<div class="desc">' + esc(s.descricao) + '</div>' +
+    '<div>' + (s.minha ? '<span class="tag minha">Criada por mim</span>' : '<span class="tag">' + quem(s.criadoPor, s.criadoPorNome) + '</span>') +
+    (s.partilhada.length ? '<span class="tag part">👥 ' + s.partilhada.length + '</span>' : '') +
+    (s.nPessoas ? '<span class="tag">👤 ' + s.nPessoas + '</span>' : '') + (s.nMatriculas ? '<span class="tag">🚗 ' + s.nMatriculas + '</span>' : '') +
+    (s.nEntradas ? '<span class="tag">📝 ' + s.nEntradas + '</span>' : '') + '</div>' +
+    '<small>' + esc(s.id) + ' · atualizada ' + esc(dh(s.atualizadoEm)) + '</small></a>').join('')
+    : '<p class="vazio">' + (LISTA.length ? 'Nenhuma situação encontrada.' : 'Ainda não há situações suspeitas.<br>Carregue em "+ Nova situação suspeita".') + '</p>';
+}
+$('#filtros').addEventListener('click', e => { const c = e.target.closest('[data-f]'); if (c) { FILTRO = c.dataset.f; desenharLista(); } });
+$('#pesq').addEventListener('input', desenharLista);
+
+/* ---------------- detalhe ---------------- */
+let ATUAL = null;
+async function abrirDetalhe(id) {
+  const v = $('#v-det'); v.innerHTML = '<p class="vazio">A carregar…</p>';
+  try { ATUAL = (await chamar('suspVer', { id })).suspeita; }
+  catch (e) { v.innerHTML = '<div class="card">' + esc(e.message) + '</div>'; return; }
+  const s = ATUAL;
+  $('#titulo').textContent = s.id;
+  const pessoasH = l => l.map(p => '<div class="pp"><b>' + esc(p.nome || '(sem nome)') + '</b>' + (p.dataNasc ? ' · nasc. ' + esc(dmy(p.dataNasc)) : '') +
+    (p.docNum ? '<br>' + esc([p.docTipo, p.docNum].filter(Boolean).join(' ')) : '') + (p.obs ? '<br><span class="nota">' + esc(p.obs) + '</span>' : '') + '</div>').join('');
+  const matsH = l => l.map(m => '<div class="pp mat"><b>' + esc(m.matricula) + '</b>' + (m.veiculo ? ' · ' + esc(m.veiculo) : '') + '</div>').join('');
+  v.innerHTML =
+    '<div class="card"><h2>' + esc(s.local || 'Situação suspeita') + '</h2>' +
+    '<dl><dt>Ocorreu</dt><dd>' + esc(dh(s.ocorreuEm)) + (s.ocorreuAte ? ' até ' + esc(dh(s.ocorreuAte)) : '') + '</dd>' +
+    '<dt>Criada</dt><dd>' + quem(s.criadoPor, s.criadoPorNome) + ' em ' + esc(dh(s.criadoEm)) + '</dd>' +
+    '<dt>Acesso</dt><dd>' + (s.partilhada.length ? s.partilhada.map(p => quem(p.numero, p.nome)).join(', ') : 'Só quem criou' + (GESTOR ? '' : ', Comando e Administrador')) + '</dd>' +
+    '<dt>Descrição</dt><dd>' + esc(s.descricao) + '</dd></dl>' +
+    '<div class="mapa peq" id="mapa-det"></div>' +
+    '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + s.lat + ',' + s.lng + '">🧭 Direções</a>' +
+    (s.pessoas.length ? '<h2 style="margin-top:14px">Pessoas identificadas</h2>' + pessoasH(s.pessoas) : '') +
+    (s.matriculas.length ? '<h2 style="margin-top:14px">Matrículas</h2>' + matsH(s.matriculas) : '') +
+    '<div class="acoes">' + (s.podeGerir ? '<button class="btn" type="button" id="d-editar">✎ Editar</button><button class="btn" type="button" id="d-part">👥 Acesso</button>' : '') +
+    (s.podeGerir ? '<button class="btn verm" type="button" id="d-apagar">Apagar</button>' : '') + '</div></div>' +
+    '<div class="card"><h2>Informações acrescentadas (' + s.entradas.length + ')</h2>' +
+    (s.entradas.length ? s.entradas.map(e => '<div class="ent"><div class="q">' + esc(dh(e.em)) + ' · ' + quem(e.numero, e.nome) + '</div>' +
+      (e.texto ? '<div class="tx">' + esc(e.texto) + '</div>' : '') + pessoasH(e.pessoas || []) + matsH(e.matriculas || []) + '</div>').join('')
+      : '<p class="nota">Ainda não há informações acrescentadas.</p>') +
+    '<div class="acoes"><button class="btn pri" type="button" id="d-ent">+ Acrescentar informação</button></div></div>';
+  mapaEm('mapa-det', s.lat, s.lng, false);
+  $('#d-ent').onclick = abrirEntrada;
+  if ($('#d-editar')) $('#d-editar').onclick = () => { location.hash = '#editar/' + s.id; };
+  if ($('#d-part')) $('#d-part').onclick = abrirPartilha;
+  if ($('#d-apagar')) $('#d-apagar').onclick = async () => {
+    if (!confirm('Apagar a situação suspeita ' + s.id + ' e todas as informações acrescentadas? Fica registado quem apagou.')) return;
+    try { await chamar('suspApagar', { id: s.id }); toast('Apagada'); location.hash = ''; } catch (e) { toast(e.message); }
+  };
+}
+
+/* ---------------- acrescentar informação ---------------- */
+function abrirEntrada() {
+  $('#e-txt').value = ''; $('#e-pes').innerHTML = ''; $('#e-mat').innerHTML = '';
+  $('#m-ent').hidden = false; setTimeout(() => $('#e-txt').focus(), 50);
+}
+ligarBlocos($('#e-pes')); ligarBlocos($('#e-mat'));
+$('#e-addp').onclick = () => $('#e-pes').insertAdjacentHTML('beforeend', blocoPessoa());
+$('#e-addm').onclick = () => $('#e-mat').insertAdjacentHTML('beforeend', blocoMat());
+$('#e-ok').onclick = async () => {
+  const b = $('#e-ok'); b.disabled = true;
+  try {
+    const r = await chamar('suspEntrada', { id: ATUAL.id, texto: $('#e-txt').value.trim(), pessoas: lerBlocos($('#e-pes'), '[data-p]'), matriculas: lerBlocos($('#e-mat'), '[data-m]') });
+    $('#m-ent').hidden = true; toast('Informação acrescentada'); await abrirDetalhe(ATUAL.id); mostrarAlertas(r.alertas);
+  } catch (e) { toast(e.message); } finally { b.disabled = false; }
+};
+
+/* ---------------- acesso (partilha) ---------------- */
+function abrirPartilha() {
+  const atuais = ATUAL.partilhada.map(p => p.numero);
+  $('#p-campos').innerHTML = [0, 1, 2, 3].map(i => '<label for="p' + i + '">Militar ' + (i + 1) + ' (n.º)</label><input id="p' + i + '" inputmode="numeric" value="' + esc(atuais[i] || '') + '" autocomplete="off">').join('');
+  $('#m-part').hidden = false;
+}
+$('#p-ok').onclick = async () => {
+  const b = $('#p-ok'); b.disabled = true;
+  try {
+    const r = await chamar('suspPartilhar', { id: ATUAL.id, partilha: [0, 1, 2, 3].map(i => $('#p' + i).value.trim()).filter(Boolean) });
+    $('#m-part').hidden = true; toast(r.semAlteracoes ? 'Sem alterações' : 'Acesso atualizado'); abrirDetalhe(ATUAL.id);
+  } catch (e) { toast(e.message); } finally { b.disabled = false; }
+};
+document.querySelectorAll('.modal [data-fechar]').forEach(b => b.onclick = () => { b.closest('.modal').hidden = true; });
+
+/* ---------------- formulário (nova / editar) ---------------- */
+let PIN = null;
+function abrirForm(s) {
+  const nova = !s; s = s || { ocorreuEm: agoraLocal(), pessoas: [], matriculas: [], partilhada: [] };
+  PIN = nova ? null : { lat: s.lat, lng: s.lng };
+  $('#titulo').textContent = nova ? 'Nova situação suspeita' : 'Editar ' + s.id;
+  const v = $('#v-form');
+  v.innerHTML = '<div class="card">' +
+    '<div class="linha2 datas"><div><label for="f-de">Quando ocorreu *</label><input id="f-de" type="datetime-local" value="' + esc(s.ocorreuEm) + '"></div>' +
+    '<div><label for="f-ate">Até (opcional)</label><input id="f-ate" type="datetime-local" value="' + esc(s.ocorreuAte || '') + '"></div></div>' +
+    '<label for="f-local">Local</label><input id="f-local" value="' + esc(s.local || '') + '" placeholder="Ex.: Parque de estacionamento da Praia Grande" autocomplete="off">' +
+    '<label>Pin no mapa * <span class="nota">(toque no mapa ou arraste o pin)</span></label>' +
+    '<div class="proc"><input id="f-proc" placeholder="Procurar morada…" autocomplete="off"><button class="btn sm" type="button" id="f-procb">Procurar</button><button class="btn sm" type="button" id="f-gps" title="A minha localização">📍</button></div>' +
+    '<div class="resgeo" id="f-res"></div>' +
+    '<div class="mapa" id="mapa-form"></div><p class="nota" id="f-pin"></p>' +
+    '<label for="f-desc">Descrição *</label><textarea id="f-desc" rows="5" placeholder="O que se observou, comportamento, direção que tomaram…">' + esc(s.descricao || '') + '</textarea>' +
+    '<h2 style="margin-top:16px">Pessoas identificadas</h2><div id="f-pes">' + s.pessoas.map(blocoPessoa).join('') + '</div>' +
+    '<button class="btn sm" type="button" id="f-addp">+ Pessoa identificada</button>' +
+    '<h2 style="margin-top:16px">Matrículas</h2><div id="f-mat">' + s.matriculas.map(blocoMat).join('') + '</div>' +
+    '<button class="btn sm" type="button" id="f-addm">+ Matrícula</button>' +
+    (nova ? '<h2 style="margin-top:16px">Dar acesso a militares <span class="nota">(opcional, até 4)</span></h2><div class="linha2">' +
+      [0, 1, 2, 3].map(i => '<div><label for="f-p' + i + '">Militar ' + (i + 1) + ' (n.º)</label><input id="f-p' + i + '" inputmode="numeric" autocomplete="off"></div>').join('') + '</div>' : '') +
+    '<p class="nota">Sem fotografias nesta versão. As pessoas e matrículas são confrontadas com os alertas ao guardar.</p>' +
+    '<div class="acoes"><button class="btn pri" type="button" id="f-ok">' + (nova ? 'Criar situação suspeita' : 'Guardar alterações') + '</button>' +
+    '<button class="btn" type="button" id="f-cancelar">Cancelar</button></div></div>';
+  const txtPin = () => { $('#f-pin').textContent = PIN ? 'Pin: ' + PIN.lat.toFixed(5) + ', ' + PIN.lng.toFixed(5) : 'Ainda não marcou o local.'; };
+  const mapa = mapaEm('mapa-form', PIN ? PIN.lat : null, PIN ? PIN.lng : null, true, ll => { PIN = { lat: ll.lat, lng: ll.lng }; txtPin(); });
+  txtPin();
+  ligarBlocos($('#f-pes')); ligarBlocos($('#f-mat'));
+  $('#f-addp').onclick = () => $('#f-pes').insertAdjacentHTML('beforeend', blocoPessoa());
+  $('#f-addm').onclick = () => $('#f-mat').insertAdjacentHTML('beforeend', blocoMat());
+  $('#f-gps').onclick = () => {
+    if (!navigator.geolocation) return toast('Localização não disponível neste aparelho.');
+    navigator.geolocation.getCurrentPosition(p => { if (mapa) mapa._por(p.coords.latitude, p.coords.longitude); },
+      () => toast('Não foi possível obter a localização.'), { enableHighAccuracy: true, timeout: 15000 });
+  };
+  $('#f-procb').onclick = async () => {
+    const t = $('#f-proc').value.trim(); if (t.length < 3) return toast('Escreva a morada a procurar.');
+    try {
+      const r = (await chamar('geocodificar', { texto: t })).resultados;
+      $('#f-res').innerHTML = r.length ? r.map((x, i) => '<button class="btn sm" type="button" data-g="' + i + '">' + esc(x.morada) + '</button>').join('') : '<p class="nota">Sem resultados.</p>';
+      $('#f-res').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const x = r[+b.dataset.g];
+        if (mapa) mapa._por(x.lat, x.lng); if (!$('#f-local').value.trim()) $('#f-local').value = x.morada; $('#f-res').innerHTML = ''; };
+    } catch (e) { toast(e.message); }
+  };
+  $('#f-cancelar').onclick = () => { location.hash = nova ? '' : '#' + s.id; };
+  $('#f-ok').onclick = async () => {
+    if (!PIN) return toast('Marque o local no mapa.');
+    const d = { id: s.id, ocorreuEm: $('#f-de').value, ocorreuAte: $('#f-ate').value, local: $('#f-local').value.trim(), lat: PIN.lat, lng: PIN.lng,
+      descricao: $('#f-desc').value.trim(), pessoas: lerBlocos($('#f-pes'), '[data-p]'), matriculas: lerBlocos($('#f-mat'), '[data-m]') };
+    if (nova) d.partilha = [0, 1, 2, 3].map(i => $('#f-p' + i).value.trim()).filter(Boolean);
+    const b = $('#f-ok'); b.disabled = true;
+    try {
+      const r = await chamar(nova ? 'suspCriar' : 'suspEditar', d);
+      toast(nova ? 'Situação ' + r.id + ' criada' : (r.semAlteracoes ? 'Sem alterações' : 'Guardado'));
+      location.hash = '#' + (r.id || s.id);
+      setTimeout(() => mostrarAlertas(r.alertas), 300);
+    } catch (e) { toast(e.message); } finally { b.disabled = false; }
+  };
+}
+
+/* ---------------- navegação ---------------- */
+async function ir() {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  document.querySelectorAll('.modal').forEach(m => { if (!m.classList.contains('alerta')) m.hidden = true; });
+  ['#v-lista', '#v-det', '#v-form'].forEach(x => { $(x).hidden = true; });
+  $('#fab').hidden = true; $('#b-voltar').hidden = !h;
+  window.scrollTo(0, 0);
+  if (h === 'nova') { $('#v-form').hidden = false; abrirForm(null); return; }
+  if (h.indexOf('editar/') === 0) {
+    const id = h.slice(7);
+    if (!ATUAL || ATUAL.id !== id) { try { ATUAL = (await chamar('suspVer', { id })).suspeita; } catch (e) { toast(e.message); location.hash = ''; return; } }
+    $('#v-form').hidden = false; abrirForm(ATUAL); return;
+  }
+  if (/^SU-\d{4}-\d+$/.test(h)) { $('#v-det').hidden = false; abrirDetalhe(h); return; }
+  $('#titulo').textContent = 'Suspeitas';
+  $('#v-lista').hidden = false; $('#fab').hidden = false; carregarLista();
+}
+$('#b-voltar').onclick = () => { const h = location.hash; location.hash = h.indexOf('#editar/') === 0 ? '#' + h.slice(8) : ''; };
+$('#fab').onclick = () => { location.hash = '#nova'; };
+window.addEventListener('hashchange', ir);
+ir();
+</script>
+</body>
+</html>
