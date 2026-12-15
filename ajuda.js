@@ -12,6 +12,12 @@ const AJUDA = {
     ['Notificações no telemóvel', 'No ecrã principal da TURNO, em "Notificações neste aparelho", carregue em "Ativar notificações" e aceite. Recebe um aviso quando é criado um alerta novo e quando o indicam numa ocorrência nova. No iPhone (iOS 16.4 ou mais recente) primeiro adicione a TURNO ao ecrã principal (Partilhar → "Adicionar ao ecrã principal") e ative a partir do ícone. O aviso só diz o tipo (ex.: "Novo alerta: Procurado"); ao tocar no aviso abre-se esse alerta ou essa ocorrência na TURNO (se a sessão tiver terminado, entra primeiro e segue logo para lá). Use "Testar" para confirmar.'],
     ['Voltar ao menu', 'Em qualquer aplicação, carregue no botão "TURNO" no topo do ecrã.']
   ],
+  'Administração': [
+    ['Quem vê', 'Só o Administrador. Está no menu principal, no botão "Administração".'],
+    ['Nomes', 'Toque no utilizador para escrever o primeiro e o último nome. O nome aparece no cabeçalho da TURNO. Os nomes ficam também na folha "Perfis".'],
+    ['Ligar / desligar acesso', 'Cada utilizador tem um interruptor. Desligado: a sessão termina e não consegue voltar a entrar. Os Administradores ficam sempre com acesso.'],
+    ['Acesso geral', 'O interruptor de cima desliga todos de uma vez (exceto Administradores). Ao voltar a ligar, quem estava desligado individualmente continua desligado.']
+  ],
   'Ocorrências': [
     ['Registar uma ocorrência', 'Carregue em "+ Nova ocorrência". Preencha o tipo, a situação (Normal, Médio perigo ou Perigo), uma breve descrição sem nomes, a data e hora e a localização. Pode escrever a morada e carregar em Procurar, colar coordenadas ou tocar no mapa. O marcador pode ser arrastado.'],
     ['Em resolução', 'Quando alguém abre uma ocorrência ativa, ela passa para o separador "Em resolução" (com o número de quem a abriu) enquanto estiver aberta. Se fechar sem a marcar como resolvida, volta sozinha a "Ativas" (também volta se a app deixar de estar aberta durante uns minutos).'],
@@ -41,6 +47,8 @@ const AJUDA = {
     ['Criar e gerir alertas (Comando / Administrador)', 'Em "Alertas" → "+ Novo alerta". Motivos: Mandado de Detenção e Condução (Tribunal ou Est. Prisional), Inibição de conduzir, Notificação Pendente, Procurado e Desaparecido. Pode fotografar ou escolher vários ficheiros (imagens ou PDF) e a app preenche os campos que conseguir ler.'],
     ['Inibição de conduzir', 'Indique o trânsito em julgado e a duração: a app calcula o "Até", que pode alterar. Depois dessa data o alerta deixa de aparecer nas pesquisas.'],
     ['Procurado', 'Indique o motivo da procura, por exemplo "Falar com militar …".'],
+    ['Consultar veículo', 'Em "Consultar veículo" escreva a matrícula. Se constar como furtado, para apreensão ou com outro alerta, aparece um aviso vermelho com som. Mostra também as fichas da base com essa matrícula.'],
+    ['Alertas de veículos (Comando / Administrador)', 'Em "Alertas" → "+ Novo alerta de veículo": matrícula, se é portuguesa (se não for, indique o país), marca, modelo e cor, e o motivo: furtado, para apreensão ou outro.'],
     ['Concluir um alerta', 'Qualquer utilizador pode marcar um alerta como concluído, com um breve texto. Fica registado com o seu número, data e hora.']
   ],
   'Formulários Droga': [
@@ -50,6 +58,13 @@ const AJUDA = {
     ['Artigos apreendidos', 'Para cada artigo indique a droga, o peso, a quantidade, o acondicionamento e a quem foi apreendido. A descrição da Cadeia é escrita automaticamente e preenche o Modelo A.'],
     ['Verificar e Emitir', 'Carregue em "Verificar": os erros ficam assinalados. Depois de corrigir, carregue em "Emitir" para descarregar os documentos.'],
     ['Funciona sem internet', 'Depois de entrar na TURNO, os Formulários Droga funcionam mesmo sem rede.']
+  ],
+  'Suspeitas': [
+    ['O que é', 'Registo de situações suspeitas: quando ocorreu, local (pin no mapa), descrição, pessoas identificadas e matrículas. Sem fotografias nesta versão.'],
+    ['Quem vê', 'Cada militar vê as que criou e aquelas a que lhe deram acesso. O Comando e o Administrador veem todas.'],
+    ['Dar acesso', 'Ao criar (ou depois, em "👥 Acesso") indique até 4 militares. Eles recebem uma notificação e podem acrescentar informação.'],
+    ['Acrescentar informação', 'Dentro da situação, carregue em "+ Acrescentar informação": texto e, se quiser, mais pessoas ou matrículas. Quem tem acesso recebe uma notificação.'],
+    ['Alertas', 'Ao guardar, as pessoas e matrículas são confrontadas com os alertas ativos. Se constar alguma, aparece um aviso vermelho. Confirme sempre em sistema oficial.']
   ],
   'DROGAS': [
     ['O que tem', 'Seis separadores: Tabela (mapa da Portaria n.º 94/96), Drogas (ficha de cada substância), Calcular doses, Histórico, Procedimento e Contactos CDT. Funciona sem internet.'],

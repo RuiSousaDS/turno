@@ -19,7 +19,7 @@
     if (aSair) return; aSair = true;
     apagar(K); CHAVES.forEach(apagar);
     try { if (msg) sessionStorage.setItem('turno_msg', msg); } catch (e) {}
-    try { if (/^#(OC-\d{4}-\d+|verAlerta\/[\w-]+)$/.test(decodeURIComponent(location.hash))) sessionStorage.setItem('turno_destino', location.href); } catch (e) {}
+    try { if (/^#(OC-\d{4}-\d+|SU-\d{4}-\d+|verAlerta\/[\w-]+)$/.test(decodeURIComponent(location.hash))) sessionStorage.setItem('turno_destino', location.href); } catch (e) {}
     location.replace(BASE);
   }
 
