@@ -233,11 +233,12 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
     <button class="mi" onclick="go('#nova/caracteristicas')"><svg viewBox="0 0 24 24"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg><div><b>Nova Ficha de Características</b><span>Ficha completa com sinais físicos e tatuagens</span></div></button>
     <button class="mi" onclick="go('#pesquisa')"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg><div><b>Base de fichas</b><span id="homeCount">—</span></div></button>
     <button class="mi red" onclick="go('#consulta')"><svg viewBox="0 0 24 24"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg><div><b>Consultar pessoa</b><span>Verificar se consta algum alerta</span></div></button>
+<button class="mi red" onclick="go('#veiculo')"><svg viewBox="0 0 24 24"><path d="M18.9 6a1.5 1.5 0 0 0-1.4-1H6.5a1.5 1.5 0 0 0-1.4 1L3 12v8a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-1h12v1a1 1 0 0 0 1 1h1a1 1 0 0 0 1-1v-8zM6.5 16A1.5 1.5 0 1 1 8 14.5 1.5 1.5 0 0 1 6.5 16zm11 0a1.5 1.5 0 1 1 1.5-1.5 1.5 1.5 0 0 1-1.5 1.5zM5 11l1.5-4.5h11L19 11z"/></svg><div><b>Consultar veículo</b><span>Verificar se a matrícula tem alerta (furtado, apreensão…)</span></div></button>
     <button class="mi red" id="miAlertas" style="display:none" onclick="go('#alertas')"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1z"/></svg><div><b>Alertas</b><span>Criar e gerir alertas (Comando / Administrador)</span></div></button>
 <button class="mi red" id="miDesap" style="display:none" onclick="go('#desaparecidos')"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 1 1-4 4 4 4 0 0 1 4-4zm0 10c4.4 0 8 1.8 8 4v2H4v-2c0-2.2 3.6-4 8-4zm7-9h2v6h-2zm0 8h2v2h-2z"/></svg><div><b>Desaparecidos</b><span>Pessoas desaparecidas, com fotografia</span></div></button>
     <button class="mi" onclick="go('#definicoes')"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1L11 21h4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 3.5-3.5 3.5 3.5 0 0 1-3.5 3.5z"/></svg><div><b>Definições</b><span>Utilizador, cópias e armazenamento</span></div></button>
   </div>
-  <div class="rodape">Fichas — base comum · TURNO V1.5.0 Beta · Desenvolvido por RS · 2026</div>
+  <div class="rodape">Fichas — base comum · TURNO V1.6.0 Beta · Desenvolvido por RS · 2026</div>
 </section>
 
 <!-- PESQUISA -->
@@ -286,6 +287,7 @@ dialog.alerta .db{max-height:70vh;overflow:auto}
 <section class="view" id="v-alertas"></section>
 <section class="view" id="v-alerta"></section>
 <section class="view" id="v-desaparecidos"></section>
+<section class="view" id="v-veiculo"></section>
 </main>
 
 <div class="actionbar noprint" id="actionbar" style="display:none">
@@ -818,13 +820,15 @@ async function importarFicheiro(f){
 const API='https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
 const MOTIVOS_AL=['Mandado de Detenção e Condução (Tribunal)','Mandado de Detenção e Condução (Est. Prisional)','Inibição de conduzir','Notificação Pendente','Procurado','Desaparecido'];
 const M_INIB='Inibição de conduzir', M_PROC='Procurado', M_DESAP='Desaparecido', M_NOTIF='Notificação Pendente';
+const MOTIVOS_VEIC=['Veículo furtado','Veículo para apreensão','Veículo — outro motivo'], M_VOUTRO='Veículo — outro motivo';
+const eVeic=a=>a&&(a.tipo==='Veículo'||MOTIVOS_VEIC.includes(a.motivo));
 const TIPOS_DOC_AL=['Cartão de Cidadão','Título de Residência','Passaporte','Bilhete de Identidade','Outro'];
 const MAX_FOTOS_DESAP=2;
 let SESS=null; try{ SESS=JSON.parse(localStorage.getItem('rsdb_sess')||'null'); }catch(e){}
 const semSessao=()=>{ try{ return sessionStorage.getItem('rsdb_semsessao')==='1'; }catch(e){ return false; } };
 const eGestor=()=>!!(SESS&&(SESS.admin||SESS.comando));
 function setSess(s){ SESS=s; try{ s?localStorage.setItem('rsdb_sess',JSON.stringify(s)):localStorage.removeItem('rsdb_sess'); }catch(e){} atualizarUser(); }
-function atualizarUser(){ const b=$('#btnUser'); if(b) b.textContent=SESS?'nº '+SESS.numero:'Entrar';
+function atualizarUser(){ const b=$('#btnUser'); if(b) b.textContent=SESS?(SESS.nome?SESS.nome+' · ':'')+'nº '+SESS.numero:'Entrar';
   const m=$('#miAlertas'); if(m) m.style.display=eGestor()?'':'none';
   const md=$('#miDesap'); if(md) md.style.display=SESS?'':'none';
   const e=$('#estadoAl'); if(e){ e.className='alertbar '+(SESS?'ok':'cinza');
@@ -905,7 +909,7 @@ function fotosHTML(l){ return l&&l.length?`<div class="alfotos">${l.map(s=>`<img
 function cartaoAlerta(a){ return `<div class="alc" data-al="${esc(a.id)}"><div class="alm">${esc(a.motivo)}</div>
   ${a.nivel?`<div class="niv ${a.nivel}">${a.nivel==='forte'?'● CORRESPONDÊNCIA FORTE':'● POSSÍVEL CORRESPONDÊNCIA'} — ${esc(a.razao||'')}</div>`:''}
   ${fotosHTML(a.fotos)}
-  <table>${linhaAl('Nome',a.nome)}${linhaAl('Data nasc.',dmy(a.dataNasc))}${linhaAl('Documento',[a.docTipo,a.docNum].filter(Boolean).join(' '))}
+  <table>${eVeic(a)?`${linhaAl('Matrícula',a.matricula)}${linhaAl('País',a.pais)}${linhaAl('Veículo',[a.marca,a.modelo].filter(Boolean).join(' '))}${linhaAl('Cor',a.cor)}${linhaAl('Motivo',a.motivoOutro)}`:''}${linhaAl('Nome',a.nome)}${linhaAl('Data nasc.',dmy(a.dataNasc))}${linhaAl('Documento',[a.docTipo,a.docNum].filter(Boolean).join(' '))}
   ${linhaAl('Motivo da procura',a.motivoProcura)}${linhaAl('Inibição',periodoInib(a))}
   ${linhaAl('N.º processo',a.processo)}${linhaAl('N.º registo',a.registo)}${linhaAl('Entidade',a.entidade)}${linhaAl('Observações',a.observacoes)}
   ${linhaAl('Alerta',a.id+(a.criadoEm?' · registado '+dmy(String(a.criadoEm).slice(0,10)):''))}</table>
@@ -1127,19 +1131,19 @@ async function carregarAlertas(){ const el=$('#alLista'); el.innerHTML='<div cla
   try{ LISTA_AL=(await chamar('alertasListar')).alertas; desenharAlertas(); }
   catch(e){ el.innerHTML=`<div class="empty err">${esc(e.message)}</div>`; if(e.sessao) setTimeout(()=>go('#login'),1200); } }
 function desenharAlertas(){ const q=norm($('#alQ').value), qm=normMat($('#alQ').value);
-  const l=LISTA_AL.filter(a=>a.estado===tabAl&&(!q||norm([a.nome,a.motivo,a.processo,a.registo,a.id].join(' ')).includes(q)||(qm.length>=3&&normMat(a.docNum).includes(qm))));
+  const l=LISTA_AL.filter(a=>a.estado===tabAl&&(!q||norm([a.nome,a.motivo,a.processo,a.registo,a.id,a.marca,a.modelo].join(' ')).includes(q)||(qm.length>=3&&(normMat(a.docNum).includes(qm)||normMat(a.matricula).includes(qm)))));
   $('#alCount').textContent=`${l.length} alerta${l.length===1?'':'s'} ${tabAl==='Ativo'?'ativo':'concluído'}${l.length===1?'':'s'}`;
   $('#alLista').innerHTML=l.length?l.map(a=>`<div class="card alcard" data-id="${esc(a.id)}"><div class="info">
-    <div class="nm">${esc(a.nome)}</div>
+    <div class="nm">${eVeic(a)?'🚗 '+esc(a.matricula)+(a.pais&&a.pais!=='Portugal'?' ('+esc(a.pais)+')':'')+' <span style="font-weight:400">'+esc([a.marca,a.modelo,a.cor].filter(Boolean).join(' '))+'</span>':esc(a.nome)}</div>
     <div class="sub"><span class="tag tred">${esc(a.motivo)}</span>${a.terminada?'<span class="tag tcinza">Inibição terminada</span>':''}${a.nFotos?`<span class="tag">📷 ${a.nFotos}</span>`:''}${a.processo?'Proc. '+esc(a.processo)+' · ':''}${a.dataNasc?'Nasc. '+esc(dmy(a.dataNasc))+' · ':''}${a.docNum?'Doc. '+esc(a.docNum):''}</div>
     ${a.motivo===M_INIB&&a.ate?`<div class="sub">Inibição até <b>${esc(dmy(a.ate))}</b>${a.duracao?' ('+esc(a.duracao)+')':''}</div>`:''}
     ${a.motivo===M_PROC&&a.motivoProcura?`<div class="sub">${esc(a.motivoProcura)}</div>`:''}
     <div class="sub">${esc(a.id)} · criado por nº ${esc(a.criadoPor)} em ${esc(a.criadoEm)}${a.estado==='Concluído'?`<br><b>Concluído</b> por nº ${esc(a.concluidoPor)} em ${esc(a.concluidoEm)}: ${esc(a.conclusao)}`:''}</div>
    </div></div>`).join(''):'<div class="empty">Nenhum alerta.</div>'; }
 function montarAlertas(){ const v=$('#v-alertas'); if(v.firstChild) return;
-  v.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn danger" onclick="go('#alerta/novo')">+ Novo alerta</button>
+  v.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn danger" onclick="go('#alerta/novo')">+ Novo alerta de pessoa</button><button class="btn danger" onclick="go('#alerta/novoV')">+ Novo alerta de veículo</button>
     <button class="btn sec2" onclick="carregarAlertas()">Atualizar</button></div>
-   <div class="search-big"><input id="alQ" type="search" placeholder="Procurar por nome, n.º de processo ou documento" autocomplete="off"></div>
+   <div class="search-big"><input id="alQ" type="search" placeholder="Procurar por nome, matrícula, n.º de processo ou documento" autocomplete="off"></div>
    <div class="filters" id="alTabs"><button class="chip on" data-t="Ativo">Ativos</button><button class="chip" data-t="Concluído">Concluídos</button></div>
    <p class="count" id="alCount"></p><div id="alLista"></div>`;
   $('#alQ').addEventListener('input',desenharAlertas);
@@ -1183,8 +1187,10 @@ function formAlertaHTML(a){ const sel=(l,v)=>l.map(x=>`<option ${x===v?'selected
 async function montarFormAlerta(id){ const v=$('#v-alerta');
   if(!eGestor()){ v.innerHTML='<div class="empty">Só o Administrador ou o Comando podem gerir alertas.</div>'; return; }
   let a={estado:'Ativo'};
+  if(id==='novoV') return montarFormVeic(v,{estado:'Ativo',tipo:'Veículo',pais:'Portugal'});
   if(id!=='novo'){ if(!LISTA_AL.find(x=>x.id===id)){ try{ LISTA_AL=(await chamar('alertasListar')).alertas; }catch(e){ v.innerHTML=`<div class="empty err">${esc(e.message)}</div>`; return; } }
-    a=LISTA_AL.find(x=>x.id===id); if(!a){ toast('Alerta não encontrado'); go('#alertas'); return; } }
+    a=LISTA_AL.find(x=>x.id===id); if(!a){ toast('Alerta não encontrado'); go('#alertas'); return; }
+    if(eVeic(a)) return montarFormVeic(v,a); }
   v.innerHTML=formAlertaHTML(a);
   const est=h=>$('#afEst').innerHTML=h;
   const motivo=()=>{ const m=v.querySelector('input[name=alMot]:checked'); return m?m.value:''; };
@@ -1236,6 +1242,71 @@ async function montarFormAlerta(id){ const v=$('#v-alerta');
   if($('#afReab')) $('#afReab').onclick=async()=>{ try{ await chamar('alertaReabrir',{id:a.id}); _cacheAl.clear(); toast('Alerta reaberto'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } };
   if($('#afApagar')) $('#afApagar').onclick=async()=>{ if(!confirm('Apagar o alerta '+a.id+'?'+(a.nFotos?' As fotografias também são apagadas.':'')+' Fica registado quem apagou.')) return;
     try{ await chamar('alertaApagar',{id:a.id}); _cacheAl.clear(); toast('Alerta apagado'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } }; }
+
+/* ---------- alertas de veículos (V1.6.0) ---------- */
+function montarFormVeic(v,a){ const pt=!a.pais||a.pais==='Portugal';
+  v.innerHTML=`<div class="sec"><h3>${a.id?'Alerta '+esc(a.id)+(a.estado==='Concluído'?' — CONCLUÍDO':''):'Novo alerta de veículo'}</h3><div class="pad form-al">
+  <div class="lbl2">Motivo</div><div class="motivos">${MOTIVOS_VEIC.map(m=>`<label><input type="radio" name="avMot" value="${esc(m)}" ${a.motivo===m?'checked':''}>${esc(m)}</label>`).join('')}</div>
+  <div class="blocomot" id="avBOutro"><div class="set-row"><label>Motivo do alerta *</label><input id="avOutro" value="${esc(a.motivoOutro||'')}" autocomplete="off" placeholder="Ex.: Viatura usada em furtos, avisar o Comando"></div></div>
+  <div class="set-row"><label>Matrícula *</label><input id="avMat" value="${esc(a.matricula||'')}" autocomplete="off" style="text-transform:uppercase"></div>
+  <div class="lbl2">A matrícula é portuguesa?</div>
+  <div class="motivos" id="avPt"><label><input type="radio" name="avPt" value="sim" ${pt?'checked':''}>Sim</label><label><input type="radio" name="avPt" value="nao" ${pt?'':'checked'}>Não</label></div>
+  <div class="set-row" id="avPaisW"><label>País da matrícula *</label><input id="avPais" value="${esc(pt?'':a.pais)}" autocomplete="off" placeholder="Ex.: Espanha"></div>
+  <div class="set-row"><label>Marca</label><input id="avMarca" value="${esc(a.marca||'')}" autocomplete="off"></div>
+  <div class="set-row"><label>Modelo</label><input id="avModelo" value="${esc(a.modelo||'')}" autocomplete="off"></div>
+  <div class="set-row"><label>Cor</label><input id="avCor" value="${esc(a.cor||'')}" autocomplete="off"></div>
+  <div class="set-row"><label>N.º de processo / NUIPC</label><input id="avProc" value="${esc(a.processo||'')}" autocomplete="off"></div>
+  <div class="set-row"><label>Entidade</label><input id="avEnt" value="${esc(a.entidade||'')}"></div>
+  <div class="set-row"><label>Observações</label><textarea id="avObs" rows="3">${esc(a.observacoes||'')}</textarea></div>
+  ${a.id?`<p class="fmeta">Criado por nº ${esc(a.criadoPor)} em ${esc(a.criadoEm)}${a.alteradoPor?` · alterado por nº ${esc(a.alteradoPor)} em ${esc(a.alteradoEm)}`:''}${a.estado==='Concluído'?`<br><b>Concluído</b> por nº ${esc(a.concluidoPor)} em ${esc(a.concluidoEm)}: ${esc(a.conclusao)}`:''}</p>`:''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button type="button" class="btn" id="avGuardar">${a.id?'Guardar alterações':'Criar alerta'}</button>
+   ${a.id&&a.estado==='Ativo'?'<button type="button" class="btn sec2" id="avConc">Marcar como concluído</button>':''}
+   ${a.id&&a.estado==='Concluído'?'<button type="button" class="btn sec2" id="avReab">Reabrir</button>':''}
+   ${a.id?'<button type="button" class="btn danger" id="avApagar">Apagar</button>':''}
+   <button type="button" class="btn sec2" onclick="go('#alertas')">Voltar</button></div></div></div>`;
+  const motivo=()=>{ const m=v.querySelector('input[name=avMot]:checked'); return m?m.value:''; };
+  const ePt=()=>{ const m=v.querySelector('input[name=avPt]:checked'); return !m||m.value==='sim'; };
+  const blocos=()=>{ $('#avBOutro').style.display=motivo()===M_VOUTRO?'':'none'; $('#avPaisW').style.display=ePt()?'none':''; };
+  v.addEventListener('change',blocos); blocos();
+  $('#avGuardar').onclick=async e=>{ const m=motivo();
+    const d={id:a.id,motivo:m,matricula:$('#avMat').value.trim().toUpperCase(),portuguesa:ePt(),pais:$('#avPais').value.trim(),marca:$('#avMarca').value.trim(),
+      modelo:$('#avModelo').value.trim(),cor:$('#avCor').value.trim(),processo:$('#avProc').value.trim(),entidade:$('#avEnt').value.trim(),observacoes:$('#avObs').value.trim(),
+      motivoOutro:$('#avOutro').value.trim()};
+    if(!m) return toast('Escolha o motivo do alerta.');
+    if(normMat(d.matricula).length<4) return toast('Indique a matrícula.');
+    if(!d.portuguesa&&!d.pais) return toast('Indique o país da matrícula.');
+    if(m===M_VOUTRO&&d.motivoOutro.length<3) return toast('Indique o motivo do alerta.');
+    e.target.disabled=true;
+    try{ const r=await chamar(a.id?'alertaEditar':'alertaCriar',d); _cacheAl.clear(); toast(a.id?(r.semAlteracoes?'Sem alterações':'Alerta guardado'):'Alerta '+r.id+' criado'); LISTA_AL=[]; go('#alertas'); }
+    catch(er){ alert(er.message); } finally{ e.target.disabled=false; } };
+  if($('#avConc')) $('#avConc').onclick=async()=>{ if(await concluirAlerta(a.id)){ LISTA_AL=[]; go('#alertas'); } };
+  if($('#avReab')) $('#avReab').onclick=async()=>{ try{ await chamar('alertaReabrir',{id:a.id}); _cacheAl.clear(); toast('Alerta reaberto'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } };
+  if($('#avApagar')) $('#avApagar').onclick=async()=>{ if(!confirm('Apagar o alerta '+a.id+'? Fica registado quem apagou.')) return;
+    try{ await chamar('alertaApagar',{id:a.id}); _cacheAl.clear(); toast('Alerta apagado'); LISTA_AL=[]; go('#alertas'); }catch(er){ alert(er.message); } }; }
+
+/* ---------- ecrã "Consultar veículo" (todos os utilizadores) ---------- */
+function montarVeiculo(){ const v=$('#v-veiculo'); if(v.firstChild) return;
+  v.innerHTML=`<div class="sec"><h3>Consultar veículo — alertas</h3><div class="pad form-al">
+   <p style="margin-top:0;font-size:14px">Escreva a matrícula (com ou sem traços). Se o veículo constar como furtado, para apreensão ou com outro alerta, aparece um aviso vermelho com som. Mostra também as fichas da base com esta matrícula.</p>
+   <div class="set-row"><label>Matrícula</label><input id="cvMat" autocomplete="off" style="text-transform:uppercase;font-size:18px;letter-spacing:1px"></div>
+   <button type="button" class="btn" id="cvOk" style="width:100%">Verificar veículo</button>
+   <div id="cvRes" style="margin-top:12px"></div><div id="cvFichas"></div>
+  </div></div>`;
+  const ir=async()=>{ const m=$('#cvMat').value.trim(), q=normMat(m);
+    if(q.length<4){ toast('Indique a matrícula.'); return; }
+    const el=$('#cvRes'); el.onclick=null; el.className='alertbar cinza'; el.innerHTML='A verificar alertas…';
+    /* fichas locais com esta matrícula */
+    try{ const fl=(await dbAll('registos')).filter(r=>r.viatura&&normMat(r.viatura.matricula)===q);
+      $('#cvFichas').innerHTML=fl.length?`<p class="count" style="margin-top:12px">${fl.length} ficha${fl.length===1?'':'s'} com esta matrícula:</p>`+fl.map(r=>`<div class="card" data-f="${esc(r.uuid)}" style="cursor:pointer"><div class="info"><div class="nm">${esc(r.nome||'(sem nome)')}</div><div class="sub"><span class="tag mat">${esc(r.viatura.matricula)}</span>${esc([r.viatura.marca,r.viatura.modelo,r.viatura.cor].filter(Boolean).join(' '))}</div></div></div>`).join('')
+        :'<p class="count" style="margin-top:12px">Nenhuma ficha da base tem esta matrícula.</p>';
+      $('#cvFichas').onclick=e=>{ const c=e.target.closest('[data-f]'); if(c) go('#ficha/'+encodeURIComponent(c.dataset.f)); }; }catch(e){ $('#cvFichas').innerHTML=''; }
+    try{ const l=(await chamar('veiculoPesquisar',{matricula:m})).resultados;
+      if(!l.length){ el.className='alertbar ok'; el.innerHTML=`✔ Sem alertas ativos para ${esc(m.toUpperCase())} (verificado às ${new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})})`; return; }
+      el.className='alertbar red'; el.innerHTML=`⚠ CONSTA ALERTA: ${l.map(a=>esc(a.motivo)).join(' · ')} — tocar para ver`; el.onclick=()=>mostrarAlertas(l);
+      await mostrarAlertas(l); }
+    catch(e){ el.className='alertbar cinza'; el.innerHTML=`⚠ Alertas <b>não verificados</b>: ${esc(e.message)}`; if(e.sessao) setTimeout(()=>go('#login'),1500); } };
+  $('#cvOk').onclick=ir; $('#cvMat').addEventListener('keydown',e=>{ if(e.key==='Enter') ir(); }); }
 
 /* =====================================================================
    FICHAS PARTILHADAS (base comum) — TURNO V1.2.0 (13/12/2026)
@@ -1434,6 +1505,7 @@ async function route(){
     if(!eGestor()){ $('#v-alertas').innerHTML='<div class="empty">Só o Administrador ou o Comando podem gerir alertas.</div>'; return; }
     montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
   if(parts[0]==='desaparecidos'){ show('desaparecidos'); $('#topTitle').textContent='Desaparecidos'; montarDesaparecidos(); return; }
+  if(parts[0]==='veiculo'){ show('veiculo'); $('#topTitle').textContent='Consultar veículo'; montarVeiculo(); return; }
   if(parts[0]==='verAlerta'){ const idA=decodeURIComponent(parts[1]||''); history.replaceState(null,'',location.pathname); await route(); verAlertaNotif(idA); return; }
   if(parts[0]==='alerta'){ show('alerta'); $('#topTitle').textContent='Alerta'; montarFormAlerta(decodeURIComponent(parts[1]||'novo')); return; }
   if(parts[0]==='nova'){ await novaFicha(parts[1],qs); return; }
