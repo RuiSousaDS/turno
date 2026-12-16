@@ -17,6 +17,7 @@ const AJUDA = {
     ['Nomes', 'Toque no utilizador para escrever o primeiro e o último nome. O nome aparece no cabeçalho da TURNO. Os nomes ficam também na folha "Perfis".'],
     ['Ligar / desligar acesso', 'Cada utilizador tem um interruptor. Desligado: a sessão termina e não consegue voltar a entrar. Os Administradores ficam sempre com acesso.'],
     ['Sem email', 'Quem está nos Autorizados sem email aparece na lista com "Ainda sem email" e sem interruptor: ainda não consegue entrar. Quando o email for escrito na folha Autorizados, o interruptor aparece e o militar pode fazer o "Primeiro acesso".'],
+    ['Nº de ordem (Escalas)', 'Toque no utilizador e escreva o nº de ordem: o número que aparece na escala de serviço (não é o número mecanográfico). Sem ele, o militar não vê o seu serviço nas Escalas. Cada nº de ordem só pode pertencer a um militar. Fica na folha "Perfis", coluna "Nº de ordem".'],
     ['Acesso geral', 'O interruptor de cima desliga todos de uma vez (exceto Administradores). Ao voltar a ligar, quem estava desligado individualmente continua desligado.']
   ],
   'Ocorrências': [
@@ -77,6 +78,15 @@ const AJUDA = {
     ['LSD e THC', 'Os limites são tão pequenos que o número real de doses só se conhece por exame laboratorial. Registe o número de selos ou unidades.'],
     ['Lei n.º 55/2023', 'Acima de 10 doses há indício de que não é só para consumo. Segue o procedimento de processo-crime; se se provar que é só para consumo, a autoridade judiciária arquiva e encaminha para a CDT.'],
     ['Contactos CDT', 'Lista das 18 Comissões para a Dissuasão da Toxicodependência do continente (Faro aparece primeiro). Toque no telefone para ligar ou no email para escrever.']
+  ],
+  'Escalas': [
+    ['O que mostra', 'A "Consulta de escala" abre no dia de hoje e mostra, em letra grande, o seu serviço com o horário (ex.: Atendimento 08h–16h). Se tiver serviço remunerado (Gratificado) nesse dia, aparece por baixo, a vermelho. Use as setas (ou deslize o dedo) para ver o dia anterior ou o seguinte.'],
+    ['Cabeçalho', 'No menu principal e na Consulta de escala, por baixo do nome, aparece em letra pequena o serviço de hoje (e o Gratificado a vermelho). Se ainda não houver escala para hoje, a linha não aparece.'],
+    ['Sem serviço / sem nº de ordem', '"Sem serviço atribuído": o seu nº de ordem não consta da escala desse dia. "Nº de ordem não registado": peça ao Administrador para o registar na Administração.'],
+    ['Ver escala completa', 'Abre a fotografia ou o PDF original da escala desse dia.'],
+    ['Inserir escala (Comando e Administrador)', '1. Escolha o dia.\n2. Tire a fotografia à escala ou escolha uma fotografia/PDF. Fotografe a folha inteira, direita, com boa luz e sem sombras.\n3. A TURNO lê a escala (pode demorar até 1 minuto) e preenche o formulário.\n4. Confirme TODOS os números com a escala em papel e corrija o que for preciso. Os números a vermelho não pertencem a nenhum militar registado.\n5. Carregue em "Gravar escala". Todos os que ativaram as notificações recebem o aviso.'],
+    ['Alterar uma escala', 'Escolha o dia e carregue em "Carregar para alterar" para corrigir a escala gravada, ou carregue uma fotografia nova. Ao gravar, a TURNO pergunta se quer substituir a escala existente.'],
+    ['A leitura errou', 'A leitura automática é uma ajuda e pode trocar ou falhar números, sobretudo com fotografias tortas, escuras ou com sombras. A revisão antes de gravar é obrigatória.']
   ],
   'INFOCEST': [
     ['Ler o documento', 'Fotografe a frente e o verso do documento (no passaporte basta a página da fotografia). A app lê o código MRZ e preenche nome, data de nascimento, nacionalidade, n.º e tipo de documento. Filiação e morada preenchem-se à mão.'],

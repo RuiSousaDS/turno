@@ -63,6 +63,8 @@
   .mod span{display:block;font-size:.85rem;color:var(--cinza);margin-top:3px}
   .rede{margin:14px 2px 0;color:#ffd9a0;font-size:.85rem}
   #eu-num{white-space:nowrap}
+  .esc-linha{text-align:right;font-size:.78rem;color:#dbe5f5;margin:-6px 0 0;padding:0 16px;line-height:1.35}
+  .esc-linha .esc-rem{color:#ff9a8f;font-weight:700}
   @media (max-width:420px){.topo .nome{font-size:1.1rem;letter-spacing:.1em}.topo img{width:34px;height:34px}}
   .rodape{text-align:right;color:#aebbd3;font-size:.75rem;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
   .carregar{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.4)}
@@ -163,6 +165,7 @@
       <button class="btn-topo" id="b-sair" type="button">Sair</button>
     </div>
   </header>
+  <div class="esc-linha" id="eu-escala" hidden></div>
   <main>
     <p class="ola">Escolha a ferramenta.</p>
     <nav class="grelha">
@@ -190,6 +193,10 @@
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14zM9 7h1v3H9zm0 4h1v1H9z"/></svg></div>
         <div><b>Suspeitas</b><span>Situações suspeitas: pessoas, matrículas e local</span></div>
       </a>
+      <a class="mod" href="escalas/" id="t-escalas" style="--c:#0f6b73">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14zM7 11h4v4H7zm6 0h4v2h-4zm0 4h4v2h-4zm-6 2h4v1H7z"/></svg></div>
+        <div><b>Escalas</b><span>Consulta do serviço diário · Inserir escala</span></div>
+      </a>
       <a class="mod" href="infocest/" style="--c:#24508f">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM8 7a2.5 2.5 0 1 1-2.5 2.5A2.5 2.5 0 0 1 8 7zm5 10H3v-.8C3 14.5 6.3 13.7 8 13.7s5 .8 5 2.5zm6-3h-5v-2h5zm0-4h-5V8h5z"/></svg></div>
         <div><b>INFOCEST</b><span>Pedido de informação sobre cidadão estrangeiro</span></div>
@@ -215,6 +222,7 @@
 
 <div class="carregar" id="carregar" hidden></div>
 
+<script src="escalas/comum.js"></script>
 <script>
 'use strict';
 const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
@@ -246,8 +254,9 @@ function guardarSessao(r) {
   gravar('rsdb_sess', JSON.stringify(s));
   gravar('rsdb_num', String(s.numero));
   gravar('turno_num', String(s.numero));
+  gravar('turno_esc_hoje', null); escPedido = 0;
 }
-function limparSessao() { ['turno_sess', 'turno_ativ', 'oc_token', 'rsdb_sess'].forEach(k => gravar(k, null)); }
+function limparSessao() { ['turno_sess', 'turno_ativ', 'oc_token', 'rsdb_sess', 'turno_esc_hoje'].forEach(k => gravar(k, null)); }
 
 function mostrarLogin(msg) {
   $('#ecra-menu').hidden = true; $('#ecra-login').hidden = false;
@@ -260,6 +269,7 @@ function mostrarMenu() {
   $('#eu-num').textContent = (s.nome ? s.nome + ' · ' : '') + 'nº ' + s.numero;
   $('#t-admin').hidden = !s.admin;
   atualizarEu();
+  servicoHoje();
   $('#eu-perfil').textContent = s.perfil;
   $('#eu-perfil').hidden = !(s.admin || s.comando);
   $('#t-hist').hidden = !(s.admin || s.comando);
@@ -285,6 +295,23 @@ function atualizarEu() {
     if (/suspenso|sessão terminou/i.test(e.message)) { limparSessao(); mostrarLogin(e.message); }
   });
 }
+/* serviço de hoje (Escalas): linha pequena por baixo do nome; oculta sem escala ou sem serviço */
+let escPedido = 0;
+function servicoHoje() {
+  const E = window.TURNO_escalas, el = $('#eu-escala');
+  if (!E) return;
+  const hoje = E.hoje();
+  try { const c = JSON.parse(ler('turno_esc_hoje') || 'null'); el.innerHTML = c && c.data === hoje ? c.html || '' : ''; } catch (e) { el.innerHTML = ''; }
+  el.hidden = !el.innerHTML;
+  if (navigator.onLine === false || Date.now() - escPedido < 60000) return;
+  escPedido = Date.now();
+  chamar('escDia', { data: hoje }).then(r => {
+    const html = r && r.existe ? E.linhaCabecalho(r.escala, r.minhaOrdem) : '';
+    gravar('turno_esc_hoje', JSON.stringify({ data: hoje, html }));
+    el.innerHTML = html; el.hidden = !html;
+  }).catch(() => {});
+}
+addEventListener('visibilitychange', () => { if (!document.hidden && sessao() && !$('#ecra-menu').hidden) servicoHoje(); });
 function expirou() { return Date.now() - (+ler('turno_ativ') || 0) > LIMITE; }
 
 /* ---------- entrar ---------- */
