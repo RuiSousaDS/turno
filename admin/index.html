@@ -101,18 +101,20 @@ function nomeCompleto(u) { return [u.pnome, u.unome].filter(Boolean).join(' '); 
 function desenhar() {
   const q = norm($('#pesq') ? $('#pesq').value : '');
   const l = LISTA.filter(u => !q || norm(u.numero + ' ' + nomeCompleto(u) + ' ' + u.perfil).includes(q));
-  const ativos = LISTA.filter(u => u.admin || (u.ligado && GERAL)).length;
+  const ativos = LISTA.filter(u => u.temEmail !== false && (u.admin || (u.ligado && GERAL))).length;
   $('#lista').innerHTML = l.map(u => {
-    const efetivo = u.admin || (u.ligado && GERAL);
+    const semEmail = u.temEmail === false;
+    const efetivo = !semEmail && (u.admin || (u.ligado && GERAL));
     return '<div class="u' + (efetivo ? '' : ' off') + '"><div class="q" data-ed="' + esc(u.numero) + '" title="Alterar o nome">' +
       '<b>' + esc(nomeCompleto(u) || '(sem nome)') + '<span class="selo' + (u.admin ? ' adm' : u.perfil === 'Comando' ? ' cmd' : '') + '">' + esc(u.perfil) + '</span></b>' +
-      '<small>nº ' + esc(u.numero) + ' · <span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>' +
-      (!u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome</small></div>' +
-      (u.admin ? '<span class="nota" style="font-size:12px;text-align:right">Sempre<br>com acesso</span>' :
+      '<small>nº ' + esc(u.numero) + ' · ' + (semEmail ? '<span class="estado off">Ainda sem email</span>' : '<span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>') +
+      (!semEmail && !u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome</small></div>' +
+      (semEmail ? '<span class="nota" style="font-size:12px;text-align:right">Falta o email<br>nos Autorizados</span>' : u.admin ? '<span class="nota" style="font-size:12px;text-align:right">Sempre<br>com acesso</span>' :
         '<label class="sw" title="Acesso de ' + esc(nomeCompleto(u) || 'nº ' + u.numero) + '"><input type="checkbox" data-sw="' + esc(u.numero) + '"' + (u.ligado ? ' checked' : '') +
         ' aria-label="Acesso do nº ' + esc(u.numero) + '"><span></span></label>') + '</div>';
   }).join('') || '<p class="vazio">Nenhum utilizador encontrado.</p>';
-  $('#resumo').textContent = ativos + ' de ' + LISTA.length + ' utilizadores com acesso.';
+  const nSem = LISTA.filter(u => u.temEmail === false).length;
+  $('#resumo').textContent = ativos + ' de ' + LISTA.length + ' utilizadores com acesso.' + (nSem ? ' ' + nSem + ' ainda sem email nos Autorizados (não conseguem entrar).' : '');
   const g = $('#c-geral'); g.classList.toggle('off', !GERAL);
   $('#sw-geral').checked = GERAL;
   $('#geral-txt').innerHTML = GERAL ? '<b>Acesso geral ligado</b><br><span class="nota">Desligue para cortar o acesso a todos de uma vez (exceto Administradores).</span>'
