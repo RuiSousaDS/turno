@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="escalas"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Escalas · TURNO</title>
+<style>
+  :root{--azul:#1a3c6e;--azul2:#24508f;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--ok:#1f6f43;--amarelo:#fff4d6}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+  button,input,select,textarea{font:inherit}
+  .topo{position:sticky;top:0;z-index:10;padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  .topo .l1{display:flex;align-items:center;gap:8px}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1}
+  .esc-linha{font-size:12.5px;color:#dbe5f5;margin-top:4px;line-height:1.35}
+  .esc-linha .esc-rem{color:#ff9a8f;font-weight:700}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .abas{display:flex;gap:8px;margin-bottom:14px}
+  .aba{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+  .aba.on{background:#fff;color:var(--azul)}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:16px;color:var(--azul)}
+  .nota{font-size:13px;color:var(--cinza);margin:6px 0 0}
+  .claro{color:#dbe5f5}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.peq{padding:6px 10px;font-size:13px}
+  /* consulta */
+  .nav-dia{display:flex;align-items:center;gap:8px}
+  .nav-dia .seta{width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:#f5f7fa;font-size:20px;cursor:pointer;flex-shrink:0}
+  .nav-dia .dia{flex:1;text-align:center}
+  .nav-dia .dia b{display:block;font-size:17px;color:var(--azul)}
+  .nav-dia .dia small{color:var(--cinza)}
+  .servico{text-align:center;padding:18px 6px 8px}
+  .servico .grande{font-size:26px;font-weight:800;line-height:1.25;color:var(--texto)}
+  .servico .grande + .grande{margin-top:6px}
+  .servico .ind{font-size:13px;color:var(--cinza)}
+  .servico .rem{margin-top:10px;color:var(--verm);font-size:15px;font-weight:700}
+  .servico .rem small{display:block;font-weight:400;font-size:13px}
+  .servico .semserv{font-size:20px;font-weight:700;color:var(--cinza)}
+  .acoes-c{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  /* inserir */
+  label.r{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:10px 0 4px}
+  input[type=date],input[type=text],input[type=time],textarea{width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  .fotos{display:flex;gap:8px;flex-wrap:wrap}
+  .previa{max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--linha);display:block;margin-top:10px}
+  .estado{margin-top:10px;font-size:14px;color:var(--azul2);font-weight:600}
+  .estado.erro{color:var(--verm)}
+  .sec h3{margin:16px 0 6px;font-size:14px;color:#fff;background:var(--azul);border-radius:8px;padding:6px 10px}
+  .lin{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;margin:6px 0}
+  .lin .et{font-size:13px;font-weight:600}
+  .lin .et small{display:block;font-weight:400;color:var(--cinza)}
+  .lin input.nums.mau{border-color:var(--verm);background:#fdecea}
+  .avisonum{grid-column:2;font-size:12px;color:var(--verm);margin-top:-4px}
+  .lin input.nums.corr,.var input.nums.corr{border-color:#c58a00;background:var(--amarelo)}
+  .avisocorr{grid-column:2;font-size:12px;color:#8a5a00;margin-top:-4px}
+  .var{border:1px solid var(--linha);border-radius:10px;padding:10px;margin:8px 0;background:#fafbfd}
+  .var .hh{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .var .hh label{margin:0 0 4px}
+  .aviso{background:var(--amarelo);border:1px solid #e7c66b;border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+  .gravar{position:sticky;bottom:28px;display:flex;gap:8px;justify-content:flex-end;background:#fff;border-radius:12px;padding:10px;box-shadow:0 -2px 12px rgba(0,0,0,.2);margin-top:10px}
+  .modal{position:fixed;inset:0;z-index:30;background:rgba(10,20,40,.75);display:flex;flex-direction:column}
+  .modal .barra{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+  .modal .corpo{flex:1;overflow:auto;padding:0 10px 40px;text-align:center}
+  .modal img{max-width:100%;background:#fff}
+  .modal iframe{width:100%;height:100%;border:0;background:#fff}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90%}
+  #login-msg{display:none}
+  @media (max-width:480px){.lin{grid-template-columns:1fr}.avisonum{grid-column:1}.servico .grande{font-size:23px}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="l1"><div id="topo-esq"></div><h1>Escalas</h1></div>
+  <div class="esc-linha" id="linha-hoje" hidden></div>
+</header>
+<main>
+  <div class="abas" id="abas" hidden>
+    <button class="aba on" type="button" data-aba="consulta">Consulta de escala</button>
+    <button class="aba" type="button" data-aba="inserir">Inserir escala</button>
+  </div>
+
+  <!-- ===================== CONSULTA ===================== -->
+  <section id="v-consulta">
+    <div class="card">
+      <div class="nav-dia">
+        <button class="seta" type="button" id="c-ant" aria-label="Dia anterior">◀</button>
+        <div class="dia"><b id="c-data"></b><small id="c-hoje"></small></div>
+        <button class="seta" type="button" id="c-seg" aria-label="Dia seguinte">▶</button>
+      </div>
+      <div class="servico" id="c-servico"><p class="nota">A carregar…</p></div>
+      <div class="acoes-c">
+        <button class="btn peq" type="button" id="c-irhoje" hidden>Voltar a hoje</button>
+        <button class="btn peq" type="button" id="c-ver" hidden>📄 Ver escala completa</button>
+      </div>
+      <p class="nota" id="c-info" style="text-align:center"></p>
+    </div>
+  </section>
+
+  <!-- ===================== INSERIR ===================== -->
+  <section id="v-inserir" hidden>
+    <div class="card">
+      <h2>1. Dia da escala</h2>
+      <input type="date" id="i-data">
+      <p class="nota" id="i-existe"></p>
+    </div>
+    <div class="card">
+      <h2>2. Fotografia ou PDF da escala</h2>
+      <div class="fotos">
+        <label class="btn pri">📷 Tirar fotografia<input type="file" id="i-camara" accept="image/*" capture="environment" hidden></label>
+        <label class="btn">🖼 Escolher fotografia ou PDF<input type="file" id="i-ficheiro" accept="image/*,application/pdf" hidden></label>
+      </div>
+      <p class="nota">Fotografe a folha inteira, direita, com boa luz e sem sombras. A leitura é feita no telemóvel e pode demorar até 1 minuto.</p>
+      <img class="previa" id="i-previa" alt="" hidden>
+      <p class="nota" id="i-pdfnome" hidden></p>
+      <div class="estado" id="i-estado"></div>
+    </div>
+    <div class="card sec" id="i-form">
+      <h2>3. Rever e corrigir</h2>
+      <p class="nota">Confirme todos os números com a escala em papel. Escreva os números de ordem separados por hífen (ex.: 322-710-881). A vermelho: números que não pertencem a nenhum militar registado.</p>
+      <div id="i-avisos"></div>
+      <h3>Atendimento ao Público</h3><div id="f-at"></div>
+      <h3>Patrulhas às Ocorrências</h3><div id="f-po"></div>
+      <h3>Situações Diversas</h3><div id="f-sd"></div>
+      <h3>Gratificados <small style="font-weight:400">(serviço remunerado)</small></h3><div id="f-gr"></div>
+      <button class="btn peq" type="button" data-mais="gr">+ Gratificado</button>
+      <h3>Patrulhas Gerais</h3><div id="f-pg"></div>
+      <button class="btn peq" type="button" data-mais="pg">+ Patrulha</button>
+      <div class="gravar">
+        <button class="btn" type="button" id="i-limpar">Limpar</button>
+        <button class="btn pri" type="button" id="i-gravar">Gravar escala</button>
+      </div>
+    </div>
+  </section>
+  <p id="login-msg"></p>
+</main>
+
+<div class="modal" id="m-ver" hidden>
+  <div class="barra"><b id="m-ver-tit">Escala completa</b><button class="btn peq" type="button" id="m-ver-fechar">Fechar ✕</button></div>
+  <div class="corpo" id="m-ver-corpo"></div>
+</div>
+
+<script src="comum.js"></script>
+<script src="escala_ocr.js"></script>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const E = window.TURNO_escalas;
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+function toast(t, ms) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), ms || 2800); }
+function sairCom(msg) { $('#login-msg').textContent = msg; try { localStorage.removeItem('oc_token'); } catch (e) {} }
+async function chamar(acao, dados) {
+  const s = sess();
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: s && s.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { sairCom(r.erro); throw new Error(r.erro); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+const S = sess() || {};
+const GESTOR = !!(S.admin || S.comando);
+
+/* ===================== abas ===================== */
+function mostrarAba(a) {
+  if (a === 'inserir' && !GESTOR) a = 'consulta';
+  $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+  $('#v-consulta').hidden = a !== 'consulta'; $('#v-inserir').hidden = a !== 'inserir';
+  $('#linha-hoje').hidden = a !== 'consulta' || !$('#linha-hoje').innerHTML;
+  if (a === 'inserir') iniciarInserir();
+  if (location.hash !== '#' + a) history.replaceState(null, '', '#' + a);
+}
+$$('.aba').forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
+
+/* ===================== CONSULTA ===================== */
+let DIA = E.hoje(), ATUAL = null, pedidoN = 0;
+const CACHE = {};
+function linhaHoje(r) {
+  const html = r && r.existe ? E.linhaCabecalho(r.escala, r.minhaOrdem) : '';
+  $('#linha-hoje').innerHTML = html;
+  $('#linha-hoje').hidden = !html || $('#v-consulta').hidden;
+  try { localStorage.setItem('turno_esc_hoje', JSON.stringify({ data: E.hoje(), html })); } catch (e) {}
+}
+async function carregarDia(d) {
+  DIA = d;
+  const n = ++pedidoN;
+  $('#c-data').textContent = E.dataLonga(d);
+  const h = E.hoje();
+  $('#c-hoje').textContent = d === h ? 'Hoje' : d === E.somarDias(h, 1) ? 'Amanhã' : d === E.somarDias(h, -1) ? 'Ontem' : '';
+  $('#c-irhoje').hidden = d === h;
+  $('#c-ver').hidden = true; $('#c-info').textContent = '';
+  if (!CACHE[d]) $('#c-servico').innerHTML = '<p class="nota">A carregar…</p>';
+  else desenharDia(CACHE[d]);
+  try {
+    const r = await chamar('escDia', { data: d });
+    CACHE[d] = r;
+    if (d === h) linhaHoje(r);
+    if (n === pedidoN) desenharDia(r);
+  } catch (e) {
+    if (n === pedidoN && !CACHE[d]) $('#c-servico').innerHTML = '<p class="nota" style="color:var(--verm)">' + esc(e.message) + '</p>';
+  }
+}
+function desenharDia(r) {
+  ATUAL = r;
+  const box = $('#c-servico');
+  if (!r.existe) { box.innerHTML = '<div class="semserv">Escala ainda não inserida</div>'; return; }
+  if (!r.minhaOrdem) {
+    box.innerHTML = '<div class="semserv">Nº de ordem não registado</div><p class="nota">Peça ao Administrador para registar o seu número de ordem na Administração da TURNO.</p>';
+  } else {
+    const s = E.servicoDe(r.escala, r.minhaOrdem);
+    let h = '';
+    if (!s.principal.length && !s.remunerado.length) h = '<div class="semserv">Sem serviço atribuído</div>';
+    s.principal.forEach(l => {
+      h += '<div class="grande">' + esc(l.servico) + '</div>';
+      const t = E.horario(l), ind = l.servico === 'Patrulha às Ocorrências' || l.servico === 'Patrulha' ? l.ind : '';
+      if (t || ind) h += '<div class="ind">' + esc([t, ind].filter(Boolean).join(' · ')) + '</div>';
+      if (l.servico === 'Patrulha' && l.missao) h += '<div class="ind">' + esc(l.missao) + '</div>';
+    });
+    s.remunerado.forEach(l => {
+      h += '<div class="rem">' + esc(E.textoLinha(l)) + (l.missao ? '<small>' + esc(l.missao) + '</small>' : '') + '</div>';
+    });
+    box.innerHTML = h + '<p class="nota">Nº de ordem ' + esc(r.minhaOrdem) + '</p>';
+  }
+  $('#c-ver').hidden = !r.temFicheiro;
+  $('#c-info').textContent = r.inseridaPor ? 'Escala inserida por ' + r.inseridaPor + (r.inseridaEm ? ' em ' + r.inseridaEm : '') : '';
+}
+$('#c-ant').onclick = () => carregarDia(E.somarDias(DIA, -1));
+$('#c-seg').onclick = () => carregarDia(E.somarDias(DIA, 1));
+$('#c-irhoje').onclick = () => carregarDia(E.hoje());
+let toqueX = null;
+$('#v-consulta').addEventListener('touchstart', e => { toqueX = e.touches[0].clientX; }, { passive: true });
+$('#v-consulta').addEventListener('touchend', e => {
+  if (toqueX == null) return; const dx = e.changedTouches[0].clientX - toqueX; toqueX = null;
+  if (Math.abs(dx) > 70) carregarDia(E.somarDias(DIA, dx < 0 ? 1 : -1));
+}, { passive: true });
+$('#c-ver').onclick = async () => {
+  const b = $('#c-ver'); b.disabled = true;
+  try {
+    const r = await chamar('escFicheiro', { data: DIA });
+    $('#m-ver-tit').textContent = 'Escala — ' + E.dataLonga(DIA);
+    if (r.tipo === 'application/pdf') {
+      const url = URL.createObjectURL(await (await fetch(r.dados)).blob());
+      $('#m-ver-corpo').innerHTML = '<iframe title="Escala em PDF"></iframe><p><a class="btn" style="margin-top:8px;display:inline-block" target="_blank" rel="noopener">Abrir o PDF</a></p>';
+      $('#m-ver-corpo iframe').src = url; $('#m-ver-corpo a').href = url;
+    } else $('#m-ver-corpo').innerHTML = '<img alt="Escala completa">', $('#m-ver-corpo img').src = r.dados;
+    $('#m-ver').hidden = false;
+  } catch (e) { toast(e.message); } finally { b.disabled = false; }
+};
+$('#m-ver-fechar').onclick = () => { $('#m-ver').hidden = true; $('#m-ver-corpo').innerHTML = ''; };
+
+/* ===================== INSERIR ===================== */
+const SD = [['Licença', 'Licença Férias'], ['Licença', 'Outras Licenças'], ['Baixa', '', 'Baixa / Convalescença'], ['Descanso Semanal'], ['Descanso Complementar'],
+  ['Instrução'], ['Diligência'], ['Tribunal'], ['Pronto'], ['Secretaria'], ['Comandante do Posto'], ['Inquéritos', '', 'Inquéritos – S.I.'],
+  ['Adjunto Cmdt Posto'], ['Notificações', '', 'Notificações – Brazão 085.1N'], ['Graduado Barlavento'], ['Motociclo']];
+const TURNOS = [['00:00', '08:00'], ['08:00', '16:00'], ['16:00', '00:00']];
+let ORDENS = null, ORDENS_P = null, FICH = null, FICH_TIPO = '', LIDA = null, iniciado = false, A_LER = false;
+
+function separar(s) { return (String(s || '').match(/\d{1,5}/g) || []).map(n => n.replace(/^0+(?=\d)/, '')).filter((n, i, a) => a.indexOf(n) === i); }
+function juntar(l) { return (l || []).join('-'); }
+function linhaNums(id, et, sub, val) {
+  return '<div class="lin"><div class="et">' + esc(et) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' +
+    '<input class="nums" type="text" inputmode="numeric" autocomplete="off" id="' + id + '" value="' + esc(juntar(val)) + '" placeholder="—"></div>';
+}
+function blocoVar(tipo, l) {
+  l = l || {};
+  return '<div class="var" data-var="' + tipo + '"><div class="hh">' +
+    '<div><label class="r">Início</label><input type="time" class="v-ini" value="' + esc(l.inicio || '') + '"></div>' +
+    '<div><label class="r">Fim</label><input type="time" class="v-fim" value="' + esc(l.fim || '') + '"></div>' +
+    '<button class="btn peq" type="button" data-tirar title="Retirar">🗑</button></div>' +
+    '<label class="r">Militares (nº de ordem)</label><input class="nums v-nums" type="text" inputmode="numeric" autocomplete="off" value="' + esc(juntar(l.nums)) + '" placeholder="ex.: 382-1012-1095">' +
+    '<label class="r">Missão / local</label><input type="text" class="v-mis" maxlength="200" value="' + esc(l.missao || '') + '"></div>';
+}
+function preencher(e) {
+  const L = (e && e.linhas) || [];
+  const acha = (serv, f) => L.filter(l => l.servico === serv && (!f || f(l)));
+  $('#f-at').innerHTML = TURNOS.map((t, i) => linhaNums('at' + i, t[0] + ' – ' + t[1], '', (acha('Atendimento', l => l.inicio === t[0])[0] || {}).nums)).join('');
+  $('#f-po').innerHTML = TURNOS.map((t, i) => {
+    const l = acha('Patrulha às Ocorrências', l => l.inicio === t[0])[0] || {};
+    return linhaNums('po' + i, t[0] + ' – ' + t[1], l.ind || 'BRAZÃO 085.1' + 'ABC'[i], l.nums);
+  }).join('');
+  $('#f-sd').innerHTML = SD.map((s, i) => {
+    const l = acha(s[0], l => !s[1] || l.sub === s[1] || (!l.sub && s[1] === 'Licença Férias'))[0] || {};
+    return linhaNums('sd' + i, s[2] || s[1] || s[0], s[0] === 'Motociclo' ? 'horário abaixo' : '', l.nums) +
+      (s[0] === 'Motociclo' ? '<div class="lin"><div class="et"><small>Horário do motociclo</small></div><div style="display:flex;gap:8px">' +
+        '<input type="time" id="moto-ini" value="' + esc(l.inicio || '') + '"><input type="time" id="moto-fim" value="' + esc(l.fim || '') + '"></div></div>' : '');
+  }).join('');
+  $('#f-gr').innerHTML = acha('Gratificado').map(l => blocoVar('gr', l)).join('');
+  $('#f-pg').innerHTML = acha('Patrulha').map(l => blocoVar('pg', l)).join('');
+  validarNums();
+}
+function recolher() {
+  const linhas = [];
+  TURNOS.forEach((t, i) => linhas.push({ servico: 'Atendimento', inicio: t[0], fim: t[1], nums: separar($('#at' + i).value) }));
+  TURNOS.forEach((t, i) => linhas.push({ servico: 'Patrulha às Ocorrências', inicio: t[0], fim: t[1], ind: 'BRAZÃO 085.1' + 'ABC'[i], nums: separar($('#po' + i).value) }));
+  SD.forEach((s, i) => {
+    const o = { servico: s[0], nums: separar($('#sd' + i).value) };
+    if (s[1]) o.sub = s[1];
+    if (s[0] === 'Motociclo') { o.inicio = $('#moto-ini').value; o.fim = $('#moto-fim').value; }
+    if (o.nums.length) linhas.push(o);
+  });
+  $$('[data-var]').forEach(v => {
+    const o = { servico: v.dataset.var === 'gr' ? 'Gratificado' : 'Patrulha', inicio: v.querySelector('.v-ini').value, fim: v.querySelector('.v-fim').value,
+      ind: 'BRAZÃO 085.1D', nums: separar(v.querySelector('.v-nums').value), missao: v.querySelector('.v-mis').value.trim() };
+    if (o.nums.length) linhas.push(o);
+  });
+  return { linhas };
+}
+/** distância de edição 1 (um algarismo a mais, a menos ou trocado) */
+function quase(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+  }
+  return d + (a.length - i) + (b.length - j) === 1;
+}
+/** Números lidos que não existem, mas a 1 algarismo de distância de um único nº de ordem registado: corrige e assinala a amarelo. */
+function corrigirConhecidos() {
+  if (!ORDENS) return;
+  const todos = [...ORDENS];
+  $$('input.nums').forEach(inp => {
+    const trocas = [];
+    const novos = separar(inp.value).map(n => {
+      if (ORDENS.has(n)) return n;
+      const c = todos.filter(k => quase(n, k));
+      if (c.length === 1) { trocas.push(n + ' → ' + c[0]); return c[0]; }
+      return n;
+    });
+    if (!trocas.length) return;
+    inp.value = juntar(novos); inp.classList.add('corr');
+    const a = document.createElement('div'); a.className = 'avisocorr';
+    a.textContent = 'Corrigido automaticamente: ' + trocas.join(', ') + ' — confirme no papel.';
+    (inp.closest('.lin') || inp.parentNode).appendChild(a);
+  });
+  validarNums();
+}
+function validarNums() {
+  $$('.avisonum').forEach(x => x.remove());
+  if (!ORDENS) return;
+  $$('input.nums').forEach(inp => {
+    const maus = separar(inp.value).filter(n => !ORDENS.has(n));
+    inp.classList.toggle('mau', maus.length > 0);
+    if (maus.length) {
+      const a = document.createElement('div'); a.className = 'avisonum';
+      a.textContent = (maus.length > 1 ? 'Números não registados: ' : 'Número não registado: ') + maus.join(', ');
+      (inp.closest('.lin') || inp.parentNode).appendChild(a);
+    }
+  });
+}
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input.nums')) {
+  if (e.target.classList.contains('corr')) { e.target.classList.remove('corr'); const a = (e.target.closest('.lin') || e.target.parentNode).querySelector('.avisocorr'); if (a) a.remove(); } clearTimeout(validarNums.t); validarNums.t = setTimeout(validarNums, 400); } });
+$('#v-inserir').addEventListener('click', e => {
+  const t = e.target.closest('[data-tirar]'); if (t) { t.closest('.var').remove(); return; }
+  const m = e.target.closest('[data-mais]'); if (m) {
+    const d = document.createElement('div'); d.innerHTML = blocoVar(m.dataset.mais, m.dataset.mais === 'pg' ? { missao: 'APOIO ÀS OCORRÊNCIAS' } : {});
+    $('#f-' + m.dataset.mais).appendChild(d.firstChild);
+  }
+});
+
+async function iniciarInserir() {
+  if (iniciado) return; iniciado = true;
+  $('#i-data').value = E.somarDias(E.hoje(), 1);
+  preencher(null);
+  verExiste();
+  ORDENS_P = chamar('escOrdens').then(r => { ORDENS = new Set(Object.values(r.ordens || {}).map(String)); if (!ORDENS.size) ORDENS = null; validarNums(); }).catch(() => {});
+}
+let existeN = 0, EXISTE = null;
+async function verExiste() {
+  const d = $('#i-data').value, n = ++existeN; EXISTE = null;
+  $('#i-existe').innerHTML = '';
+  if (!d) return;
+  try {
+    const r = await chamar('escDia', { data: d });
+    if (n !== existeN) return;
+    EXISTE = r.existe ? r : null;
+    if (r.existe) {
+      $('#i-existe').innerHTML = '⚠️ Já existe escala gravada para ' + esc(E.dataLonga(d)) + (r.inseridaPor ? ' (por ' + esc(r.inseridaPor) + ')' : '') +
+        '. Ao gravar, é substituída. <button class="btn peq" type="button" id="i-carregar">Carregar para alterar</button>';
+      $('#i-carregar').onclick = () => { preencher(r.escala); toast('Escala gravada carregada. A fotografia anterior mantém-se se não carregar outra.'); };
+    }
+  } catch (e) { /* sem rede: verificado ao gravar */ }
+}
+$('#i-data').addEventListener('change', () => { verExiste(); avisoData(); });
+function avisoData() {
+  const d = $('#i-data').value, av = $('#i-avisos');
+  av.querySelectorAll('.aviso-data').forEach(x => x.remove());
+  if (!LIDA || !LIDA.dia || !d) return;
+  const [, m, dd] = d.split('-').map(Number);
+  if (LIDA.dia !== dd || (LIDA.mes && LIDA.mes !== m)) {
+    const a = document.createElement('div'); a.className = 'aviso aviso-data';
+    a.textContent = 'Atenção: a escala lida diz dia ' + LIDA.dia + (LIDA.mes ? '/' + LIDA.mes : '') + ', mas o dia escolhido é ' + dd + '/' + m + '. Confirme o dia.';
+    av.prepend(a);
+  }
+}
+function estado(t, erro) { $('#i-estado').textContent = t || ''; $('#i-estado').className = 'estado' + (erro ? ' erro' : ''); }
+
+/* ---------- leitura da fotografia / PDF ---------- */
+function carregarScript(src) {
+  return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => erro(new Error('Não foi possível carregar ' + src)); document.head.appendChild(s); });
+}
+let workerOCR = null;
+async function obterOCR() {
+  if (workerOCR) return workerOCR;
+  if (typeof Tesseract === 'undefined') await carregarScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const b = new URL('../fichas/ocr/', location.href).href;
+  const op = { workerPath: b + 'worker.min.js', langPath: b.slice(0, -1), logger: m => { if (m.status === 'recognizing text' && A_LER) estado('A ler a escala… ' + Math.round(m.progress * 100) + '%'); } };
+  try { const r = await fetch(b + 'tesseract-core-simd-lstm.wasm.js', { method: 'HEAD', cache: 'no-store' }); if (r.ok) op.corePath = b; } catch (e) {}
+  estado('A preparar o leitor (na 1.ª vez pode demorar)…');
+  workerOCR = await Tesseract.createWorker('por', 1, op);
+  return workerOCR;
+}
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfParaCanvas(file) {
+  if (!window.pdfjsLib) { await carregarScript(PDFJS + 'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pg = await pdf.getPage(1), v1 = pg.getViewport({ scale: 1 });
+  const vp = pg.getViewport({ scale: 2000 / v1.width });
+  const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await pg.render({ canvasContext: g, viewport: vp }).promise;
+  return c;
+}
+function imagemParaCanvas(file) {
+  return new Promise((ok, erro) => {
+    const img = new Image(); img.onload = () => {
+      const w = 2000, hh = Math.round(img.naturalHeight * w / img.naturalWidth);
+      const c = document.createElement('canvas'); c.width = w; c.height = hh;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.drawImage(img, 0, 0, w, hh);
+      URL.revokeObjectURL(img.src); ok(c);
+    };
+    img.onerror = () => erro(new Error('Não foi possível abrir a imagem.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function lerFicheiro(file) {
+  if (!file || A_LER) return;
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (pdf && file.size > 8 * 1024 * 1024) { estado('O PDF tem mais de 8 MB. Use um ficheiro mais pequeno ou uma fotografia.', true); return; }
+  A_LER = true; LIDA = null;
+  if (ORDENS_P) await ORDENS_P;
+  $('#i-avisos').innerHTML = '';
+  try {
+    estado(pdf ? 'A abrir o PDF…' : 'A preparar a fotografia…');
+    const cor = pdf ? await pdfParaCanvas(file) : await imagemParaCanvas(file);
+    // ficheiro a guardar: PDF original; fotografia reduzida (JPEG)
+    if (pdf) { FICH = await lerDataURL(file); FICH_TIPO = 'application/pdf'; $('#i-previa').hidden = true; $('#i-pdfnome').hidden = false; $('#i-pdfnome').textContent = '📄 ' + file.name; }
+    else { FICH = cor.toDataURL('image/jpeg', 0.85); FICH_TIPO = 'image/jpeg'; $('#i-previa').src = FICH; $('#i-previa').hidden = false; $('#i-pdfnome').hidden = true; }
+    const w = cor.width, h = cor.height, d = cor.getContext('2d').getImageData(0, 0, w, h).data, g = new Uint8Array(w * h);
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    estado('A endireitar e limpar a imagem…');
+    await new Promise(r => setTimeout(r, 30));
+    const dir = EscalaOCR.endireitar(g, w, h), lp = EscalaOCR.limparGrelha(dir.g, w, h);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const id = c.getContext('2d').createImageData(w, h);
+    for (let j = 0, i = 0; j < lp.limpo.length; j++, i += 4) { id.data[i] = id.data[i + 1] = id.data[i + 2] = lp.limpo[j]; id.data[i + 3] = 255; }
+    c.getContext('2d').putImageData(id, 0, 0);
+    const wk = await obterOCR();
+    await wk.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3', preserve_interword_spaces: '1' });
+    estado('A ler a escala…');
+    const o = await wk.recognize(c);
+    const pal = o.data.words.map(x => ({ t: x.text, b: x.bbox }));
+    let res = EscalaOCR.interpretar(pal, lp.caixa);
+    // reler os números do Atendimento e das Patrulhas às Ocorrências só com algarismos
+    // imagem endireitada (sem limpar) para reler os números: os traços finos (ex.: "1") ficam melhor
+    const cg = document.createElement('canvas'); cg.width = w; cg.height = h;
+    const ig = cg.getContext('2d').createImageData(w, h);
+    for (let j = 0, i = 0; j < dir.g.length; j++, i += 4) { ig.data[i] = ig.data[i + 1] = ig.data[i + 2] = dir.g[j]; ig.data[i + 3] = 255; }
+    cg.getContext('2d').putImageData(ig, 0, 0);
+    if (res.reler.length) {
+      estado('A confirmar os números…');
+      await wk.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '7' });
+      for (const i of res.reler) {
+        const b = pal[i].b, m = Math.round((b.y1 - b.y0) * 0.5);
+        const rect = { left: Math.max(0, b.x0 - m), top: Math.max(0, b.y0 - m), width: Math.min(w, b.x1 + m) - Math.max(0, b.x0 - m), height: Math.min(h, b.y1 + m) - Math.max(0, b.y0 - m) };
+        let t = (await wk.recognize(c, { rectangle: rect })).data.text.trim();
+        if (ORDENS && /^\d{2,4}$/.test(t) && !ORDENS.has(t)) {
+          const t2 = (await wk.recognize(cg, { rectangle: rect })).data.text.trim();
+          if (/^\d{2,4}$/.test(t2) && ORDENS.has(t2)) t = t2;
+        }
+        if (/^\d{2,4}$/.test(t)) pal[i] = Object.assign({}, pal[i], { t });
+      }
+      res = EscalaOCR.interpretar(pal, lp.caixa);
+    }
+    LIDA = res;
+    preencher({ linhas: res.linhas });
+    corrigirConhecidos();
+    const n = res.linhas.reduce((s, l) => s + l.nums.length, 0);
+    res.avisos.forEach(t => { const a = document.createElement('div'); a.className = 'aviso'; a.textContent = t; $('#i-avisos').appendChild(a); });
+    avisoData();
+    estado(n ? 'Leitura concluída: ' + n + ' números encontrados. Reveja e corrija antes de gravar.' : 'Não consegui ler números nesta imagem. Tire outra fotografia ou preencha à mão.', !n);
+    $('#i-form').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    estado('Erro na leitura: ' + e.message + ' Pode preencher à mão.', true);
+  } finally { A_LER = false; }
+}
+function lerDataURL(f) { return new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(f); }); }
+['#i-camara', '#i-ficheiro'].forEach(s => $(s).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; lerFicheiro(f); }));
+$('#i-limpar').onclick = () => {
+  if (!confirm('Limpar o formulário e a fotografia?')) return;
+  FICH = null; FICH_TIPO = ''; LIDA = null; $('#i-previa').hidden = true; $('#i-pdfnome').hidden = true; $('#i-avisos').innerHTML = ''; estado(''); preencher(null);
+};
+$('#i-gravar').onclick = () => gravar(false);
+async function gravar(substituir) {
+  const d = $('#i-data').value;
+  if (!d) { toast('Escolha o dia da escala.'); $('#i-data').focus(); return; }
+  const e = recolher(), n = e.linhas.reduce((s, l) => s + l.nums.length, 0);
+  if (!n) { toast('A escala não tem nenhum número de ordem.'); return; }
+  const maus = $$('input.nums.mau').length;
+  if (!substituir && maus && !confirm('Há ' + maus + ' campo(s) com números que não pertencem a nenhum militar registado. Gravar mesmo assim?')) return;
+  if (!substituir && !FICH && !(EXISTE && EXISTE.temFicheiro) && !confirm('Vai gravar a escala sem fotografia nem PDF. Continuar?')) return;
+  const b = $('#i-gravar'); b.disabled = true; b.textContent = 'A gravar…';
+  try {
+    const r = await chamar('escGravar', { data: d, escala: e, ficheiro: FICH || '', substituir: !!substituir });
+    if (r.jaExiste) {
+      if (confirm('Já existe escala para ' + E.dataLonga(d) + '. Substituir?')) { b.disabled = false; b.textContent = 'Gravar escala'; return gravar(true); }
+      return;
+    }
+    toast((r.substituida ? 'Escala substituída' : 'Escala gravada') + ' — ' + E.dataLonga(d) + '. Foi enviada notificação a todos.', 4000);
+    delete CACHE[d]; FICH = null; FICH_TIPO = ''; LIDA = null;
+    $('#i-previa').hidden = true; $('#i-pdfnome').hidden = true; $('#i-avisos').innerHTML = ''; estado('');
+    verExiste();
+    if (d === DIA || d === E.hoje()) carregarDia(DIA);
+  } catch (er) { toast(er.message, 4000); }
+  finally { b.disabled = false; b.textContent = 'Gravar escala'; }
+}
+
+/* ===================== arranque ===================== */
+(function () {
+  if (!S.token) return;
+  try { const c = JSON.parse(localStorage.getItem('turno_esc_hoje') || 'null'); if (c && c.data === E.hoje() && c.html) { $('#linha-hoje').innerHTML = c.html; $('#linha-hoje').hidden = false; } } catch (e) {}
+  $('#abas').hidden = !GESTOR;
+  mostrarAba(location.hash === '#inserir' ? 'inserir' : 'consulta');
+  carregarDia(E.hoje());
+})();
+</script>
+</body>
+</html>
