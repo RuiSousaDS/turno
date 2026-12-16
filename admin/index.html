@@ -67,10 +67,12 @@
 
 <div class="modal" id="m-nome" hidden>
   <div class="caixa" role="dialog" aria-modal="true" aria-labelledby="m-tit">
-    <h3 id="m-tit" style="margin:0">Nome do utilizador</h3>
+    <h3 id="m-tit" style="margin:0">Nome e nº de ordem</h3>
     <p class="nota" id="m-num"></p>
     <label for="m-pnome">Primeiro nome</label><input id="m-pnome" type="text" autocomplete="off">
     <label for="m-unome">Último nome</label><input id="m-unome" type="text" autocomplete="off">
+    <label for="m-ordem">Nº de ordem (Escalas)</label><input id="m-ordem" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ex.: 1142">
+    <p class="nota">É o número que aparece na escala de serviço (2 a 4 algarismos). Não é o número mecanográfico.</p>
     <div class="acoes"><button class="btn" type="button" id="m-cancelar">Cancelar</button><button class="btn pri" type="button" id="m-ok">Guardar</button></div>
   </div>
 </div>
@@ -96,19 +98,19 @@ async function chamar(acao, dados) {
   throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
 }
 
-let LISTA = [], GERAL = true, editar = null;
+let LISTA = [], GERAL = true, editar = null, ORDENS = {};
 function nomeCompleto(u) { return [u.pnome, u.unome].filter(Boolean).join(' '); }
 function desenhar() {
   const q = norm($('#pesq') ? $('#pesq').value : '');
-  const l = LISTA.filter(u => !q || norm(u.numero + ' ' + nomeCompleto(u) + ' ' + u.perfil).includes(q));
+  const l = LISTA.filter(u => !q || norm(u.numero + ' ' + nomeCompleto(u) + ' ' + u.perfil + ' ordem ' + (ORDENS[u.numero] || '')).includes(q));
   const ativos = LISTA.filter(u => u.temEmail !== false && (u.admin || (u.ligado && GERAL))).length;
   $('#lista').innerHTML = l.map(u => {
     const semEmail = u.temEmail === false;
     const efetivo = !semEmail && (u.admin || (u.ligado && GERAL));
     return '<div class="u' + (efetivo ? '' : ' off') + '"><div class="q" data-ed="' + esc(u.numero) + '" title="Alterar o nome">' +
       '<b>' + esc(nomeCompleto(u) || '(sem nome)') + '<span class="selo' + (u.admin ? ' adm' : u.perfil === 'Comando' ? ' cmd' : '') + '">' + esc(u.perfil) + '</span></b>' +
-      '<small>nº ' + esc(u.numero) + ' · ' + (semEmail ? '<span class="estado off">Ainda sem email</span>' : '<span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>') +
-      (!semEmail && !u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome</small></div>' +
+      '<small>nº ' + esc(u.numero) + ' · ' + (ORDENS[u.numero] ? 'ordem ' + esc(ORDENS[u.numero]) : '<span class="estado off">sem nº de ordem</span>') + ' · ' + (semEmail ? '<span class="estado off">Ainda sem email</span>' : '<span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>') +
+      (!semEmail && !u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome / ordem</small></div>' +
       (semEmail ? '<span class="nota" style="font-size:12px;text-align:right">Falta o email<br>nos Autorizados</span>' : u.admin ? '<span class="nota" style="font-size:12px;text-align:right">Sempre<br>com acesso</span>' :
         '<label class="sw" title="Acesso de ' + esc(nomeCompleto(u) || 'nº ' + u.numero) + '"><input type="checkbox" data-sw="' + esc(u.numero) + '"' + (u.ligado ? ' checked' : '') +
         ' aria-label="Acesso do nº ' + esc(u.numero) + '"><span></span></label>') + '</div>';
@@ -122,15 +124,15 @@ function desenhar() {
 }
 async function carregar() {
   try {
-    const r = await chamar('admUtilizadores');
-    LISTA = r.utilizadores; GERAL = r.geral;
+    const [r, o] = await Promise.all([chamar('admUtilizadores'), chamar('escOrdens').catch(() => ({ ordens: {} }))]);
+    LISTA = r.utilizadores; GERAL = r.geral; ORDENS = o.ordens || {};
     $('#conteudo').innerHTML =
       '<div class="card geral" id="c-geral"><div class="txt" id="geral-txt"></div>' +
       '<label class="sw"><input type="checkbox" id="sw-geral" aria-label="Acesso geral"><span></span></label></div>' +
       '<p class="claro nota" id="resumo" style="margin:0 0 10px"></p>' +
       '<input class="pesq" id="pesq" type="search" placeholder="🔍 Procurar por nome ou número…" autocomplete="off">' +
       '<div id="lista"></div>' +
-      '<p class="claro nota">Toque no nome para o alterar. Desligar o acesso termina logo a sessão do militar e impede-o de voltar a entrar. Tudo fica registado na folha "Registo". Os nomes ficam na folha "Perfis".</p>';
+      '<p class="claro nota">Toque no nome para alterar o nome ou o nº de ordem (usado nas Escalas). Desligar o acesso termina logo a sessão do militar e impede-o de voltar a entrar. Tudo fica registado na folha "Registo". Os nomes ficam na folha "Perfis".</p>';
     $('#pesq').addEventListener('input', desenhar);
     $('#sw-geral').addEventListener('change', mudarGeral);
     $('#lista').addEventListener('change', mudarUm);
@@ -157,7 +159,7 @@ async function mudarGeral(e) {
 function abrirNome(num) {
   editar = LISTA.find(x => x.numero === num); if (!editar) return;
   $('#m-num').textContent = 'nº ' + editar.numero + ' · ' + editar.perfil;
-  $('#m-pnome').value = editar.pnome || ''; $('#m-unome').value = editar.unome || '';
+  $('#m-pnome').value = editar.pnome || ''; $('#m-unome').value = editar.unome || ''; $('#m-ordem').value = ORDENS[editar.numero] || '';
   $('#m-nome').hidden = false; setTimeout(() => $('#m-pnome').focus(), 50);
 }
 $('#m-cancelar').onclick = () => { $('#m-nome').hidden = true; };
@@ -165,7 +167,13 @@ $('#m-ok').onclick = async () => {
   const b = $('#m-ok'); b.disabled = true;
   try {
     const r = await chamar('admNome', { numero: editar.numero, pnome: $('#m-pnome').value.trim(), unome: $('#m-unome').value.trim() });
-    editar.pnome = r.pnome; editar.unome = r.unome; $('#m-nome').hidden = true; desenhar(); toast('Nome guardado');
+    editar.pnome = r.pnome; editar.unome = r.unome;
+    const ordem = $('#m-ordem').value.replace(/\D/g, '');
+    if (ordem !== (ORDENS[editar.numero] || '')) {
+      const o = await chamar('escOrdem', { numero: editar.numero, ordem });
+      if (o.ordem) ORDENS[editar.numero] = o.ordem; else delete ORDENS[editar.numero];
+    }
+    $('#m-nome').hidden = true; desenhar(); toast('Guardado');
     const s = sess();
     if (s && s.numero === editar.numero) { s.nome = nomeCompleto(r); try { localStorage.setItem('turno_sess', JSON.stringify(s)); } catch (e) {} }
   } catch (e) { toast(e.message); } finally { b.disabled = false; }
