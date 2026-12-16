@@ -16,6 +16,7 @@ const AJUDA = {
     ['Quem vê', 'Só o Administrador. Está no menu principal, no botão "Administração".'],
     ['Nomes', 'Toque no utilizador para escrever o primeiro e o último nome. O nome aparece no cabeçalho da TURNO. Os nomes ficam também na folha "Perfis".'],
     ['Ligar / desligar acesso', 'Cada utilizador tem um interruptor. Desligado: a sessão termina e não consegue voltar a entrar. Os Administradores ficam sempre com acesso.'],
+    ['Sem email', 'Quem está nos Autorizados sem email aparece na lista com "Ainda sem email" e sem interruptor: ainda não consegue entrar. Quando o email for escrito na folha Autorizados, o interruptor aparece e o militar pode fazer o "Primeiro acesso".'],
     ['Acesso geral', 'O interruptor de cima desliga todos de uma vez (exceto Administradores). Ao voltar a ligar, quem estava desligado individualmente continua desligado.']
   ],
   'Ocorrências': [
@@ -60,10 +61,12 @@ const AJUDA = {
     ['Funciona sem internet', 'Depois de entrar na TURNO, os Formulários Droga funcionam mesmo sem rede.']
   ],
   'Suspeitas': [
-    ['O que é', 'Registo de situações suspeitas: quando ocorreu, local (pin no mapa), descrição, pessoas identificadas e matrículas. Sem fotografias nesta versão.'],
+    ['O que é', 'Registo de situações suspeitas: título (é o nome que aparece na lista), quando ocorreu, local (pin no mapa), descrição, pessoas identificadas e matrículas. Sem fotografias nesta versão.'],
     ['Quem vê', 'Cada militar vê as que criou e aquelas a que lhe deram acesso. O Comando e o Administrador veem todas.'],
     ['Dar acesso', 'Ao criar (ou depois, em "👥 Acesso") indique até 4 militares. Eles recebem uma notificação e podem acrescentar informação.'],
     ['Acrescentar informação', 'Dentro da situação, carregue em "+ Acrescentar informação": texto e, se quiser, mais pessoas ou matrículas. Quem tem acesso recebe uma notificação.'],
+    ['Localização da informação', 'Ao acrescentar informação, em "Adicionar localização?" escolha Sim para indicar onde foi: escreva a morada (e carregue em Procurar) ou toque no mapa para marcar o ponto. A localização aparece junto dessa informação, com o botão 🧭 Direções, e no mapa da situação como um ponto laranja com o número da informação (o ponto vermelho "S" é a suspeita original). Quem a escreveu, o Comando e o Administrador podem corrigi-la depois em "✎ Corrigir localização".'],
+    ['Apagar uma informação', 'Quem escreveu a informação, o Comando e o Administrador podem apagá-la em "🗑 Apagar informação". Pede confirmação e não pode ser desfeito; fica registado no Registo quem apagou e o conteúdo apagado. As informações seguintes passam a ter o número seguinte mais baixo.'],
     ['Alertas', 'Ao guardar, as pessoas e matrículas são confrontadas com os alertas ativos. Se constar alguma, aparece um aviso vermelho. Confirme sempre em sistema oficial.']
   ],
   'DROGAS': [

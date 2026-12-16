@@ -1,5 +1,5 @@
 /* TURNO — service worker: rede primeiro (recebe atualizações), cache quando está sem internet. */
-const C = 'turno-v13';
+const C = 'turno-v15';
 const F = ["./", "./index.html", "./turno.js", "./ajuda.js", "./push.js", "./manifest.json", "./logo.png", "./favicon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./ocorrencias/", "./ocorrencias/intervenientes.js", "./ocorrencias/historico.js", "./fichas/", "./droga/", "./drogas/", "./suspeitas/", "./admin/", "./infocest/"];
 const OCR = ["./fichas/ocr/eng.traineddata.gz", "./fichas/ocr/por.traineddata.gz", "./fichas/ocr/worker.min.js"];
 self.addEventListener('install', e => {
@@ -22,7 +22,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (r.method !== 'GET') return;
-  e.respondWith(fetch(r).then(res => {
+  // pede sempre a versão atual ao servidor (o GitHub manda guardar as páginas 10 minutos no navegador);
+  // se o ficheiro não mudou, o servidor responde só "não mudou" e é rápido.
+  const atual = r.mode === 'navigate' ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : new Request(r, { cache: 'no-cache' });
+  e.respondWith(fetch(atual).then(res => {
     if (res.ok) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); }
     return res;
   }).catch(() => caches.match(r, { ignoreSearch: true })));
