@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="guias"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Fecho de Guias de Patrulha · TURNO</title>
+<style>
+  :root{--azul:#1a3c6e;--azul2:#24508f;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--ok:#1f6f43;--amarelo:#fff4d6}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+  button,input,select,textarea{font:inherit}
+  .topo{position:sticky;top:0;z-index:10;padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  .topo .l1{display:flex;align-items:center;gap:8px}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1;line-height:1.2}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .abas{display:flex;gap:8px;margin-bottom:14px}
+  .aba{flex:1;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:10px;font-weight:700;cursor:pointer}
+  .aba.on{background:#fff;color:var(--azul)}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:16px;color:var(--azul)}
+  .nota{font-size:13px;color:var(--cinza);margin:6px 0 0}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.peq{padding:6px 10px;font-size:13px}
+  .btn.verm{color:var(--verm);border-color:#e6b3ae}
+  .nav-dia{display:flex;align-items:center;gap:8px}
+  .nav-dia .seta{width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:#f5f7fa;font-size:20px;cursor:pointer;flex-shrink:0}
+  .nav-dia .seta:disabled{opacity:.35;cursor:default}
+  .nav-dia .dia{flex:1;text-align:center;min-width:0}
+  .nav-dia .dia b{display:block;font-size:17px;color:var(--azul)}
+  .nav-dia .dia small{color:var(--cinza)}
+  .escolher{display:flex;justify-content:center;margin-top:8px}
+  .escolher input{padding:7px 10px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  .servico{text-align:center;padding:14px 6px 4px}
+  .servico .grande{font-size:24px;font-weight:800;line-height:1.25}
+  .servico .ind{font-size:13px;color:var(--cinza)}
+  .servico .semserv{font-size:18px;font-weight:700;color:var(--cinza)}
+  .mil{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;font-size:14px;margin-top:6px}
+  .mil .eu{background:#ffe9a8;border-radius:6px;padding:0 5px;font-weight:800}
+  .estado{display:inline-block;font-size:12px;font-weight:800;border-radius:20px;padding:2px 10px}
+  .estado.fechada{background:#e3f4ea;color:var(--ok)} .estado.porfechar{background:var(--amarelo);color:#8a5a00} .estado.fora{background:#fdecea;color:var(--verm)}
+  .resumo{margin-top:12px;border-top:1px solid #eef1f5;padding-top:10px}
+  .resumo table{width:100%;border-collapse:collapse;font-size:14px}
+  .resumo th,.resumo td{text-align:left;padding:5px 4px;border-bottom:1px solid #eef1f5}
+  .resumo th{font-size:12px;color:var(--cinza);font-weight:700}
+  .resumo td.n,.resumo th.n{text-align:right;white-space:nowrap}
+  .quem{font-size:12.5px;color:var(--cinza);margin-top:8px}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .acoes.centro{justify-content:center}
+  label.r{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:8px 0 4px}
+  select,input[type=text],input[type=date]{width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  input.km{width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff;font-variant-numeric:tabular-nums}
+  input.mau{border-color:var(--verm);background:#fdecea}
+  .viat{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin:10px 0;background:#fafbfd}
+  .viat .cab{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--azul)}
+  .viat .kms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .viat .perc{font-size:12.5px;color:var(--cinza);margin-top:6px}
+  .viat .sug{font-size:12px;color:#8a5a00;margin-top:2px}
+  .erro{color:var(--verm);font-size:13.5px;font-weight:600;margin-top:8px}
+  .lista .item{border:1px solid var(--linha);border-radius:12px;padding:12px;margin:10px 0}
+  .lista .item .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .lista .item .t b{font-size:15px}
+  .lista .item .mil{justify-content:flex-start;font-size:13px}
+  .lista .item .form{margin-top:10px}
+  .contagem{font-size:13.5px;color:var(--cinza);margin:4px 0 0;text-align:center}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90%}
+  @media (max-width:420px){.servico .grande{font-size:21px}.viat .kms{gap:8px}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="l1"><div id="topo-esq"></div><h1>Fecho de Guias de Patrulha</h1></div>
+</header>
+<main>
+  <div class="abas" id="abas" hidden>
+    <button class="aba on" type="button" data-aba="fecho">Fecho da Guia</button>
+    <button class="aba" type="button" data-aba="verificacao">Verificação de guias</button>
+  </div>
+
+  <!-- ===================== FECHO DA GUIA ===================== -->
+  <section id="v-fecho">
+    <div class="card">
+      <div class="nav-dia">
+        <button class="seta" type="button" id="f-ant" aria-label="Dia anterior">◀</button>
+        <div class="dia"><b id="f-data"></b><small id="f-hoje"></small></div>
+        <button class="seta" type="button" id="f-seg" aria-label="Dia seguinte">▶</button>
+      </div>
+      <div class="escolher"><input type="date" id="f-escolher" aria-label="Escolher o dia"></div>
+      <div id="f-corpo"><p class="nota" style="text-align:center">A carregar…</p></div>
+    </div>
+  </section>
+
+  <!-- ===================== VERIFICAÇÃO (Comando / Admin) ===================== -->
+  <section id="v-verificacao" hidden>
+    <div class="card">
+      <div class="nav-dia">
+        <button class="seta" type="button" id="v-ant" aria-label="Dia anterior">◀</button>
+        <div class="dia"><b id="v-data"></b><small id="v-hoje"></small></div>
+        <button class="seta" type="button" id="v-seg" aria-label="Dia seguinte">▶</button>
+      </div>
+      <div class="escolher"><input type="date" id="v-escolher" aria-label="Escolher o dia"></div>
+      <p class="contagem" id="v-contagem"></p>
+      <div class="lista" id="v-lista"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../escalas/comum.js"></script>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const E = window.TURNO_escalas;
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+function toast(t, ms) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), ms || 2800); }
+async function chamar(acao, dados) {
+  const s = sess();
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: s && s.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { try { localStorage.removeItem('oc_token'); } catch (e) {} throw new Error(r.erro); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+const S = sess() || {};
+const GESTOR = !!(S.admin || S.comando);
+const OUTRO = 'Outro';
+
+/* ---------- auxiliares ---------- */
+function quando(s) {   // "2026-12-15 18:02:11" → "15/12/2026 às 18:02"
+  const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] + ' às ' + m[4] + ':' + m[5] : esc(s);
+}
+function km(n) { return Number(n).toLocaleString('pt-PT'); }
+function nomeViat(v) { return v.viatura === OUTRO ? (v.outro || 'Outro veículo') : v.viatura; }
+function rotuloDia(d) {
+  const h = E.hoje();
+  return d === h ? 'Hoje' : d === E.somarDias(h, -1) ? 'Ontem' : '';
+}
+function htmlMilitares(lista, minha) {
+  return '<div class="mil">' + (lista || []).map(m => '<span class="' + (m.ordem === minha ? 'eu' : '') + '">' + esc(m.ordem) + (m.nome ? ' — ' + esc(m.nome) : '') + '</span>').join('') + '</div>';
+}
+function htmlQuem(g) {
+  if (!g) return '';
+  const p = (num, ordem, nome) => 'nº ' + esc(ordem || num) + (nome ? ' (' + esc(nome) + ')' : '');
+  return '<div class="quem">Fechada por ' + p(g.por, g.porOrdem, g.porNome) + ' em ' + quando(g.em) +
+    (g.altPor ? '<br>Alterada por ' + p(g.altPor, g.altPorOrdem, g.altPorNome) + ' em ' + quando(g.altEm) : '') + '</div>';
+}
+function htmlResumo(g) {
+  const v = g.viaturas || [];
+  return '<div class="resumo"><table><thead><tr><th>Viatura</th><th class="n">KM Iniciais</th><th class="n">KM Finais</th><th class="n">Percorridos</th></tr></thead><tbody>' +
+    v.map(x => '<tr><td>' + esc(nomeViat(x)) + '</td><td class="n">' + km(x.kmi) + '</td><td class="n">' + km(x.kmf) + '</td><td class="n">' + km(x.kmf - x.kmi) + '</td></tr>').join('') +
+    '</tbody></table></div>' + htmlQuem(g);
+}
+
+/* ---------- formulário de viaturas (usado no Fecho e na Verificação) ----------
+   ctx = { data, chave, guia, kmSugeridos, viaturasLista, aoGravar } */
+function formulario(caixa, ctx) {
+  const lista = ctx.viaturasLista || ['L-2746', 'AA-46-VL', 'L-2119'];
+  const sug = ctx.kmSugeridos || {};
+  const linhas = ctx.guia && ctx.guia.viaturas && ctx.guia.viaturas.length
+    ? ctx.guia.viaturas.map(v => ({ viatura: v.viatura, outro: v.outro || '', kmi: String(v.kmi), kmf: String(v.kmf), auto: false }))
+    : [{ viatura: '', outro: '', kmi: '', kmf: '', auto: false }];
+  caixa.innerHTML = '<div class="viats"></div>' +
+    '<button class="btn peq" type="button" data-mais>+ Acrescentar viatura</button>' +
+    '<p class="erro" data-erro hidden></p>' +
+    '<div class="acoes"><button class="btn pri" type="button" data-gravar>' + (ctx.guia ? 'Gravar alterações' : 'Fechar guia') + '</button>' +
+    (ctx.cancelar ? '<button class="btn" type="button" data-cancelar>Cancelar</button>' : '') + '</div>';
+  const box = caixa.querySelector('.viats');
+  function desenhar() {
+    box.innerHTML = linhas.map((l, i) =>
+      '<div class="viat" data-i="' + i + '">' +
+      '<div class="cab"><span>' + (linhas.length > 1 ? 'Viatura ' + (i + 1) : 'Viatura') + '</span>' +
+      (linhas.length > 1 ? '<button class="btn peq verm" type="button" data-tirar="' + i + '">Remover</button>' : '') + '</div>' +
+      '<select data-c="viatura" aria-label="Viatura"><option value="">— Escolha a viatura —</option>' +
+      lista.map(m => '<option' + (l.viatura === m ? ' selected' : '') + '>' + esc(m) + '</option>').join('') +
+      '<option value="' + OUTRO + '"' + (l.viatura === OUTRO ? ' selected' : '') + '>Outro veículo</option></select>' +
+      '<div' + (l.viatura === OUTRO ? '' : ' hidden') + '><label class="r">Qual veículo?</label><input type="text" data-c="outro" maxlength="60" value="' + esc(l.outro) + '" placeholder="Ex.: matrícula ou viatura do Destacamento"></div>' +
+      '<div class="kms"><div><label class="r">KM Iniciais</label><input class="km" data-c="kmi" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + esc(l.kmi) + '"></div>' +
+      '<div><label class="r">KM Finais</label><input class="km" data-c="kmf" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + esc(l.kmf) + '"></div></div>' +
+      '<div class="sug" data-sug' + (l.auto ? '' : ' hidden') + '>KM Iniciais preenchidos com os KM Finais da última guia desta viatura. Pode alterar.</div>' +
+      '<div class="perc" data-perc></div></div>').join('');
+    linhas.forEach((l, i) => percorridos(i));
+  }
+  const num = s => String(s || '').replace(/[\s.]/g, '');
+  function percorridos(i) {
+    const d = box.querySelector('[data-i="' + i + '"]'); if (!d) return;
+    const a = num(linhas[i].kmi), b = num(linhas[i].kmf), p = d.querySelector('[data-perc]');
+    const ok = /^\d+$/.test(a) && /^\d+$/.test(b);
+    p.textContent = ok ? (+b >= +a ? 'Percorridos: ' + km(+b - +a) + ' km' : 'Os KM Finais são menores do que os KM Iniciais.') : '';
+    p.style.color = ok && +b < +a ? 'var(--verm)' : '';
+    d.querySelector('[data-c=kmf]').classList.toggle('mau', ok && +b < +a);
+  }
+  box.addEventListener('input', ev => {
+    const d = ev.target.closest('.viat'); if (!d) return;
+    const i = +d.dataset.i, c = ev.target.dataset.c; if (!c) return;
+    linhas[i][c] = ev.target.value;
+    if (c === 'kmi') { linhas[i].auto = false; d.querySelector('[data-sug]').hidden = true; }
+    if (c === 'kmi' || c === 'kmf') percorridos(i);
+  });
+  box.addEventListener('change', ev => {
+    if (ev.target.dataset.c !== 'viatura') return;
+    const d = ev.target.closest('.viat'), i = +d.dataset.i, l = linhas[i];
+    l.viatura = ev.target.value;
+    if (l.viatura !== OUTRO && sug[l.viatura] != null && (!l.kmi || l.auto)) { l.kmi = String(sug[l.viatura]); l.auto = true; }
+    else if (l.auto && (l.viatura === OUTRO || sug[l.viatura] == null)) { l.kmi = ''; l.auto = false; }
+    desenhar();
+    const alvo = box.querySelector('[data-i="' + i + '"] [data-c=' + (l.viatura === OUTRO ? 'outro' : (l.kmi ? 'kmf' : 'kmi')) + ']');
+    if (alvo) alvo.focus();
+  });
+  box.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-tirar]'); if (!t) return;
+    linhas.splice(+t.dataset.tirar, 1); desenhar();
+  });
+  caixa.querySelector('[data-mais]').onclick = () => { if (linhas.length >= 6) { toast('Máximo de 6 viaturas.'); return; } linhas.push({ viatura: '', outro: '', kmi: '', kmf: '', auto: false }); desenhar(); };
+  if (ctx.cancelar) caixa.querySelector('[data-cancelar]').onclick = ctx.cancelar;
+  const erro = caixa.querySelector('[data-erro]');
+  caixa.querySelector('[data-gravar]').onclick = async ev => {
+    erro.hidden = true;
+    const n = i => linhas.length > 1 ? ' (viatura ' + (i + 1) + ')' : '';
+    for (let i = 0; i < linhas.length; i++) {
+      const l = linhas[i], a = num(l.kmi), b = num(l.kmf);
+      let m = '';
+      if (!l.viatura) m = 'Escolha a viatura' + n(i) + '.';
+      else if (l.viatura === OUTRO && !l.outro.trim()) m = 'Escreva qual é o outro veículo' + n(i) + '.';
+      else if (!/^\d{1,7}$/.test(a)) m = 'Preencha os KM Iniciais' + n(i) + ' só com algarismos.';
+      else if (!/^\d{1,7}$/.test(b)) m = 'Preencha os KM Finais' + n(i) + ' só com algarismos.';
+      else if (+b < +a) m = 'Os KM Finais' + n(i) + ' não podem ser menores do que os KM Iniciais.';
+      if (m) { erro.textContent = m; erro.hidden = false; return; }
+    }
+    const btn = ev.currentTarget; btn.disabled = true;
+    try {
+      const d = { data: ctx.data, viaturas: linhas.map(l => ({ viatura: l.viatura, outro: l.viatura === OUTRO ? l.outro.trim() : '', kmi: num(l.kmi), kmf: num(l.kmf) })) };
+      if (ctx.chave) d.chave = ctx.chave;
+      if (ctx.guia) d.id = ctx.guia.id;
+      await chamar('guiaGravar', d);
+      toast(ctx.guia ? 'Alterações gravadas.' : 'Guia fechada.', 3000);
+      ctx.aoGravar && ctx.aoGravar();
+    } catch (e) { erro.textContent = e.message; erro.hidden = false; }
+    finally { btn.disabled = false; }
+  };
+  desenhar();
+}
+
+/* ---------- navegação por dias (sem dias futuros) ---------- */
+function navegacao(pref, aoMudar) {
+  const st = { dia: E.hoje() };
+  const ir = d => { const h = E.hoje(); if (d > h) d = h; st.dia = d; mostrar(); aoMudar(d); };
+  function mostrar() {
+    const h = E.hoje();
+    $('#' + pref + '-data').textContent = E.dataLonga(st.dia);
+    $('#' + pref + '-hoje').textContent = rotuloDia(st.dia);
+    $('#' + pref + '-seg').disabled = st.dia >= h;
+    const i = $('#' + pref + '-escolher'); i.max = h; i.value = st.dia;
+  }
+  $('#' + pref + '-ant').onclick = () => ir(E.somarDias(st.dia, -1));
+  $('#' + pref + '-seg').onclick = () => ir(E.somarDias(st.dia, 1));
+  $('#' + pref + '-escolher').onchange = e => { if (/^\d{4}-\d\d-\d\d$/.test(e.target.value)) ir(e.target.value); };
+  st.ir = ir; st.mostrar = mostrar;
+  return st;
+}
+
+/* ===================== FECHO DA GUIA ===================== */
+let pedF = 0;
+const NF = navegacao('f', d => carregarFecho(d));
+async function carregarFecho(d) {
+  const n = ++pedF, box = $('#f-corpo');
+  box.innerHTML = '<p class="nota" style="text-align:center">A carregar…</p>';
+  let r;
+  try { r = await chamar('guiaDia', { data: d }); }
+  catch (e) { if (n === pedF) box.innerHTML = '<p class="nota" style="text-align:center;color:var(--verm)">' + esc(e.message) + '</p>'; return; }
+  if (n !== pedF) return;
+  const vazio = (t, s) => { box.innerHTML = '<div class="servico"><div class="semserv">' + esc(t) + '</div>' + (s ? '<p class="nota">' + esc(s) + '</p>' : '') + '</div>'; };
+  if (!r.minhaOrdem) return vazio('Nº de ordem não registado', 'Peça ao Administrador para registar o seu número de ordem na Administração da TURNO.');
+  if (!r.existeEscala) return vazio('Ainda não há escala para este dia');
+  if (!r.servico) return vazio('Sem serviço de patrulha neste dia', 'O Fecho da Guia é só para Patrulha, Patrulha às Ocorrências e Notificações.');
+  box.innerHTML = '<div class="servico"><div class="grande">' + esc(r.servicoTexto) + '</div>' +
+    (r.servico.ind ? '<div class="ind">' + esc(r.servico.ind) + '</div>' : '') +
+    htmlMilitares(r.militares, r.minhaOrdem) +
+    '<div style="margin-top:10px"><span class="estado ' + (r.guia ? 'fechada">Guia fechada' : 'porfechar">Guia por fechar') + '</span></div></div>' +
+    '<div id="f-guia"></div>';
+  const g = $('#f-guia');
+  const ctx = { data: r.data, guia: r.guia, kmSugeridos: r.kmSugeridos, viaturasLista: r.viaturasLista, aoGravar: () => carregarFecho(d) };
+  if (r.guia) {
+    g.innerHTML = htmlResumo(r.guia) + '<div class="acoes"><button class="btn" type="button" id="f-editar">✏️ Editar</button></div>';
+    $('#f-editar').onclick = () => {
+      g.innerHTML = '<h2 style="margin-top:14px">Editar guia</h2><div id="f-form"></div>';
+      formulario($('#f-form'), Object.assign(ctx, { cancelar: () => carregarFecho(d) }));
+    };
+  } else {
+    g.innerHTML = '<div id="f-form" style="margin-top:6px"></div>';
+    formulario($('#f-form'), ctx);
+  }
+}
+
+/* ===================== VERIFICAÇÃO DE GUIAS ===================== */
+let pedV = 0;
+const NV = navegacao('v', d => carregarLista(d));
+async function carregarLista(d) {
+  const n = ++pedV, box = $('#v-lista');
+  box.innerHTML = '<p class="nota" style="text-align:center">A carregar…</p>'; $('#v-contagem').textContent = '';
+  let r;
+  try { r = await chamar('guiaLista', { data: d }); }
+  catch (e) { if (n === pedV) box.innerHTML = '<p class="nota" style="text-align:center;color:var(--verm)">' + esc(e.message) + '</p>'; return; }
+  if (n !== pedV) return;
+  if (!r.existeEscala && !r.servicos.length) { box.innerHTML = '<p class="nota" style="text-align:center">Ainda não há escala para este dia.</p>'; return; }
+  if (!r.servicos.length) { box.innerHTML = '<p class="nota" style="text-align:center">Não há serviços de patrulha neste dia.</p>'; return; }
+  const fechadas = r.servicos.filter(s => s.guia && !s.foraDaEscala).length, total = r.servicos.filter(s => !s.foraDaEscala).length;
+  $('#v-contagem').textContent = fechadas + ' de ' + total + ' guia' + (total === 1 ? '' : 's') + ' fechada' + (total === 1 ? '' : 's');
+  box.innerHTML = r.servicos.map((s, i) => {
+    const est = s.foraDaEscala ? '<span class="estado fora">Serviço já não está na escala</span>'
+      : s.guia ? '<span class="estado fechada">Fechada</span>' : '<span class="estado porfechar">Por fechar</span>';
+    return '<div class="item" data-i="' + i + '"><div class="t"><div><b>' + esc(s.servicoTexto) + '</b>' +
+      (s.servico && s.servico.ind ? '<div class="nota" style="margin:0">' + esc(s.servico.ind) + '</div>' : '') + '</div>' + est + '</div>' +
+      htmlMilitares(s.militares, '') +
+      (s.guia ? htmlResumo(s.guia) : '') +
+      (s.foraDaEscala ? '' : '<div class="acoes"><button class="btn peq" type="button" data-abrir="' + i + '">' + (s.guia ? '✏️ Editar' : 'Fechar guia') + '</button></div>') +
+      '<div class="form" hidden></div></div>';
+  }).join('');
+  box.onclick = ev => {
+    const b = ev.target.closest('[data-abrir]'); if (!b) return;
+    const i = +b.dataset.abrir, s = r.servicos[i], it = box.querySelector('.item[data-i="' + i + '"]'), f = it.querySelector('.form');
+    b.hidden = true; f.hidden = false;
+    formulario(f, { data: r.data, chave: s.chave, guia: s.guia, kmSugeridos: s.kmSugeridos, viaturasLista: r.viaturasLista,
+      aoGravar: () => carregarLista(d), cancelar: () => { f.hidden = true; f.innerHTML = ''; b.hidden = false; } });
+  };
+}
+
+/* ===================== abas e arranque ===================== */
+function mostrarAba(a) {
+  if (a === 'verificacao' && !GESTOR) a = 'fecho';
+  $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+  $('#v-fecho').hidden = a !== 'fecho'; $('#v-verificacao').hidden = a !== 'verificacao';
+  if (a === 'verificacao' && !mostrarAba.v) { mostrarAba.v = 1; NV.ir(E.hoje()); }
+  if (location.hash !== '#' + a) history.replaceState(null, '', '#' + a);
+}
+$$('.aba').forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
+(function () {
+  if (!S.token) return;
+  $('#abas').hidden = !GESTOR;
+  NF.ir(E.hoje());
+  mostrarAba(location.hash === '#verificacao' ? 'verificacao' : 'fecho');
+})();
+</script>
+</body>
+</html>
