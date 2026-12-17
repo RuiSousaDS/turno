@@ -75,6 +75,33 @@
   .modal iframe{width:100%;height:100%;border:0;background:#fff}
   .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:90%}
   #login-msg{display:none}
+  /* trocas e escala completa (V1.8.0) */
+  .servico .trocanota{font-size:12.5px;color:var(--cinza);margin-top:2px}
+  .pedido{background:#eef4ff;border:1px solid #b9cdf0;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;text-align:left}
+  .pedido .acoes-c{justify-content:flex-start;margin-top:8px}
+  .btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.verm{color:var(--verm);border-color:#e6b3ae}
+  .completa .grupo{margin:12px 0 0}
+  .completa .grupo>b{display:block;font-size:13px;color:#fff;background:var(--azul);border-radius:8px;padding:5px 10px;margin-bottom:6px}
+  .completa .ln{display:grid;grid-template-columns:150px 1fr;gap:8px;padding:5px 2px;border-bottom:1px solid #eef1f5;font-size:13.5px}
+  .completa .ln .et{font-weight:600}
+  .completa .ln .et small{display:block;font-weight:400;color:var(--cinza)}
+  .completa .nums{display:flex;flex-wrap:wrap;gap:4px 10px}
+  .num{white-space:nowrap}
+  .num.eu{background:#ffe9a8;border-radius:6px;padding:0 5px;font-weight:800}
+  .num s{color:#9aa3b2;margin-right:3px}
+  .num small{color:#8a5a00;font-weight:700;margin-left:3px}
+  .tr{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13.5px}
+  .tr .est{display:inline-block;font-size:11.5px;font-weight:800;border-radius:20px;padding:1px 8px;margin-left:4px}
+  .est.aceite{background:#e3f4ea;color:var(--ok)} .est.pendente{background:var(--amarelo);color:#8a5a00}
+  .est.recusada{background:#eee;color:#666} .est.rever{background:#fdecea;color:var(--verm)}
+  .tr .quem{font-size:12px;color:var(--cinza)}
+  .tr .acoes-c{justify-content:flex-start;margin-top:6px}
+  .m-form{position:fixed;inset:0;z-index:40;background:rgba(10,20,40,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+  .m-form .caixa{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
+  .m-form h3{margin:0 0 6px;color:var(--azul)}
+  .m-form select{width:100%;padding:9px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  @media (max-width:480px){.completa .ln{grid-template-columns:1fr;gap:2px}}
   @media (max-width:480px){.lin{grid-template-columns:1fr}.avisonum{grid-column:1}.servico .grande{font-size:23px}}
 </style>
 </head>
@@ -98,12 +125,19 @@
         <button class="seta" type="button" id="c-seg" aria-label="Dia seguinte">▶</button>
       </div>
       <div class="servico" id="c-servico"><p class="nota">A carregar…</p></div>
+      <div id="c-pedidos"></div>
+      <div class="acoes-c">
+        <button class="btn peq" type="button" id="c-trocar" hidden>🔁 Trocar serviço</button>
+        <button class="btn peq" type="button" id="c-passar" hidden>💶 Passar gratificado</button>
+      </div>
       <div class="acoes-c">
         <button class="btn peq" type="button" id="c-irhoje" hidden>Voltar a hoje</button>
         <button class="btn peq" type="button" id="c-ver" hidden>📄 Ver escala completa</button>
       </div>
       <p class="nota" id="c-info" style="text-align:center"></p>
     </div>
+    <div class="card completa" id="c-completa" hidden></div>
+    <div class="card" id="c-trocas" hidden></div>
   </section>
 
   <!-- ===================== INSERIR ===================== -->
@@ -143,6 +177,17 @@
   </section>
   <p id="login-msg"></p>
 </main>
+
+<div class="m-form" id="m-troca" hidden><div class="caixa" role="dialog" aria-modal="true">
+  <h3 id="t-tit">Trocar serviço</h3>
+  <p class="nota" id="t-dia"></p>
+  <div id="t-quem-bloco"><label class="r" for="t-quem">Militar que troca</label><select id="t-quem"></select></div>
+  <label class="r" for="t-meu" id="t-meu-et">O seu serviço</label><select id="t-meu"></select>
+  <label class="r" for="t-outro" id="t-outro-et">Trocar com</label><select id="t-outro"></select>
+  <div id="t-dele-bloco"><label class="r" for="t-dele">Serviço dele que fica para si</label><select id="t-dele"></select></div>
+  <p class="nota" id="t-nota">O pedido só vale depois de o outro militar aceitar. Ele recebe uma notificação.</p>
+  <div class="acoes-c" style="justify-content:flex-end"><button class="btn" type="button" id="t-cancelar">Cancelar</button><button class="btn pri" type="button" id="t-ok">Enviar pedido</button></div>
+</div></div>
 
 <div class="modal" id="m-ver" hidden>
   <div class="barra"><b id="m-ver-tit">Escala completa</b><button class="btn peq" type="button" id="m-ver-fechar">Fechar ✕</button></div>
@@ -216,6 +261,8 @@ async function carregarDia(d) {
 function desenharDia(r) {
   ATUAL = r;
   const box = $('#c-servico');
+  ['#c-trocar', '#c-passar', '#c-completa', '#c-trocas'].forEach(s => { $(s).hidden = true; });
+  $('#c-pedidos').innerHTML = '';
   if (!r.existe) { box.innerHTML = '<div class="semserv">Escala ainda não inserida</div>'; return; }
   if (!r.minhaOrdem) {
     box.innerHTML = '<div class="semserv">Nº de ordem não registado</div><p class="nota">Peça ao Administrador para registar o seu número de ordem na Administração da TURNO.</p>';
@@ -232,11 +279,176 @@ function desenharDia(r) {
     s.remunerado.forEach(l => {
       h += '<div class="rem">' + esc(E.textoLinha(l)) + (l.missao ? '<small>' + esc(l.missao) + '</small>' : '') + '</div>';
     });
+    h += notasTroca(r);
     box.innerHTML = h + '<p class="nota">Nº de ordem ' + esc(r.minhaOrdem) + '</p>';
   }
+  desenharTrocas(r);
   $('#c-ver').hidden = !r.temFicheiro;
   $('#c-info').textContent = r.inseridaPor ? 'Escala inserida por ' + r.inseridaPor + (r.inseridaEm ? ' em ' + r.inseridaEm : '') : '';
 }
+/* ---------- trocas de serviço e passagens de gratificado (V1.8.0) ---------- */
+const nomeO = (r, o) => (r.nomes && r.nomes[o]) || '';
+const quemO = (r, o) => 'nº ' + o + (nomeO(r, o) ? ' (' + nomeO(r, o) + ')' : '');
+const textoS = l => l ? E.textoLinha(l) : 'sem serviço';
+/** linhas da escala (já com as trocas aceites) em que está o nº de ordem */
+function linhasDe(r, o, grat) {
+  return ((r.escala && r.escala.linhas) || []).filter(l => (l.nums || []).indexOf(o) >= 0 && (grat ? l.servico === 'Gratificado' : l.servico !== 'Gratificado'));
+}
+function notasTroca(r) {
+  const m = r.minhaOrdem, out = [];
+  (r.trocas || []).filter(t => t.estado === 'aceite' && (t.oa === m || t.ob === m)).forEach(t => {
+    const outro = t.oa === m ? t.ob : t.oa;
+    if (t.tipo === 'troca') out.push('Troca com ' + quemO(r, outro));
+    else if (t.ob === m) out.push(textoS(t.la) + ': passado por ' + quemO(r, t.oa));
+    else out.push(textoS(t.la) + ': passado ao ' + quemO(r, t.ob));
+  });
+  return out.map(x => '<div class="trocanota">' + esc(x) + '</div>').join('');
+}
+function descTroca(r, t) {
+  if (t.tipo === 'troca') return '🔁 ' + quemO(r, t.oa) + ' — ' + textoS(t.la) + '  ⇄  ' + quemO(r, t.ob) + ' — ' + textoS(t.lb);
+  return '💶 ' + textoS(t.la) + (t.la && t.la.missao ? ' (' + t.la.missao + ')' : '') + ': ' + quemO(r, t.oa) + ' → ' + quemO(r, t.ob);
+}
+const EST = { aceite: 'Aceite', pendente: 'Pendente', recusada: 'Recusada', rever: 'A rever' };
+function desenharTrocas(r) {
+  const m = r.minhaOrdem;
+  // pedidos para mim
+  $('#c-pedidos').innerHTML = (r.trocas || []).filter(t => t.podeResponder).map(t =>
+    '<div class="pedido">📩 <b>' + esc(quemO(r, t.oa)) + '</b> ' +
+    (t.tipo === 'troca' ? 'pede-lhe uma troca: fica com <b>' + esc(textoS(t.la)) + '</b> e dá <b>' + esc(textoS(t.lb)) + '</b>.'
+      : 'quer passar-lhe o <b>' + esc(textoS(t.la)) + '</b>' + (t.la && t.la.missao ? ' (' + esc(t.la.missao) + ')' : '') + '.') +
+    '<div class="acoes-c"><button class="btn peq ok" type="button" data-aceitar="' + esc(t.id) + '">Aceitar</button>' +
+    '<button class="btn peq verm" type="button" data-recusar="' + esc(t.id) + '">Recusar</button></div></div>').join('');
+  // botões
+  const gestor = !!r.gestor;
+  $('#c-trocar').hidden = !(gestor || (m && linhasDe(r, m, false).length));
+  $('#c-passar').hidden = !(gestor || (m && linhasDe(r, m, true).length));
+  // escala completa (só de consulta)
+  $('#c-completa').innerHTML = '<h2>Escala completa do dia</h2><p class="nota">Só de consulta. Já inclui as trocas aceites.</p>' + escalaCompleta(r);
+  $('#c-completa').hidden = false;
+  // trocas do dia
+  const ts = r.trocas || [];
+  $('#c-trocas').hidden = false;
+  $('#c-trocas').innerHTML = '<h2>Trocas deste dia</h2>' + (ts.length ? ts.map(t =>
+    '<div class="tr">' + esc(descTroca(r, t)) + ' <span class="est ' + t.estado + '">' + EST[t.estado] + '</span>' +
+    (t.motivo ? '<div class="quem" style="color:var(--verm)">' + esc(t.motivo) + '</div>' : '') +
+    '<div class="quem">Pedida por ' + esc(t.pedidaPorNome || ('nº ' + t.pedidaPor)) + (t.criada ? ' em ' + esc(t.criada) : '') + '</div>' +
+    ((t.podeResponder || t.podeGerir) ? '<div class="acoes-c">' +
+      (t.podeResponder ? '<button class="btn peq ok" type="button" data-aceitar="' + esc(t.id) + '">Aceitar</button><button class="btn peq verm" type="button" data-recusar="' + esc(t.id) + '">Recusar</button>' : '') +
+      (t.podeGerir ? '<button class="btn peq" type="button" data-editar="' + esc(t.id) + '">✎ Editar</button><button class="btn peq verm" type="button" data-apagar="' + esc(t.id) + '">🗑 Apagar</button>' : '') +
+      '</div>' : '') + '</div>').join('') : '<p class="nota">Não há trocas neste dia.</p>');
+}
+const SECCOES = [
+  ['Atendimento ao Público', l => l.servico === 'Atendimento'],
+  ['Patrulhas às Ocorrências', l => l.servico === 'Patrulha às Ocorrências'],
+  ['Situações Diversas', l => ['Atendimento', 'Patrulha às Ocorrências', 'Gratificado', 'Patrulha'].indexOf(l.servico) < 0],
+  ['Gratificados (serviço remunerado)', l => l.servico === 'Gratificado'],
+  ['Patrulhas Gerais', l => l.servico === 'Patrulha']];
+function escalaCompleta(r) {
+  const L = ((r.escala && r.escala.linhas) || []).filter(l => (l.nums || []).length);
+  const ord = (a, b) => (a.inicio || '99').localeCompare(b.inicio || '99');
+  return SECCOES.map(([tit, f]) => {
+    const ls = L.filter(f);
+    if (!ls.length) return '';
+    if (tit !== 'Situações Diversas') ls.sort(ord);
+    return '<div class="grupo"><b>' + esc(tit) + '</b>' + ls.map(l => {
+      const t = E.horario(l);
+      let et = l.servico === 'Licença' ? (l.sub || 'Licença') : l.servico;
+      if (l.servico === 'Atendimento' || l.servico === 'Patrulha às Ocorrências') et = t || et;
+      const sub = (l.servico === 'Patrulha às Ocorrências' && l.ind) ? l.ind :
+        (l.servico === 'Gratificado' || l.servico === 'Patrulha') ? [t, l.missao].filter(Boolean).join(' · ') : (l.servico === 'Motociclo' ? t : '');
+      if (l.servico === 'Gratificado' || l.servico === 'Patrulha') et = l.servico === 'Gratificado' ? 'Gratificado' : 'Patrulha';
+      const subs = {}; (l.subs || []).forEach(x => { subs[x.novo] = x; });
+      const nums = l.nums.map(n => {
+        const x = subs[n], nm = nomeO(r, n);
+        return '<span class="num' + (n === r.minhaOrdem ? ' eu' : '') + '">' + (x ? '<s>' + esc(x.antigo) + '</s>' : '') +
+          esc(n) + (nm ? ' — ' + esc(nm) : '') + (x ? '<small>troca</small>' : '') + '</span>';
+      }).join('');
+      return '<div class="ln"><div class="et">' + esc(et) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div><div class="nums">' + nums + '</div></div>';
+    }).join('') + '</div>';
+  }).join('');
+}
+async function acaoTroca(acao, dados, msg) {
+  try { await chamar(acao, dados); toast(msg, 3500); delete CACHE[DIA]; carregarDia(DIA); }
+  catch (e) { toast(e.message, 4500); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-aceitar],[data-recusar],[data-apagar],[data-editar]');
+  if (!b || !ATUAL) return;
+  if (b.dataset.aceitar) acaoTroca('escTrocaResponder', { id: b.dataset.aceitar, aceitar: true }, 'Troca aceite. A escala já mostra o serviço novo.');
+  else if (b.dataset.recusar) { if (confirm('Recusar este pedido?')) acaoTroca('escTrocaResponder', { id: b.dataset.recusar, aceitar: false }, 'Pedido recusado.'); }
+  else if (b.dataset.apagar) { if (confirm('Apagar esta troca? Se estava aceite, os dois militares voltam ao serviço anterior.')) acaoTroca('escTrocaApagar', { id: b.dataset.apagar }, 'Troca apagada.'); }
+  else if (b.dataset.editar) abrirTroca((ATUAL.trocas || []).find(t => t.id === b.dataset.editar));
+});
+
+/* janela de pedido (nova ou editar) */
+let TR = null;
+const chaveL = l => l ? [l.servico, l.sub || '', l.inicio || '', l.fim || '', l.missao || ''].join('|') : '';
+function opcoesLinhas(ls, extra) {
+  const lista = ls.slice();
+  if (extra && !lista.some(l => chaveL(l) === chaveL(extra))) lista.push(extra);
+  return lista;
+}
+function abrirTroca(t, tipo) {
+  const r = ATUAL; if (!r || !r.existe) return;
+  tipo = t ? t.tipo : tipo;
+  TR = { t: t || null, tipo };
+  $('#t-tit').textContent = (t ? 'Alterar ' : '') + (tipo === 'troca' ? 'troca de serviço' : 'passagem de gratificado');
+  $('#t-tit').textContent = $('#t-tit').textContent.charAt(0).toUpperCase() + $('#t-tit').textContent.slice(1);
+  $('#t-dia').textContent = E.dataLonga(DIA) + (t ? ' — depois de alterar, volta a precisar de ser aceite.' : '');
+  const ordens = Object.keys(r.nomes || {}).sort((a, b) => +a - +b);
+  const opt = (o, sel) => '<option value="' + esc(o) + '"' + (o === sel ? ' selected' : '') + '>' + esc(o + (nomeO(r, o) ? ' — ' + nomeO(r, o) : '')) + '</option>';
+  const a0 = t ? t.oa : r.minhaOrdem;
+  $('#t-quem-bloco').hidden = !r.gestor;
+  $('#t-quem').innerHTML = ordens.map(o => opt(o, a0)).join('');
+  $('#t-meu-et').textContent = tipo === 'troca' ? 'Serviço a trocar' : 'Gratificado a passar';
+  $('#t-outro-et').textContent = tipo === 'troca' ? 'Trocar com' : 'Passar para';
+  $('#t-dele-bloco').hidden = tipo !== 'troca';
+  $('#t-ok').textContent = t ? 'Guardar alteração' : 'Enviar pedido';
+  encherTroca(t ? t.ob : '');
+  $('#m-troca').hidden = false;
+}
+function encherTroca(obSel) {
+  const r = ATUAL, t = TR.t, grat = TR.tipo === 'gratificado';
+  const oa = $('#t-quem').value || r.minhaOrdem;
+  const meus = opcoesLinhas(linhasDe(r, oa, grat), t && t.oa === oa ? t.la : null);
+  $('#t-meu').innerHTML = meus.length ? meus.map((l, i) => '<option value="' + i + '"' + (t && chaveL(l) === chaveL(t.la) ? ' selected' : '') + '>' +
+    esc(textoS(l) + (l.missao ? ' · ' + l.missao : l.ind ? ' · ' + l.ind : '')) + '</option>').join('') : '<option value="">' + (grat ? 'Sem gratificado neste dia' : 'Sem serviço neste dia') + '</option>';
+  $('#t-meu').dataset.l = JSON.stringify(meus);
+  const ordens = Object.keys(r.nomes || {}).filter(o => o !== oa).sort((a, b) => +a - +b);
+  $('#t-outro').innerHTML = '<option value="">— escolha o militar —</option>' + ordens.map(o => '<option value="' + esc(o) + '"' + (o === obSel ? ' selected' : '') + '>' + esc(o + (nomeO(r, o) ? ' — ' + nomeO(r, o) : '')) + '</option>').join('');
+  encherDele();
+}
+function encherDele() {
+  const r = ATUAL, t = TR.t, ob = $('#t-outro').value;
+  if (TR.tipo !== 'troca') return;
+  if (!ob) { $('#t-dele').innerHTML = '<option value="">— escolha primeiro o militar —</option>'; $('#t-dele').dataset.l = '[]'; return; }
+  const dele = opcoesLinhas(linhasDe(r, ob, false), t && t.ob === ob ? t.lb : null);
+  $('#t-dele').innerHTML = dele.length ? dele.map((l, i) => '<option value="' + i + '"' + (t && chaveL(l) === chaveL(t.lb) ? ' selected' : '') + '>' +
+    esc(textoS(l) + (l.ind ? ' · ' + l.ind : '')) + '</option>').join('') : '<option value="">Sem serviço neste dia (fica sem serviço)</option>';
+  $('#t-dele').dataset.l = JSON.stringify(dele);
+}
+$('#t-quem').addEventListener('change', () => encherTroca(''));
+$('#t-outro').addEventListener('change', encherDele);
+$('#t-cancelar').onclick = () => { $('#m-troca').hidden = true; };
+$('#t-ok').onclick = async () => {
+  const meus = JSON.parse($('#t-meu').dataset.l || '[]'), la = meus[+$('#t-meu').value];
+  if (!la) { toast(TR.tipo === 'troca' ? 'Esse militar não tem serviço neste dia para trocar.' : 'Esse militar não tem gratificado neste dia.'); return; }
+  const ob = $('#t-outro').value;
+  if (!ob) { toast('Escolha o militar.'); return; }
+  const dele = JSON.parse($('#t-dele').dataset.l || '[]'), lb = TR.tipo === 'troca' && $('#t-dele').value !== '' ? dele[+$('#t-dele').value] : null;
+  const d = { data: DIA, tipo: TR.tipo, la, ob, lb: lb || '', id: TR.t ? TR.t.id : '' };
+  if (ATUAL.gestor) d.oa = $('#t-quem').value;
+  const b = $('#t-ok'); b.disabled = true;
+  try {
+    await chamar('escTrocaGravar', d);
+    $('#m-troca').hidden = true;
+    toast('Pedido enviado a ' + quemO(ATUAL, ob) + '. Só vale depois de ' + (nomeO(ATUAL, ob) ? nomeO(ATUAL, ob).split(' ')[0] : 'ele') + ' aceitar.', 4500);
+    delete CACHE[DIA]; carregarDia(DIA);
+  } catch (e) { toast(e.message, 4500); } finally { b.disabled = false; }
+};
+$('#c-trocar').onclick = () => abrirTroca(null, 'troca');
+$('#c-passar').onclick = () => abrirTroca(null, 'gratificado');
+
 $('#c-ant').onclick = () => carregarDia(E.somarDias(DIA, -1));
 $('#c-seg').onclick = () => carregarDia(E.somarDias(DIA, 1));
 $('#c-irhoje').onclick = () => carregarDia(E.hoje());
@@ -388,11 +600,20 @@ async function verExiste() {
     const r = await chamar('escDia', { data: d });
     if (n !== existeN) return;
     EXISTE = r.existe ? r : null;
+    const gravada = r.escalaOriginal || r.escala;
     if (r.existe) {
-      $('#i-existe').innerHTML = '⚠️ Já existe escala gravada para ' + esc(E.dataLonga(d)) + (r.inseridaPor ? ' (por ' + esc(r.inseridaPor) + ')' : '') +
-        '. Ao gravar, é substituída. <button class="btn peq" type="button" id="i-carregar">Carregar para alterar</button>';
-      $('#i-carregar').onclick = () => { preencher(r.escala); toast('Escala gravada carregada. A fotografia anterior mantém-se se não carregar outra.'); };
-    }
+      if (!LIDA && !A_LER) {
+        // campos preenchidos com a escala já gravada (sem as trocas), para alterar à mão
+        $('#i-avisos').innerHTML = ''; preencher(gravada);
+        $('#i-existe').innerHTML = '✏️ Escala de ' + esc(E.dataLonga(d)) + ' já gravada' + (r.inseridaPor ? ' (por ' + esc(r.inseridaPor) + ')' : '') +
+          '. Os campos abaixo mostram-na: altere o que for preciso e carregue em <b>Gravar escala</b>. ' +
+          (r.temFicheiro ? 'A fotografia/PDF guardada mantém-se, a não ser que carregue outra.' : 'Pode juntar uma fotografia ou PDF.');
+      } else {
+        $('#i-existe').innerHTML = '⚠️ Já existe escala gravada para ' + esc(E.dataLonga(d)) + (r.inseridaPor ? ' (por ' + esc(r.inseridaPor) + ')' : '') +
+          '. Ao gravar, é substituída. <button class="btn peq" type="button" id="i-carregar">Carregar a gravada para alterar</button>';
+        $('#i-carregar').onclick = () => { LIDA = null; preencher(gravada); toast('Escala gravada carregada. A fotografia anterior mantém-se se não carregar outra.'); };
+      }
+    } else if (!LIDA && !A_LER) { preencher(null); }
   } catch (e) { /* sem rede: verificado ao gravar */ }
 }
 $('#i-data').addEventListener('change', () => { verExiste(); avisoData(); });
