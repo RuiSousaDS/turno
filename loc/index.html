@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="localizacao"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Localização · TURNO</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root{--azul:#1a3c6e;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--ok:#1f6f43;--amarelo:#fff4d6}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:30px}
+  button{font:inherit}
+  .topo{position:sticky;top:0;z-index:1000;padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(14,34,66,.92);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  .topo .l1{display:flex;align-items:center;gap:8px}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1;line-height:1.2}
+  main{max-width:900px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.grande{display:block;width:100%;font-size:17px;padding:14px;border-radius:12px}
+  .btn.ligar{background:var(--ok);border-color:var(--ok);color:#fff}
+  .btn.desligar{background:var(--verm);border-color:var(--verm);color:#fff}
+  .btn.peq{padding:6px 10px;font-size:13px}
+  .btn:disabled{opacity:.55;cursor:default}
+  .linha2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .estado{font-size:13.5px;color:var(--cinza);margin-top:10px}
+  .estado b{color:var(--texto)}
+  .alerta{background:var(--amarelo);border:1px solid #e7c66b;border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+  .erro{background:#fdecea;border:1px solid #e6b3ae;color:var(--verm);border-radius:10px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+  #mapa{height:58vh;min-height:320px;border-radius:12px;overflow:hidden;border:1px solid var(--linha)}
+  .mapa-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .mapa-cab b{color:var(--azul)}
+  .pessoas{list-style:none;margin:10px 0 0;padding:0}
+  .pessoas li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid #eef1f5;cursor:pointer}
+  .pessoas li .bola{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+  .pessoas li .q{flex:1;min-width:0}
+  .pessoas li .q small{display:block;color:var(--cinza);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pessoas li .t{font-size:12.5px;color:var(--cinza);white-space:nowrap}
+  .vazio{color:var(--cinza);font-size:13.5px;margin:10px 0 0}
+  .pino{display:flex;align-items:center;justify-content:center;border-radius:14px;color:#fff;font:800 12px system-ui;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);height:26px;padding:0 7px;white-space:nowrap}
+  .pino.eu{background:#1a5fd0}.pino.outro{background:#1f6f43}.pino.velho{background:#8a8f99}
+  .leaflet-popup-content{font:14px/1.4 system-ui;margin:10px 12px}
+  #bolso{position:fixed;inset:0;z-index:5000;background:#000;color:#333;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;user-select:none;-webkit-user-select:none;touch-action:none}
+  #bolso p{margin:6px 0;font-size:14px}
+  #bolso .anel{width:120px;height:120px;border-radius:50%;border:3px solid #222;margin:24px auto;display:flex;align-items:center;justify-content:center;font-size:13px;color:#444;transition:border-color .2s}
+  #bolso.premir .anel{border-color:#555;color:#777}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:6000;max-width:90%}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="l1"><div id="topo-esq"></div><h1>Localização</h1></div>
+</header>
+<main>
+  <div class="card">
+    <button class="btn grande ligar" type="button" id="b-ligar">📍 Mostrar a minha localização</button>
+    <div class="estado" id="estado"></div>
+    <div class="linha2" id="extras" hidden>
+      <button class="btn" type="button" id="b-bolso">🌙 Modo bolso</button>
+      <button class="btn" type="button" id="b-centrar">🎯 Centrar em mim</button>
+    </div>
+    <div class="alerta" id="aviso-aberta" hidden>Mantenha a TURNO aberta nesta página: o ecrã fica sempre ligado. Se bloquear o telemóvel ou mudar de aplicação, a sua posição deixa de ser atualizada.</div>
+    <div class="erro" id="erro" hidden></div>
+  </div>
+
+  <div class="card">
+    <div class="mapa-cab"><b id="contagem">A carregar…</b><button class="btn peq" type="button" id="b-todos">Ver todos</button></div>
+    <div id="mapa"></div>
+    <ul class="pessoas" id="pessoas"></ul>
+    <p class="vazio" id="vazio" hidden>Ninguém está a partilhar a localização neste momento.</p>
+  </div>
+</main>
+
+<div id="bolso" hidden>
+  <p style="color:#3a3a3a">Modo bolso</p>
+  <p id="bolso-estado" style="color:#2c2c2c;font-size:13px"></p>
+  <div class="anel" id="bolso-anel">Manter o dedo<br>para sair</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+function toast(t, ms) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), ms || 2800); }
+async function chamar(acao, dados) {
+  const s = sess();
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: s && s.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { try { localStorage.removeItem('oc_token'); } catch (e) {} throw new Error(r.erro); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+const S = sess() || {};
+const CHAVE = 'turno_loc_ativa';
+const ENVIO_MS = 15000, LISTA_MS = 15000, VELHO_S = 120;
+const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const idade = s => s < 60 ? 'há ' + s + ' s' : s < 3600 ? 'há ' + Math.floor(s / 60) + ' min' : 'há mais de 1 h';
+
+/* ===================== mapa ===================== */
+const mapa = L.map('mapa', { zoomControl: true }).setView([37.0935, -8.3611], 13);   // Armação de Pêra
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
+const MARC = {}, RASTO = {}, TRILHO = {};
+let PESSOAS = [], primeiraVista = true;
+function rotulo(p) { return p.ordem || p.numero; }
+function cor(p) { return p.eu ? 'eu' : (p.idade > VELHO_S ? 'velho' : 'outro'); }
+function popup(p) {
+  return '<b>' + esc(rotulo(p)) + (p.nome ? ' — ' + esc(p.nome) : '') + '</b>' + (p.eu ? ' (eu)' : '') +
+    (p.servico ? '<br>' + esc(p.servico) : '') + '<br><span style="color:#5f6878">Atualizada ' + idade(p.idade) +
+    (p.prec ? ' · precisão ' + p.prec + ' m' : '') + '</span>';
+}
+function desenhar(r) {
+  PESSOAS = r.pessoas.slice().sort((a, b) => (b.eu ? 1 : 0) - (a.eu ? 1 : 0) || String(rotulo(a)).localeCompare(String(rotulo(b)), 'pt', { numeric: true }));
+  const vistos = {};
+  PESSOAS.forEach(p => {
+    const k = p.numero; vistos[k] = 1;
+    const icon = L.divIcon({ className: '', html: '<div class="pino ' + cor(p) + '">' + esc(rotulo(p)) + '</div>', iconSize: null, iconAnchor: [18, 13] });
+    const pos = [p.lat, p.lon];
+    if (MARC[k]) { MARC[k].setLatLng(pos).setIcon(icon); MARC[k].getPopup().setContent(popup(p)); }
+    else MARC[k] = L.marker(pos, { icon, zIndexOffset: p.eu ? 1000 : 0 }).addTo(mapa).bindPopup(popup(p));
+    // rasto dos últimos 15 minutos (só enquanto esta página está aberta; não é guardado)
+    const t = TRILHO[k] = (TRILHO[k] || []).filter(x => Date.now() - x[2] < 15 * 60000);
+    const ult = t[t.length - 1];
+    if (!ult || ult[0] !== p.lat || ult[1] !== p.lon) t.push([p.lat, p.lon, Date.now()]);
+    const linha = t.map(x => [x[0], x[1]]);
+    if (RASTO[k]) RASTO[k].setLatLngs(linha);
+    else RASTO[k] = L.polyline(linha, { color: p.eu ? '#1a5fd0' : '#1f6f43', weight: 3, opacity: .55, dashArray: '4 6' }).addTo(mapa);
+  });
+  Object.keys(MARC).forEach(k => { if (!vistos[k]) { mapa.removeLayer(MARC[k]); delete MARC[k]; if (RASTO[k]) { mapa.removeLayer(RASTO[k]); delete RASTO[k]; } delete TRILHO[k]; } });
+  const n = PESSOAS.length;
+  $('#contagem').textContent = n ? n + (n === 1 ? ' militar a partilhar' : ' militares a partilhar') : 'Ninguém a partilhar';
+  $('#vazio').hidden = !!n;
+  $('#pessoas').innerHTML = PESSOAS.map(p => '<li data-num="' + esc(p.numero) + '"><span class="bola" style="background:' +
+    ({ eu: '#1a5fd0', outro: '#1f6f43', velho: '#8a8f99' })[cor(p)] + '"></span><span class="q"><b>' + esc(rotulo(p)) + (p.nome ? ' — ' + esc(p.nome) : '') +
+    '</b>' + (p.eu ? ' (eu)' : '') + '<small>' + esc(p.servico || 'Sem serviço na escala de hoje') + '</small></span><span class="t">' + idade(p.idade) + '</span></li>').join('');
+  if (primeiraVista && n) { primeiraVista = false; verTodos(); }
+  if (r.minha && ATIVA) ATE = r.minha.ate;
+}
+function verTodos() {
+  if (!PESSOAS.length) return;
+  const b = L.latLngBounds(PESSOAS.map(p => [p.lat, p.lon]));
+  mapa.fitBounds(b.pad(0.25), { maxZoom: 16 });
+}
+$('#b-todos').onclick = verTodos;
+$('#pessoas').onclick = e => {
+  const li = e.target.closest('li'); if (!li) return;
+  const m = MARC[li.dataset.num]; if (!m) return;
+  mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 16)); m.openPopup();
+  $('#mapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
+let pedLista = 0;
+async function atualizarLista() {
+  if (document.hidden) return;
+  const n = ++pedLista;
+  try { const r = await chamar('locLista', {}); if (n === pedLista) desenhar(r); }
+  catch (e) { if (n === pedLista) $('#contagem').textContent = e.message; }
+}
+
+/* ===================== partilhar a minha posição ===================== */
+let ATIVA = false, ATE = 0, WATCH = null, ULT = null, ULT_ENV = 0, ULT_POS_ENV = null, ENVIANDO = false, WAKE = null, TIMER = null;
+function mostrarErro(t) { $('#erro').textContent = t || ''; $('#erro').hidden = !t; }
+function distM(a, b) {
+  const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+async function enviar(forcar, novo) {
+  if (!ATIVA || !ULT || ENVIANDO) return;
+  const agora = Date.now();
+  const mexeu = ULT_POS_ENV ? distM(ULT_POS_ENV, [ULT.lat, ULT.lon]) : 1e9;
+  if (!forcar && agora - ULT_ENV < ENVIO_MS && mexeu < 30) return;
+  if (!forcar && agora - ULT_ENV < 5000) return;
+  ENVIANDO = true;
+  try {
+    const r = await chamar('locEnviar', { lat: ULT.lat, lon: ULT.lon, prec: ULT.prec, novo: !!novo });
+    if (r.parada) { desligar(true); toast('A partilha desligou-se sozinha ao fim de 12 horas.', 5000); return; }
+    ULT_ENV = agora; ULT_POS_ENV = [ULT.lat, ULT.lon]; ATE = r.ate || ATE;
+    try { localStorage.setItem('turno_ativ', String(Date.now())); } catch (e) {}   // a partilha conta como utilização da TURNO
+    mostrarErro('');
+    estado();
+  } catch (e) { mostrarErro(e.message); }
+  finally { ENVIANDO = false; }
+}
+function estado() {
+  const el = $('#estado');
+  if (!ATIVA) { el.innerHTML = 'A sua localização <b>não</b> está a ser partilhada. Quando ligar, todos os utilizadores da TURNO veem a sua posição no mapa. Desliga-se sozinha ao fim de 12 horas.'; return; }
+  const s = ULT_ENV ? Math.round((Date.now() - ULT_ENV) / 1000) : null;
+  el.innerHTML = '<b>A partilhar a sua localização.</b> ' +
+    (s == null ? 'A obter a posição do GPS…' : 'Última posição enviada ' + idade(s) + (ULT && ULT.prec ? ' (precisão ' + ULT.prec + ' m)' : '') + '.') +
+    (ATE ? ' Desliga-se sozinha às ' + hm(ATE) + '.' : '');
+  const b = $('#bolso-estado'); if (b) b.textContent = s == null ? 'A obter a posição…' : 'Posição enviada ' + idade(s);
+}
+async function pedirEcra() {
+  if (!ATIVA || document.hidden) return;
+  if (!('wakeLock' in navigator)) { $('#aviso-aberta').textContent = 'Este telemóvel não permite manter o ecrã ligado pela TURNO. Desative o bloqueio automático do ecrã nas definições enquanto partilha a localização.'; return; }
+  try { WAKE = await navigator.wakeLock.request('screen'); WAKE.addEventListener('release', () => { WAKE = null; }); } catch (e) {}
+}
+function ligar() {
+  if (!('geolocation' in navigator)) { mostrarErro('Este aparelho não tem GPS disponível no browser.'); return; }
+  mostrarErro('');
+  ATIVA = true; ULT_ENV = 0; ULT_POS_ENV = null;
+  const novo = localStorage.getItem(CHAVE) !== '1';
+  try { localStorage.setItem(CHAVE, '1'); } catch (e) {}
+  let primeiro = true;
+  WATCH = navigator.geolocation.watchPosition(p => {
+    ULT = { lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy || 0) };
+    if (primeiro) { primeiro = false; enviar(true, novo).then(atualizarLista); } else enviar(false);
+  }, e => {
+    if (e.code === 1) { desligar(false); mostrarErro('A TURNO não tem autorização para usar a localização. Autorize a localização para este site nas definições do browser/telemóvel e tente de novo.'); }
+    else mostrarErro('Não foi possível obter a posição do GPS. Verifique se a localização do telemóvel está ligada.');
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  clearInterval(TIMER);
+  TIMER = setInterval(() => { enviar(Date.now() - ULT_ENV >= ENVIO_MS * 2); estado(); }, 5000);   // envia pelo menos a cada 30 s, mesmo parado
+  pedirEcra();
+  ui();
+}
+async function desligar(avisarServidor) {
+  ATIVA = false; ATE = 0;
+  try { localStorage.removeItem(CHAVE); } catch (e) {}
+  if (WATCH != null) navigator.geolocation.clearWatch(WATCH); WATCH = null;
+  clearInterval(TIMER); TIMER = null;
+  if (WAKE) { try { WAKE.release(); } catch (e) {} WAKE = null; }
+  sairBolso();
+  ui();
+  if (avisarServidor !== false) { try { await chamar('locParar', {}); } catch (e) {} }
+  atualizarLista();
+}
+function ui() {
+  const b = $('#b-ligar');
+  b.textContent = ATIVA ? '⏹ Deixar de mostrar a minha localização' : '📍 Mostrar a minha localização';
+  b.className = 'btn grande ' + (ATIVA ? 'desligar' : 'ligar');
+  $('#extras').hidden = !ATIVA; $('#aviso-aberta').hidden = !ATIVA;
+  estado();
+}
+$('#b-ligar').onclick = () => ATIVA ? desligar(true) : ligar();
+$('#b-centrar').onclick = () => { if (ULT) mapa.setView([ULT.lat, ULT.lon], 17); else toast('Ainda a obter a posição…'); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (ATIVA) { pedirEcra(); enviar(true); }
+  atualizarLista();
+});
+
+/* ===================== modo bolso ===================== */
+let premir = null;
+function entrarBolso() { $('#bolso').hidden = false; estado(); }
+function sairBolso() { $('#bolso').hidden = true; $('#bolso').classList.remove('premir'); clearTimeout(premir); }
+$('#b-bolso').onclick = entrarBolso;
+const bolso = $('#bolso');
+['pointerdown', 'touchstart'].forEach(ev => bolso.addEventListener(ev, e => { e.preventDefault(); bolso.classList.add('premir'); clearTimeout(premir); premir = setTimeout(sairBolso, 1500); }, { passive: false }));
+['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(ev => bolso.addEventListener(ev, () => { bolso.classList.remove('premir'); clearTimeout(premir); }));
+
+/* ===================== arranque ===================== */
+(function () {
+  if (!S.token) return;
+  ui();
+  if (localStorage.getItem(CHAVE) === '1') ligar();   // estava a partilhar: continua
+  atualizarLista();
+  setInterval(atualizarLista, LISTA_MS);
+})();
+</script>
+</body>
+</html>
