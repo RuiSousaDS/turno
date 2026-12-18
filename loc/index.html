@@ -115,6 +115,14 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, att
 const MARC = {}, RASTO = {}, TRILHO = {};
 let PESSOAS = [], primeiraVista = true;
 function rotulo(p) { return p.ordem || p.numero; }
+/* Nome no ponto do mapa: o último nome; se dois a partilhar tiverem o mesmo, junta o nº de ordem; sem nome, o nº de ordem. */
+const apelido = p => { const n = String(p.nome || '').trim().split(/\s+/); return n[n.length - 1] || ''; };
+function nomePino(p) {
+  const a = apelido(p);
+  if (!a) return String(rotulo(p));
+  const repetido = PESSOAS.some(q => q.numero !== p.numero && apelido(q).toLowerCase() === a.toLowerCase());
+  return repetido ? a + ' ' + rotulo(p) : a;
+}
 function cor(p) { return p.eu ? 'eu' : (p.idade > VELHO_S ? 'velho' : 'outro'); }
 function popup(p) {
   return '<b>' + esc(rotulo(p)) + (p.nome ? ' — ' + esc(p.nome) : '') + '</b>' + (p.eu ? ' (eu)' : '') +
@@ -162,7 +170,7 @@ function agrupar() {
     g.p.forEach(p => { GRUPO_DE[p.numero] = k; });
     const pos = [g.p.reduce((s, p) => s + p.lat, 0) / g.p.length, g.p.reduce((s, p) => s + p.lon, 0) / g.p.length];
     const c = g.p.some(p => p.eu) ? 'eu' : g.p.some(p => p.idade <= VELHO_S) ? 'outro' : 'velho';
-    const icon = L.divIcon({ className: '', html: '<div class="pino ' + c + '">' + g.p.map(p => esc(rotulo(p))).join(' · ') + '</div>', iconSize: null, iconAnchor: [18, 13] });
+    const icon = L.divIcon({ className: '', html: '<div class="pino ' + c + '">' + g.p.map(p => esc(nomePino(p))).join(' · ') + '</div>', iconSize: null, iconAnchor: [18, 13] });
     const html = g.p.map(popup).join('<hr style="border:0;border-top:1px solid #e3e7ee;margin:8px 0">');
     if (MARC[k]) { MARC[k].setLatLng(pos).setIcon(icon); MARC[k].getPopup().setContent(html); }
     else MARC[k] = L.marker(pos, { icon, zIndexOffset: c === 'eu' ? 1000 : 0 }).addTo(mapa).bindPopup(html);
