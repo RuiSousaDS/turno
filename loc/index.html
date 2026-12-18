@@ -126,10 +126,6 @@ function desenhar(r) {
   const vistos = {};
   PESSOAS.forEach(p => {
     const k = p.numero; vistos[k] = 1;
-    const icon = L.divIcon({ className: '', html: '<div class="pino ' + cor(p) + '">' + esc(rotulo(p)) + '</div>', iconSize: null, iconAnchor: [18, 13] });
-    const pos = [p.lat, p.lon];
-    if (MARC[k]) { MARC[k].setLatLng(pos).setIcon(icon); MARC[k].getPopup().setContent(popup(p)); }
-    else MARC[k] = L.marker(pos, { icon, zIndexOffset: p.eu ? 1000 : 0 }).addTo(mapa).bindPopup(popup(p));
     // rasto dos últimos 15 minutos (só enquanto esta página está aberta; não é guardado)
     const t = TRILHO[k] = (TRILHO[k] || []).filter(x => Date.now() - x[2] < 15 * 60000);
     const ult = t[t.length - 1];
@@ -138,7 +134,8 @@ function desenhar(r) {
     if (RASTO[k]) RASTO[k].setLatLngs(linha);
     else RASTO[k] = L.polyline(linha, { color: p.eu ? '#1a5fd0' : '#1f6f43', weight: 3, opacity: .55, dashArray: '4 6' }).addTo(mapa);
   });
-  Object.keys(MARC).forEach(k => { if (!vistos[k]) { mapa.removeLayer(MARC[k]); delete MARC[k]; if (RASTO[k]) { mapa.removeLayer(RASTO[k]); delete RASTO[k]; } delete TRILHO[k]; } });
+  Object.keys(RASTO).forEach(k => { if (!vistos[k]) { mapa.removeLayer(RASTO[k]); delete RASTO[k]; delete TRILHO[k]; } });
+  agrupar();
   const n = PESSOAS.length;
   $('#contagem').textContent = n ? n + (n === 1 ? ' militar a partilhar' : ' militares a partilhar') : 'Ninguém a partilhar';
   $('#vazio').hidden = !!n;
@@ -148,6 +145,31 @@ function desenhar(r) {
   if (primeiraVista && n) { primeiraVista = false; verTodos(); }
   if (r.minha && ATIVA) ATE = r.minha.ate;
 }
+/* Militares cujos pontos ficariam a menos de JUNTAR_PX píxeis no ecrã aparecem num só ponto ("1075 · 1078"). */
+const JUNTAR_PX = 30;
+let GRUPO_DE = {};   // nº mecanográfico → chave do grupo (para a lista abrir o ponto certo)
+function agrupar() {
+  const grupos = [];
+  PESSOAS.forEach(p => {
+    const pt = mapa.latLngToLayerPoint([p.lat, p.lon]);
+    const g = grupos.find(g => g.pt.distanceTo(pt) < JUNTAR_PX);
+    if (g) g.p.push(p); else grupos.push({ pt, p: [p] });
+  });
+  const vistos = {};
+  GRUPO_DE = {};
+  grupos.forEach(g => {
+    const k = g.p.map(p => p.numero).sort().join('+'); vistos[k] = 1;
+    g.p.forEach(p => { GRUPO_DE[p.numero] = k; });
+    const pos = [g.p.reduce((s, p) => s + p.lat, 0) / g.p.length, g.p.reduce((s, p) => s + p.lon, 0) / g.p.length];
+    const c = g.p.some(p => p.eu) ? 'eu' : g.p.some(p => p.idade <= VELHO_S) ? 'outro' : 'velho';
+    const icon = L.divIcon({ className: '', html: '<div class="pino ' + c + '">' + g.p.map(p => esc(rotulo(p))).join(' · ') + '</div>', iconSize: null, iconAnchor: [18, 13] });
+    const html = g.p.map(popup).join('<hr style="border:0;border-top:1px solid #e3e7ee;margin:8px 0">');
+    if (MARC[k]) { MARC[k].setLatLng(pos).setIcon(icon); MARC[k].getPopup().setContent(html); }
+    else MARC[k] = L.marker(pos, { icon, zIndexOffset: c === 'eu' ? 1000 : 0 }).addTo(mapa).bindPopup(html);
+  });
+  Object.keys(MARC).forEach(k => { if (!vistos[k]) { mapa.removeLayer(MARC[k]); delete MARC[k]; } });
+}
+mapa.on('zoomend', agrupar);
 function verTodos() {
   if (!PESSOAS.length) return;
   const b = L.latLngBounds(PESSOAS.map(p => [p.lat, p.lon]));
@@ -156,7 +178,7 @@ function verTodos() {
 $('#b-todos').onclick = verTodos;
 $('#pessoas').onclick = e => {
   const li = e.target.closest('li'); if (!li) return;
-  const m = MARC[li.dataset.num]; if (!m) return;
+  const m = MARC[GRUPO_DE[li.dataset.num]]; if (!m) return;
   mapa.setView(m.getLatLng(), Math.max(mapa.getZoom(), 16)); m.openPopup();
   $('#mapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
