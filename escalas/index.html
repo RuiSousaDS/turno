@@ -720,6 +720,13 @@ async function lerFicheiro(file) {
     LIDA = res;
     preencher({ linhas: res.linhas });
     corrigirConhecidos();
+    res.linhas.filter(l => l.rever).forEach(l => {
+      const i = SD.findIndex(s => s[0] === l.servico), inp = i >= 0 && $('#sd' + i);
+      if (!inp) return;
+      inp.classList.add('corr');
+      const a = document.createElement('div'); a.className = 'avisocorr'; a.textContent = l.rever;
+      (inp.closest('.lin') || inp.parentNode).appendChild(a);
+    });
     const n = res.linhas.reduce((s, l) => s + l.nums.length, 0);
     res.avisos.forEach(t => { const a = document.createElement('div'); a.className = 'aviso'; a.textContent = t; $('#i-avisos').appendChild(a); });
     avisoData();

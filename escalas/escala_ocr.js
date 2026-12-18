@@ -140,7 +140,7 @@
         [/BA[IR]\w*/, 'Baixa'], [/DESCANSO\s+SEMANAL/, 'Descanso Semanal'],
         [/DESC\w*\.?\s+COMPLEMENT/, 'Descanso Complementar'], [/INSTRU/, 'Instrução'], [/DILIG/, 'Diligência'],
         [/TRIBUNAL/, 'Tribunal'], [/PRONTO/, 'Pronto'], [/SECRETARIA/, 'Secretaria'], [/COMANDANTE\s+POSTO/, 'Comandante do Posto'],
-        [/INQU\w*RITOS/, 'Inquéritos'], [/ADJUNTO/, 'Adjunto Cmdt Posto'], [/NOTIFICA/, 'Notificações'],
+        [/[A-Z1|]?NQU\w*RIT|S\.\s?[I1L]\.(?:\s|$)/, 'Inquéritos'], [/ADJUNTO/, 'Adjunto Cmdt Posto'], [/NOTIFICA/, 'Notificações'],
         [/GRADUADO/, 'Graduado Barlavento'], [/MOTOCICLO/, 'Motociclo']];
       const vistos = {};
       zona.forEach(l => {
@@ -160,7 +160,7 @@
           const pedaco = l.p.slice(m.i, ate).map(p => p.t).join(' ');
           let nums = [];
           l.p.slice(m.i + 1, ate).forEach(q => { const t = q.t.replace(/^[|.,;:]+|[|.,;:]+$/g, '');
-            if (/^\d{2,4}(?:[-–]\d{2,4})*$/.test(t)) nums.push(...t.match(/\d{2,4}/g)); });
+            if (/^\d{2,4}(?:[-–—]+\d{2,4})*$/.test(t)) nums.push(...t.match(/\d{2,4}/g)); });
           if (m.e[1] === 'Motociclo') { // "08H/14H" é o horário, não militares
             const h = pedaco.match(/(\d{1,2})\s*H\s*\/\s*(\d{1,2})\s*H/i);
             nums = []; if (h) vistos.motoHoras = [pad(h[1]) + ':00', pad(h[2]) + ':00'];
@@ -172,6 +172,15 @@
         });
       });
       ETQ.forEach(e => { const chave = e[2] || e[1]; if (!vistos[chave]) linhasEsc.push(Object.assign({ servico: e[1], nums: [] }, e[2] ? { sub: e[2] } : {})); });
+      // Comandante do Posto: um só número. Os números a mais na mesma linha são dos Inquéritos S.I. (ao lado, na escala).
+      const cmdt = linhasEsc.find(l => l.servico === 'Comandante do Posto'), inq = linhasEsc.find(l => l.servico === 'Inquéritos');
+      if (cmdt && inq && cmdt.nums.length > 1) {
+        const mais = cmdt.nums.slice(1);
+        cmdt.nums = cmdt.nums.slice(0, 1);
+        inq.nums = unicos(inq.nums.concat(mais));
+        inq.rever = 'Números passados do Comandante do Posto: ' + mais.join(', ') + ' — confirme os Inquéritos S.I.';
+        aviso.push('Confirme os Inquéritos S.I.: o Comandante do Posto ficou só com o nº ' + cmdt.nums[0] + ' e ' + mais.join(', ') + ' passaram para os Inquéritos S.I.');
+      }
     } else aviso.push('Não encontrei as Situações Diversas.');
 
     // Gratificados e Patrulhas Gerais: uma linha por horário
@@ -181,7 +190,7 @@
       const zona = entre((cab ? cab.y : y0) + alt * 0.5, y1);
       const linMis = agruparLinhas(zona.filter(p => p.x0 > caixa.x0 + W * 0.52), alt);
       const grupos = zona.filter(p => p.cx > caixa.x0 + W * 0.25 && p.cx < caixa.x0 + W * 0.6 &&
-        /^\d{2,4}(?:[-–]\d{2,4})*$/.test(p.t.replace(/^[|.,;]+|[|.,;]+$/g, '')) && !/^0?85$/.test(p.t)).sort((a, b) => a.cy - b.cy);
+        /^\d{2,4}(?:[-–—]+\d{2,4})*$/.test(p.t.replace(/^[|.,;]+|[|.,;]+$/g, '')) && !/^0?85$/.test(p.t)).sort((a, b) => a.cy - b.cy);
       grupos.forEach((g, k) => {
         const perto = y => grupos.reduce((m, q, j) => Math.abs(q.cy - y) < Math.abs(grupos[m].cy - y) ? j : m, 0) === k;
         const horas = zona.filter(p => p.cx < caixa.x0 + W * 0.2 && perto(p.cy)).sort((a, b) => a.x0 - b.x0).map(p => hora(p.t)).filter(Boolean);
