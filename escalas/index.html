@@ -60,6 +60,9 @@
   .lin .et{font-size:13px;font-weight:600}
   .lin .et small{display:block;font-weight:400;color:var(--cinza)}
   .lin input.nums.mau{border-color:var(--verm);background:#fdecea}
+  input.nums.rep{border-color:var(--verm);border-width:2px;background:#fdecea}
+  .repetidos{background:#fdecea;border:1px solid #e6b3ae;color:var(--verm);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+  .repetidos b{display:block;margin-bottom:4px}
   .avisonum{grid-column:2;font-size:12px;color:var(--verm);margin-top:-4px}
   .lin input.nums.corr,.var input.nums.corr{border-color:#c58a00;background:var(--amarelo)}
   .avisocorr{grid-column:2;font-size:12px;color:#8a5a00;margin-top:-4px}
@@ -161,6 +164,7 @@
     <div class="card sec" id="i-form">
       <h2>3. Rever e corrigir</h2>
       <p class="nota">Confirme todos os números com a escala em papel. Escreva os números de ordem separados por hífen (ex.: 322-710-881). A vermelho: números que não pertencem a nenhum militar registado.</p>
+      <div class="repetidos" id="i-repetidos" hidden></div>
       <div id="i-avisos"></div>
       <h3>Atendimento ao Público</h3><div id="f-at"></div>
       <h3>Patrulhas às Ocorrências</h3><div id="f-po"></div>
@@ -561,7 +565,32 @@ function corrigirConhecidos() {
   });
   validarNums();
 }
+/** Números repetidos na escala. Só o Gratificado (serviço a mais) e o Comandante do Posto podem repetir um número de outro serviço. */
+const hh = s => String(s || '').slice(0, 2) + 'h';
+function verificarRepetidos() {
+  const vistos = {};
+  const juntar_ = (inp, nome) => {
+    if (!inp) return;
+    (String(inp.value || '').match(/\d{1,5}/g) || []).map(n => n.replace(/^0+(?=\d)/, '')).forEach(n => (vistos[n] = vistos[n] || []).push({ inp, nome }));
+  };
+  TURNOS.forEach((t, i) => { juntar_($('#at' + i), 'Atendimento ' + hh(t[0]) + '–' + hh(t[1])); juntar_($('#po' + i), 'Patrulha às Ocorrências ' + hh(t[0]) + '–' + hh(t[1])); });
+  SD.forEach((s, i) => { if (s[0] !== 'Comandante do Posto') juntar_($('#sd' + i), s[2] || s[1] || s[0]); });
+  $$('[data-var="pg"]').forEach(v => juntar_(v.querySelector('.v-nums'), 'Patrulha ' + hh(v.querySelector('.v-ini').value) + '–' + hh(v.querySelector('.v-fim').value)));
+  $$('input.nums').forEach(i => i.classList.remove('rep'));
+  const rep = Object.keys(vistos).filter(n => vistos[n].length > 1);
+  rep.forEach(n => vistos[n].forEach(o => o.inp.classList.add('rep')));
+  const caixa = $('#i-repetidos');
+  if (caixa) {
+    caixa.hidden = !rep.length;
+    const html = rep.length ? '<b>⚠️ ' + (rep.length > 1 ? 'Números repetidos' : 'Número repetido') + ' — corrija antes de gravar:</b>' +
+      rep.map(n => esc(n) + ' — ' + vistos[n].map(o => esc(o.nome)).join(' e ')).join('<br>') : '';
+    if (caixa.innerHTML !== html) caixa.innerHTML = html;
+  }
+  verificarRepetidos.lista = rep;
+  return rep;
+}
 function validarNums() {
+  verificarRepetidos();
   $$('.avisonum').forEach(x => x.remove());
   if (!ORDENS) return;
   $$('input.nums').forEach(inp => {
@@ -574,6 +603,8 @@ function validarNums() {
     }
   });
 }
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.v-ini,.v-fim')) verificarRepetidos(); });
+(function () { const f = document.getElementById('i-form'); if (f && window.MutationObserver) new MutationObserver(() => { clearTimeout(verificarRepetidos.t); verificarRepetidos.t = setTimeout(verificarRepetidos, 150); }).observe(f, { childList: true, subtree: true }); })();
 document.addEventListener('input', e => { if (e.target.matches && e.target.matches('input.nums')) {
   if (e.target.classList.contains('corr')) { e.target.classList.remove('corr'); const a = (e.target.closest('.lin') || e.target.parentNode).querySelector('.avisocorr'); if (a) a.remove(); } clearTimeout(validarNums.t); validarNums.t = setTimeout(validarNums, 400); } });
 $('#v-inserir').addEventListener('click', e => {
@@ -748,6 +779,8 @@ async function gravar(substituir) {
   if (!d) { toast('Escolha o dia da escala.'); $('#i-data').focus(); return; }
   const e = recolher(), n = e.linhas.reduce((s, l) => s + l.nums.length, 0);
   if (!n) { toast('A escala não tem nenhum número de ordem.'); return; }
+  const rep = verificarRepetidos();
+  if (!substituir && rep.length && !confirm('Há ' + (rep.length > 1 ? 'números repetidos' : 'um número repetido') + ' na escala (' + rep.join(', ') + '). Gravar mesmo assim?')) return;
   const maus = $$('input.nums.mau').length;
   if (!substituir && maus && !confirm('Há ' + maus + ' campo(s) com números que não pertencem a nenhum militar registado. Gravar mesmo assim?')) return;
   if (!substituir && !FICH && !(EXISTE && EXISTE.temFicheiro) && !confirm('Vai gravar a escala sem fotografia nem PDF. Continuar?')) return;
