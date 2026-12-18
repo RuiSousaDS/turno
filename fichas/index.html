@@ -1336,7 +1336,7 @@ function blank(tipo){ const t=nowISO(); return {
   fotos:{individuos:['','',''],ccFrente:'',ccVerso:'',comp:['']},
   observacoes:'' }; }
 function temConteudo(r){ return !!(r.nome||r.docNum||r.nuipc||r.viatura.matricula||r.observacoes||FOTOS_TODAS_P.some(p=>getP(r,p))); }
-function paraEnvio(r){ const o=JSON.parse(JSON.stringify(r)); ['uuid','_pend','_decidir','_erro','criadoEm','criadoPor','atualizadoEm','atualizadoPor','versao'].forEach(k=>delete o[k]); return o; }
+function paraEnvio(r){ const o=JSON.parse(JSON.stringify(r)); ['uuid','_pend','_decidir','_erro','_de','_rascunho','criadoEm','criadoPor','atualizadoEm','atualizadoPor','versao'].forEach(k=>delete o[k]); return o; }
 
 /* ---------- fotografias guardadas na base (drive:<id>) ---------- */
 function fotoResolvida(v){ v=String(v||''); return v.startsWith('drive:')?(FOTO_MEM.get(v)||''):v; }
@@ -1366,7 +1366,15 @@ async function sincronizar(forcar){
       const r=await chamar('fichasSync',{desde:meta?.desde||''});
       for(const f of r.fichas) await dbPut('registos',f);
       for(const id of r.apagadas) await dbDel('registos',id);
-      await dbPut('meta',{uuid:'sync',desde:r.agora,total:r.total});
+      /* autocorreção: se o aparelho não tem as mesmas fichas que a base, descarrega a base completa */
+      let locais=(await dbAll('registos')).filter(x=>!ehLocal(x));
+      if(locais.length!==r.total){ const t=await chamar('fichasSync',{desde:''}); const ids=new Set(t.fichas.map(f=>f.uuid));
+        for(const f of t.fichas) await dbPut('registos',f);
+        for(const x of locais) if(!ids.has(x.uuid)) await dbDel('registos',x.uuid);
+        r.total=t.total; r.agora=t.agora; }
+      /* margem de segurança: a próxima atualização volta a pedir os últimos 5 minutos (uma ficha gravada durante a atualização não se perde) */
+      const des=new Date(new Date(r.agora).getTime()-300000).toISOString();
+      await dbPut('meta',{uuid:'sync',desde:des,total:r.total});
       _ultSync=Date.now();
       const p=(await dbAll('registos')).filter(ehLocal).length;
       syncInfo(`✔ Base de fichas atualizada às ${new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} — ${r.total} ficha${r.total===1?'':'s'}${p?` · <b>${p} por enviar</b>`:''}`,'ok');
@@ -1374,12 +1382,13 @@ async function sincronizar(forcar){
     }catch(e){ syncInfo('⚠ Não foi possível atualizar a base: '+esc(e.message)+' A mostrar a cópia deste aparelho.','av'); }
     finally{ _sync=null; } })();
   return _sync; }
-async function enviarPendentes(){ const l=(await dbAll('registos')).filter(r=>ehLocal(r)&&!r._decidir);
-  for(const r of l){ try{ const res=await chamar('fichaGuardar',{modo:'novo',ficha:paraEnvio(r)});
+async function enviarPendentes(){ const l=(await dbAll('registos')).filter(r=>ehLocal(r)&&!r._decidir&&!r._rascunho);
+  for(const r of l){ try{ const res=await chamar('fichaGuardar',Object.assign({modo:'novo',ficha:paraEnvio(r)},r._de?{juntarCom:r._de}:{}));
       if(res.possiveis){ r._decidir=res.possiveis; await dbPut('registos',r); continue; }
       await dbDel('registos',r.uuid); await dbPut('registos',res.ficha);
       if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(r,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
-      if(cur&&cur.uuid===r.uuid&&lastView==='ficha'&&!dirty){ cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; history.replaceState(null,'','#ficha/'+res.ficha.uuid); fillForm(); } }
+      ENVIADAS[r.uuid]=res.ficha.uuid;
+      if(cur&&cur.uuid===r.uuid&&lastView==='ficha'){ marcarSessao(res); if(!dirty){ cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; fillForm(); } else { cur.uuid=res.ficha.uuid; delete cur._pend; delete cur._de; } history.replaceState(null,'','#ficha/'+res.ficha.uuid); } }
     catch(e){ if(e.sessao||e.rede) break; r._erro=e.message; await dbPut('registos',r); } } }
 window.addEventListener('online',()=>sincronizar(true));
 setInterval(()=>{ if(document.visibilityState==='visible') sincronizar(); },120000);
@@ -1392,32 +1401,56 @@ function escolherPossivel(l){ return dialogo('Pode ser a mesma pessoa',
    ${l.map(x=>`<label class="opt" style="display:flex;gap:8px;align-items:flex-start;border:1px solid #d5dbd8;border-radius:8px;padding:8px;margin-bottom:6px"><input type="radio" name="poss" value="${esc(x.id)}">
      <span><b>${esc(x.nome||'(sem nome)')}</b><br><small>${x.dataNasc?'Nasc. '+esc(dmy(x.dataNasc))+' · ':''}${x.doc?'Doc. '+esc(x.doc)+' · ':''}${x.matricula?'Matr. '+esc(x.matricula)+' · ':''}${esc(x.id)}</small></span></label>`).join('')}`,
   [{t:'Cancelar',v:null,cls:'sec2'},{t:'Não, criar ficha nova',v:'nova',cls:'sec2'},{t:'Sim, juntar',v:'juntar'}]); }
+/* Sessão da ficha aberta: depois de guardar, as gravações seguintes vão sempre para a MESMA ficha da base
+   (quem a criou edita-a; se juntou a uma ficha já existente, o que acrescentar é junto a essa). Acaba ao sair da ficha. */
+let SESSAO_FICHA=null; const ENVIADAS={};
+function marcarSessao(res){ if(!res||!res.ficha) return; SESSAO_FICHA={uuid:res.ficha.uuid,modo:(res.acao==='criou'||res.acao==='editou'||res.acao==='semAlteracoes')?'editar':'juntar'}; }
+function emSessao(){ return !!(cur&&SESSAO_FICHA&&SESSAO_FICHA.uuid===cur.uuid); }
 async function enviarFicha(r,modo,extra){ return chamar('fichaGuardar',Object.assign({modo,ficha:paraEnvio(r)},modo==='editar'?{id:r.uuid}:{},extra||{})); }
-async function guardar(silencioso){ if(!cur) return; if(lastView==='ficha'&&!fichaEditavel()) return true; readForm();
+async function guardar(silencioso){ if(silencioso) return guardarFicha(true);
+  if(!cur) return; if(lastView==='ficha'&&!fichaEditavel()) return true; readForm();
+  if(!temConteudo(cur)){ toast('Preencha pelo menos o nome, documento, matrícula ou uma fotografia.'); return false; }
+  const aviso=eGestor()?'':(cur._de?`<p><small>Os dados novos são juntos à ficha <b>${esc(cur._de)}</b>. Depois de guardar, só o Comando ou o Administrador podem alterar a ficha.</small></p>`
+    :'<p><small>Depois de guardada, só o Comando ou o Administrador a podem alterar. Os restantes militares só podem usar "Acrescentar dados".</small></p>');
+  const {v}=await dialogo('Guardar a ficha e sair?',`<p style="margin-top:0">OK guarda a ficha e volta à lista das fichas. Cancelar não guarda e continua a carregar dados.</p>${aviso}`,
+    [{t:'Cancelar',v:null,cls:'sec2'},{t:'OK',v:'ok'}]);
+  if(v!=='ok') return false;
+  const ok=await guardarFicha(false);
+  if(ok){ if(_ultMsg) toast(_ultMsg.replace(/\.$/,'')); _ultMsg=''; dirty=false; SESSAO_FICHA=null; go('#pesquisa'); }
+  return ok; }
+let _ultMsg='', _aGuardar=null;
+async function guardarFicha(silencioso){ if(_aGuardar){ await _aGuardar.catch(()=>{}); }
+  const pr=guardarFicha0(silencioso); _aGuardar=pr; try{ return await pr; } finally{ if(_aGuardar===pr) _aGuardar=null; } }
+async function guardarFicha0(silencioso){ if(!cur) return; if(lastView==='ficha'&&!fichaEditavel()) return true; readForm();
+  if(ehLocal(cur)&&ENVIADAS[cur.uuid]){ cur.uuid=ENVIADAS[cur.uuid]; delete cur._pend; delete cur._de; }
+  if(!silencioso&&typeof _sync!=='undefined'&&_sync){ await _sync.catch(()=>{}); if(ehLocal(cur)&&ENVIADAS[cur.uuid]){ cur.uuid=ENVIADAS[cur.uuid]; delete cur._pend; delete cur._de; } }
   if(!temConteudo(cur)){ if(!silencioso) toast('Preencha pelo menos o nome, documento, matrícula ou uma fotografia.'); return false; }
   const novo=ehLocal(cur);
   /* sem rede ou guardar automático de ficha nova: fica neste aparelho e segue quando houver ligação */
-  if(novo&&(silencioso||!online()||!SESS)){ cur.atualizadoEm=nowISO(); delete cur._decidir; delete cur._erro;
+  if(novo&&(silencioso||!online()||!SESS)){ cur.atualizadoEm=nowISO(); delete cur._decidir; delete cur._erro; if(silencioso) cur._rascunho=true; else delete cur._rascunho;
     try{ await dbPut('registos',cur); }catch(e){ alert('Erro ao guardar neste aparelho: '+e.message); return false; }
-    isNew=false; dirty=false; if(!silencioso){ toast('Guardada neste aparelho — será enviada para a base quando houver internet'); history.replaceState(null,'','#ficha/'+cur.uuid); fillForm(); }
-    else setTimeout(()=>sincronizar(true),500);
+    isNew=false; dirty=false; if(!silencioso){ _ultMsg='Guardada neste aparelho — será enviada para a base quando houver internet.'; history.replaceState(null,'','#ficha/'+cur.uuid); fillForm(); }
     return true; }
+  if(!novo&&silencioso) return true;
   if(!novo&&!online()){ toast('Sem internet: as alterações só podem ser guardadas com rede.'); return false; }
   const b=document.querySelector('#actionbar .btn'); if(b) b.disabled=true;
-  try{ let res=await enviarFicha(cur,novo?'novo':'editar');
+  try{ const juntar=!novo&&!eGestor()&&emSessao()&&SESSAO_FICHA.modo==='juntar';
+    let res=await enviarFicha(cur,novo||juntar?'novo':'editar',novo&&cur._de?{juntarCom:cur._de}:(juntar?{juntarCom:cur.uuid}:{}));
     if(res.possiveis){ const {v,vals}=await escolherPossivel(res.possiveis); if(!v){ return false; }
       if(v==='juntar'&&!vals.poss){ toast('Escolha a ficha com que quer juntar.'); return false; }
       res=await enviarFicha(cur,'novo',v==='juntar'?{juntarCom:vals.poss}:{criarNova:true}); }
     const antigo=cur.uuid; if(novo) await dbDel('registos',antigo).catch(()=>{});
     if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(cur,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
-    await dbPut('registos',res.ficha);
+    await dbPut('registos',res.ficha); if(novo) ENVIADAS[antigo]=res.ficha.uuid;
+    if(!eGestor()) marcarSessao(res);
     cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; dirty=false;
     const msg={criou:'Ficha criada na base ('+res.ficha.uuid+')',juntou:`Já existia: ficha ${res.ficha.uuid} atualizada (${res.alteracoes} alteraç${res.alteracoes===1?'ão':'ões'})`,
       juntouSemNovidades:`Já existia (${res.ficha.uuid}): sem dados novos`,editou:'Ficha guardada',semAlteracoes:'Sem alterações'}[res.acao]||'Ficha guardada';
-    toast(msg+(res.fotosIgnoradas?` · ${res.fotosIgnoradas} fotografia(s) do indivíduo não entraram (já tem 3)`:''));
+    const msgF=msg+(res.fotosIgnoradas?` · ${res.fotosIgnoradas} fotografia(s) do indivíduo não entraram (já tem 3)`:'');
+    if(silencioso) toast(msgF); else _ultMsg=msgF+'.';
     if(!silencioso){ history.replaceState(null,'','#ficha/'+res.ficha.uuid); fillForm(); obterFotos(cur).then(()=>F().querySelectorAll('[data-photo]').forEach(renderSlot)); }
     _ultSync=0; return true; }
-  catch(e){ if(e.rede&&novo){ return guardar(true).then(()=>{ toast('Sem ligação: guardada neste aparelho, segue quando houver internet'); return true; }); }
+  catch(e){ if(e.rede&&novo){ cur.atualizadoEm=nowISO(); delete cur._rascunho; return dbPut('registos',cur).then(()=>{ isNew=false; dirty=false; }).then(()=>{ if(silencioso) toast('Sem ligação: guardada neste aparelho, segue quando houver internet'); else _ultMsg='Sem ligação: guardada neste aparelho, segue quando houver internet.'; return true; }); }
     alert(e.message); return false; }
   finally{ if(b) b.disabled=false; } }
 async function apagarFicha(){ if(!cur) return;
@@ -1433,19 +1466,21 @@ async function verHistorico(){ try{ const r=await chamar('fichaHistorico',{id:cu
 function acrescentarDados(){ go('#nova/'+(cur.tipo||'ocorrencia')+'?de='+encodeURIComponent(cur.uuid)); }
 async function novaFicha(tipo,qs){ cur=blank(tipo==='caracteristicas'?'caracteristicas':'ocorrencia'); cur.uuid='L-'+uuid(); cur._pend=true; isNew=true;
   const de=qs&&new URLSearchParams(qs).get('de');
+  SESSAO_FICHA=null; if(de) cur._de=de;
   if(de){ const o=await dbGet('registos',de); if(o) ['nome','dataNasc','docNum','docTipo','docTipoOutro','nacionalidade','sexo'].forEach(k=>cur[k]=o[k]||''); }
   show('ficha'); fillForm();
   if(de) $('#fMeta').innerHTML=`Dados novos para a ficha <b>${esc(de)}</b>: preencha só o que é novo (fotografias, morada, viatura…). Ao guardar, é junto automaticamente à ficha existente.`; }
 
 /* ---------- permissões no formulário ---------- */
-function fichaEditavel(){ return !cur||ehLocal(cur)||isNew||eGestor(); }
+function fichaEditavel(){ return !cur||ehLocal(cur)||isNew||eGestor()||emSessao(); }
 const _fillOrig=fillForm;
 fillForm=function(){ _fillOrig(); const f=F(), ed=fichaEditavel();
   f.classList.toggle('so-leitura',!ed);
   f.querySelectorAll('input,textarea,select').forEach(el=>{ if(el.id!=='fIdade') el.disabled=!ed; });
   let av=$('#fPerm'); if(!av){ av=document.createElement('div'); av.id='fPerm'; av.className='noprint'; $('#fAlerta').after(av); }
-  if(ehLocal(cur)&&!isNew) av.innerHTML=`<div class="alertbar cinza">${cur._decidir?'⚠ <b>Falta decidir</b>: pode ser a mesma pessoa de uma ficha da base. Carregue em <b>Guardar</b> para escolher.':cur._erro?'⚠ Não foi enviada: '+esc(cur._erro)+' Corrija e carregue em Guardar.':'⏳ <b>Por enviar</b>: esta ficha está só neste aparelho e segue para a base quando houver internet.'}</div>`;
+  if(ehLocal(cur)&&!isNew) av.innerHTML=`<div class="alertbar cinza">${cur._rascunho?'📝 <b>Rascunho</b>: está só neste telemóvel e ainda não foi para a base. Carregue em <b>Guardar</b> para a enviar.':cur._decidir?'⚠ <b>Falta decidir</b>: pode ser a mesma pessoa de uma ficha da base. Carregue em <b>Guardar</b> para escolher.':cur._erro?'⚠ Não foi enviada: '+esc(cur._erro)+' Corrija e carregue em Guardar.':'⏳ <b>Por enviar</b>: esta ficha está só neste aparelho e segue para a base quando houver internet.'}</div>`;
   else if(!ed) av.innerHTML=`<div class="alertbar cinza">Ficha da base comum (só leitura). Só o Comando ou o Administrador podem editar. Para acrescentar dados novos use <b>Acrescentar dados</b>: a nova informação é junta a esta ficha.</div>`;
+  else if(!isNew&&!eGestor()&&emSessao()) av.innerHTML=`<div class="alertbar ok">Pode continuar a carregar dados nesta ficha. Ao guardar fica tudo na mesma ficha (${esc(cur.uuid)}).</div>`;
   else if(!isNew&&eGestor()) av.innerHTML=`<div class="alertbar ok">Pode editar esta ficha (${esc(SESS?.perfil||'Comando')}). As alterações ficam no histórico.</div>`;
   else av.innerHTML='';
   if(!isNew&&!ehLocal(cur)) $('#fMeta').innerHTML=`<b>${esc(cur.uuid)}</b> · criada ${esc(fmtData(cur.criadoEm))}${cur.criadoPor?' por '+esc(cur.criadoPor):''}<br>Última atualização ${esc(fmtData(cur.atualizadoEm))}${cur.atualizadoPor?' por '+esc(cur.atualizadoPor):''}`;
@@ -1500,6 +1535,7 @@ let lastView='';
 async function route(){
   if(lastView==='ficha'&&dirty&&cur){ await guardar(true); }
   const h=location.hash||'';
+  if(SESSAO_FICHA&&h!=='#ficha/'+SESSAO_FICHA.uuid) SESSAO_FICHA=null;
   const [rota,qs]=h.split('?'); const parts=rota.replace(/^#/,'').split('/');
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
   $('#actionbar').style.display='none'; $('#btnHome').style.display=h?'':'none';
