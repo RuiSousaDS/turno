@@ -111,13 +111,22 @@
     const eNum = p => !/[:H]/i.test(p.t) && /^\d{2,4}$/.test(p.t.replace(/^[|.,;]+|[|.,;]+$/g, ''));
     const num = p => p.t.replace(/\D/g, '');
     const entre = (a, b) => P.filter(p => a != null && p.cy > a && p.cy < (b == null ? fim : b));
-    const linhasEsc = [], aviso = [];
+    const linhasEsc = [], aviso = [], zonas = [];
+    // rectângulo de cada coluna à volta dos números encontrados (para a 2.ª leitura, só com algarismos)
+    const zonaCols = (ps, ya, yb, maisLinhas) => [0, 1, 2].forEach(i => {
+      const q = ps.filter(p => coluna(p.cx) === i); if (!q.length) return;
+      const x0 = Math.min(...q.map(p => p.x0)), x1 = Math.max(...q.map(p => p.x1)), y0 = Math.min(...q.map(p => p.y0)), y1 = Math.max(...q.map(p => p.y1));
+      const lim = yb == null ? fim : yb;
+      zonas.push({ x0: Math.max(caixa.x0, x0 - alt * 1.5), x1: Math.min(caixa.x1, x1 + alt * 1.5),
+        y0: Math.max(ya, y0 - alt * 0.6), y1: Math.min(lim - alt * 0.2, y1 + alt * maisLinhas) });
+    });
 
     // Atendimento ao Público: números entre o título e as Patrulhas às Ocorrências, por coluna
     if (yAt != null) {
       const cols = [[], [], []];
       entre(yAt + alt, yPO).filter(eNum).forEach(p => cols[coluna(p.cx)].push(num(p)));
       cols.forEach((c, i) => linhasEsc.push({ servico: 'Atendimento', inicio: HORAS[i][0], fim: HORAS[i][1], nums: unicos(c) }));
+      zonaCols(entre(yAt + alt, yPO).filter(eNum), yAt + alt, yPO, 0.6);
     } else aviso.push('Não encontrei o Atendimento ao Público.');
 
     // Patrulhas às Ocorrências: indicativos e números (os rádios têm 7 dígitos e ficam de fora)
@@ -127,7 +136,9 @@
       zona.forEach(p => { const m = p.u.match(/^[O0]8\w?\.1([ABC])$/); if (m) ind[coluna(p.cx)] = 'BRAZÃO 085.1' + m[1]; });
       const yViat = (linhas.find(l => l.y > yPO && l.y < (ySD || fim) && /VIATURA/.test(txt(l.p))) || {}).y;
       const cols = [[], [], []];
-      entre(yViat != null ? yViat + alt * 0.6 : yPO + alt, ySD).filter(eNum).forEach(p => cols[coluna(p.cx)].push(num(p)));
+      const y0PO = yViat != null ? yViat + alt * 0.6 : yPO + alt;
+      entre(y0PO, ySD).filter(eNum).forEach(p => cols[coluna(p.cx)].push(num(p)));
+      zonaCols(entre(y0PO, ySD).filter(p => (p.t.match(/\d/g) || []).length >= 1 && (p.t.match(/\d/g) || []).length <= 4 && !/[:.]/.test(p.t)), y0PO, ySD, 3);
       cols.forEach((c, i) => linhasEsc.push({ servico: 'Patrulha às Ocorrências', inicio: HORAS[i][0], fim: HORAS[i][1],
         ind: ind[i] || 'BRAZÃO 085.1' + 'ABC'[i], nums: unicos(c) }));
     } else aviso.push('Não encontrei as Patrulhas às Ocorrências.');
@@ -160,7 +171,8 @@
           const pedaco = l.p.slice(m.i, ate).map(p => p.t).join(' ');
           let nums = [];
           l.p.slice(m.i + 1, ate).forEach(q => { const t = q.t.replace(/^[|.,;:]+|[|.,;:]+$/g, '');
-            if (/^\d{2,4}(?:[-–—]+\d{2,4})*$/.test(t)) nums.push(...t.match(/\d{2,4}/g)); });
+            // números separados por traços; pára no primeiro pedaço que não é um número (ex.: "1A)")
+            for (const g of t.split(/[-–—]+/)) { if (/^\d{2,4}$/.test(g)) nums.push(g); else break; } });
           if (m.e[1] === 'Motociclo') { // "08H/14H" é o horário, não militares
             const h = pedaco.match(/(\d{1,2})\s*H\s*\/\s*(\d{1,2})\s*H/i);
             nums = []; if (h) vistos.motoHoras = [pad(h[1]) + ':00', pad(h[2]) + ':00'];
@@ -213,7 +225,7 @@
     const reler = P.filter(p => yAt != null && p.cy > yAt + alt && p.cy < (ySD == null ? fim : ySD) &&
       (p.t.match(/\d/g) || []).length >= 2 && p.t.replace(/^\W+|\W+$/g, '').length <= 5 && !/[:.]/.test(p.t))
       .map(p => p.idx);
-    return { linhas: linhasEsc, dia, mes, avisos: aviso, reler };
+    return { linhas: linhasEsc, dia, mes, avisos: aviso, reler, zonas };
   }
   const MESES = ['JANEIRO', 'FEVEREIRO', 'MARCO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
   /** "08H00", "081100" (H lido como 11), "O8HOO" → "08:00" */
