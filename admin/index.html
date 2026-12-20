@@ -34,6 +34,7 @@
   .selo{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle;background:#e3e9f6;color:#1a3c6e}
   .selo.adm{background:#1a3c6e;color:#fff}
   .selo.cmd{background:#6b3fa0;color:#fff}
+  .selo.secr{background:#0e7490;color:#fff}
   .estado{font-size:12px;font-weight:700}
   .estado.on{color:var(--ok)} .estado.off{color:var(--verm)}
   /* interruptor */
@@ -67,11 +68,14 @@
 
 <div class="modal" id="m-nome" hidden>
   <div class="caixa" role="dialog" aria-modal="true" aria-labelledby="m-tit">
-    <h3 id="m-tit" style="margin:0">Nome e nº de ordem</h3>
+    <h3 id="m-tit" style="margin:0">Nome, nº de ordem e perfil</h3>
     <p class="nota" id="m-num"></p>
     <label for="m-pnome">Primeiro nome</label><input id="m-pnome" type="text" autocomplete="off">
     <label for="m-unome">Último nome</label><input id="m-unome" type="text" autocomplete="off">
     <label for="m-ordem">Nº de ordem (Escalas)</label><input id="m-ordem" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ex.: 1142">
+    <div id="m-perfil-bloco"><label for="m-perfil">Perfil</label><select id="m-perfil" style="width:100%;padding:10px;border-radius:10px;border:1px solid #c9d3dd;font-size:16px;margin-bottom:6px">
+      <option>Utilizador</option><option>Secretaria</option><option>Comando</option></select>
+      <p class="nota" style="margin:0 0 6px">Secretaria: sem Suspeitas e sem base de fichas (só abre uma ficha pesquisando um dado completo); não insere escalas; no Fecho de Guias só vê a Verificação de guias.</p></div>
     <p class="nota">É o número que aparece na escala de serviço (2 a 4 algarismos). Não é o número mecanográfico.</p>
     <div class="acoes"><button class="btn" type="button" id="m-cancelar">Cancelar</button><button class="btn pri" type="button" id="m-ok">Guardar</button></div>
   </div>
@@ -108,9 +112,9 @@ function desenhar() {
     const semEmail = u.temEmail === false;
     const efetivo = !semEmail && (u.admin || (u.ligado && GERAL));
     return '<div class="u' + (efetivo ? '' : ' off') + '"><div class="q" data-ed="' + esc(u.numero) + '" title="Alterar o nome">' +
-      '<b>' + esc(nomeCompleto(u) || '(sem nome)') + '<span class="selo' + (u.admin ? ' adm' : u.perfil === 'Comando' ? ' cmd' : '') + '">' + esc(u.perfil) + '</span></b>' +
+      '<b>' + esc(nomeCompleto(u) || '(sem nome)') + '<span class="selo' + (u.admin ? ' adm' : u.perfil === 'Comando' ? ' cmd' : u.perfil === 'Secretaria' ? ' secr' : '') + '">' + esc(u.perfil) + '</span></b>' +
       '<small>nº ' + esc(u.numero) + ' · ' + (ORDENS[u.numero] ? 'ordem ' + esc(ORDENS[u.numero]) : '<span class="estado off">sem nº de ordem</span>') + ' · ' + (semEmail ? '<span class="estado off">Ainda sem email</span>' : '<span class="estado ' + (efetivo ? 'on">Com acesso' : 'off">Sem acesso') + '</span>') +
-      (!semEmail && !u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome / ordem</small></div>' +
+      (!semEmail && !u.admin && u.ligado && !GERAL ? ' (desligado pelo geral)' : '') + ' · ✎ nome / ordem / perfil</small></div>' +
       (semEmail ? '<span class="nota" style="font-size:12px;text-align:right">Falta o email<br>nos Autorizados</span>' : u.admin ? '<span class="nota" style="font-size:12px;text-align:right">Sempre<br>com acesso</span>' :
         '<label class="sw" title="Acesso de ' + esc(nomeCompleto(u) || 'nº ' + u.numero) + '"><input type="checkbox" data-sw="' + esc(u.numero) + '"' + (u.ligado ? ' checked' : '') +
         ' aria-label="Acesso do nº ' + esc(u.numero) + '"><span></span></label>') + '</div>';
@@ -132,7 +136,7 @@ async function carregar() {
       '<p class="claro nota" id="resumo" style="margin:0 0 10px"></p>' +
       '<input class="pesq" id="pesq" type="search" placeholder="🔍 Procurar por nome ou número…" autocomplete="off">' +
       '<div id="lista"></div>' +
-      '<p class="claro nota">Toque no nome para alterar o nome ou o nº de ordem (usado nas Escalas). Desligar o acesso termina logo a sessão do militar e impede-o de voltar a entrar. Tudo fica registado na folha "Registo". Os nomes ficam na folha "Perfis".</p>';
+      '<p class="claro nota">Toque no nome para alterar o nome, o nº de ordem (usado nas Escalas) ou o perfil (Utilizador, Secretaria ou Comando; o Administrador só se altera na folha). Desligar o acesso termina logo a sessão do militar e impede-o de voltar a entrar. Tudo fica registado na folha "Registo". Os nomes ficam na folha "Perfis".</p>';
     $('#pesq').addEventListener('input', desenhar);
     $('#sw-geral').addEventListener('change', mudarGeral);
     $('#lista').addEventListener('change', mudarUm);
@@ -160,6 +164,7 @@ function abrirNome(num) {
   editar = LISTA.find(x => x.numero === num); if (!editar) return;
   $('#m-num').textContent = 'nº ' + editar.numero + ' · ' + editar.perfil;
   $('#m-pnome').value = editar.pnome || ''; $('#m-unome').value = editar.unome || ''; $('#m-ordem').value = ORDENS[editar.numero] || '';
+  $('#m-perfil-bloco').hidden = !!editar.admin; $('#m-perfil').value = editar.admin ? 'Utilizador' : editar.perfil;
   $('#m-nome').hidden = false; setTimeout(() => $('#m-pnome').focus(), 50);
 }
 $('#m-cancelar').onclick = () => { $('#m-nome').hidden = true; };
@@ -173,6 +178,8 @@ $('#m-ok').onclick = async () => {
       const o = await chamar('escOrdem', { numero: editar.numero, ordem });
       if (o.ordem) ORDENS[editar.numero] = o.ordem; else delete ORDENS[editar.numero];
     }
+    const perfil = $('#m-perfil').value;
+    if (!editar.admin && perfil !== editar.perfil) { const pr = await chamar('admPerfil', { numero: editar.numero, perfil }); editar.perfil = pr.perfil; }
     $('#m-nome').hidden = true; desenhar(); toast('Guardado');
     const s = sess();
     if (s && s.numero === editar.numero) { s.nome = nomeCompleto(r); try { localStorage.setItem('turno_sess', JSON.stringify(s)); } catch (e) {} }
