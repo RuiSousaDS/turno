@@ -151,6 +151,7 @@ const normMat = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
 const S = sess() || {};
 const GESTOR = !!(S.admin || S.comando);
+if (!GESTOR && (S.secretaria || S.perfil === 'Secretaria')) location.replace('../');   // a Secretaria não tem acesso às Suspeitas
 function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 3000); }
 async function chamar(acao, dados) {
   let r;
