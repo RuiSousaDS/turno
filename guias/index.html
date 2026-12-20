@@ -136,6 +136,7 @@ async function chamar(acao, dados) {
 }
 const S = sess() || {};
 const GESTOR = !!(S.admin || S.comando);
+const SEC = !GESTOR && !!(S.secretaria || S.perfil === 'Secretaria');   // Secretaria: só a Verificação de guias, para consulta
 const OUTRO = 'Outro';
 
 /* ---------- auxiliares ---------- */
@@ -326,7 +327,7 @@ async function carregarLista(d) {
       (s.servico && s.servico.ind ? '<div class="nota" style="margin:0">' + esc(s.servico.ind) + '</div>' : '') + '</div>' + est + '</div>' +
       htmlMilitares(s.militares, '') +
       (s.guia ? htmlResumo(s.guia) : '') +
-      (s.foraDaEscala ? '' : '<div class="acoes"><button class="btn peq" type="button" data-abrir="' + i + '">' + (s.guia ? '✏️ Editar' : 'Fechar guia') + '</button></div>') +
+      (s.foraDaEscala || SEC ? '' : '<div class="acoes"><button class="btn peq" type="button" data-abrir="' + i + '">' + (s.guia ? '✏️ Editar' : 'Fechar guia') + '</button></div>') +
       '<div class="form" hidden></div></div>';
   }).join('');
   box.onclick = ev => {
@@ -340,7 +341,8 @@ async function carregarLista(d) {
 
 /* ===================== abas e arranque ===================== */
 function mostrarAba(a) {
-  if (a === 'verificacao' && !GESTOR) a = 'fecho';
+  if (a === 'verificacao' && !GESTOR && !SEC) a = 'fecho';
+  if (SEC) a = 'verificacao';
   $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
   $('#v-fecho').hidden = a !== 'fecho'; $('#v-verificacao').hidden = a !== 'verificacao';
   if (a === 'verificacao' && !mostrarAba.v) { mostrarAba.v = 1; NV.ir(E.hoje()); }
@@ -350,6 +352,7 @@ $$('.aba').forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
 (function () {
   if (!S.token) return;
   $('#abas').hidden = !GESTOR;
+  if (SEC) { mostrarAba('verificacao'); return; }
   NF.ir(E.hoje());
   mostrarAba(location.hash === '#verificacao' ? 'verificacao' : 'fecho');
 })();
