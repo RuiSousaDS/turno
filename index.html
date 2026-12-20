@@ -255,7 +255,7 @@ function msgLogin(t, tipo) { const m = $('#login-msg'); m.textContent = t || '';
 function mostrarForm(id) { ['#f-entrar', '#f-codigo1', '#f-codigo2'].forEach(f => $(f).hidden = f !== id); msgLogin(''); }
 
 function guardarSessao(r) {
-  const s = { token: r.token, numero: r.numero, nome: r.nome || '', admin: !!r.admin, comando: !!r.comando, perfil: r.perfil || 'Utilizador' };
+  const s = { token: r.token, numero: r.numero, nome: r.nome || '', admin: !!r.admin, comando: !!r.comando, secretaria: !!r.secretaria, perfil: r.perfil || 'Utilizador' };
   gravar('turno_sess', JSON.stringify(s));
   gravar('turno_ativ', String(Date.now()));
   gravar('oc_token', s.token);
@@ -279,8 +279,9 @@ function mostrarMenu() {
   atualizarEu();
   servicoHoje();
   $('#eu-perfil').textContent = s.perfil;
-  $('#eu-perfil').hidden = !(s.admin || s.comando);
+  $('#eu-perfil').hidden = !(s.admin || s.comando || s.secretaria);
   $('#t-hist').hidden = !(s.admin || s.comando);
+  $('#t-susp').hidden = !!s.secretaria;   // a Secretaria não tem acesso às Suspeitas
   $('#ecra-login').hidden = true; $('#ecra-menu').hidden = false;
   $('#sem-rede').hidden = navigator.onLine !== false;
   // veio de uma notificação com a sessão terminada: seguir para o alerta/ocorrência depois de entrar
@@ -298,6 +299,12 @@ function atualizarEu() {
     if ((r.nome || '') !== (s.nome || '')) {
       s.nome = r.nome || ''; gravar('turno_sess', JSON.stringify(s));
       $('#eu-num').textContent = (s.nome ? s.nome + ' · ' : '') + 'nº ' + s.numero;
+    }
+    // o Administrador pode ter mudado o perfil (Utilizador / Secretaria / Comando)
+    if (r.perfil && (r.perfil !== s.perfil || !!r.secretaria !== !!s.secretaria || !!r.comando !== !!s.comando || !!r.admin !== !!s.admin)) {
+      s.perfil = r.perfil; s.admin = !!r.admin; s.comando = !!r.comando; s.secretaria = !!r.secretaria;
+      gravar('turno_sess', JSON.stringify(s)); gravar('rsdb_sess', JSON.stringify(s));
+      mostrarMenu();
     }
   }).catch(e => {
     if (/suspenso|sessão terminou/i.test(e.message)) { limparSessao(); mostrarLogin(e.message); }
