@@ -57,6 +57,10 @@
        box-shadow:0 4px 16px rgba(0,0,0,.25);border-left:7px solid var(--c);transition:transform .08s}
   .mod:active{transform:scale(.98)}
   .mod:hover{box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .acm-faixa{display:block;background:#d93025;color:#fff;border-radius:14px;padding:14px 16px;margin:0 0 12px;text-decoration:none;font-weight:800;
+    box-shadow:0 0 0 3px rgba(255,255,255,.35),0 4px 14px rgba(0,0,0,.3);animation:acmPisca 1.6s ease-in-out infinite}
+  .acm-faixa small{display:block;font-weight:600;opacity:.95;margin-top:2px}
+  @keyframes acmPisca{50%{box-shadow:0 0 0 6px rgba(255,255,255,.15),0 4px 14px rgba(0,0,0,.3)}}
   .mod .ic{flex-shrink:0;width:52px;height:52px;border-radius:12px;background:var(--c);display:grid;place-items:center}
   .mod .ic svg{width:30px;height:30px;fill:#fff}
   .mod b{display:block;font-size:1.08rem}
@@ -167,8 +171,13 @@
   </header>
   <div class="esc-linha" id="eu-escala" hidden></div>
   <main>
+    <a class="acm-faixa" id="acm-faixa" href="comando/" hidden></a>
     <p class="ola">Escolha a ferramenta.</p>
     <nav class="grelha">
+      <a class="mod" href="comando/" id="t-acm" style="--c:#c5221f">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2 1 21h22zm1 15h-2v-2h2zm0-4h-2V9h2z"/></svg></div>
+        <div><b>Alertas do Comando</b><span>Mensagens urgentes do Comando · últimos 5 dias</span></div>
+      </a>
       <a class="mod" href="ocorrencias/" style="--c:#d93025">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></div>
         <div><b>Ocorrências</b><span>Registo, mapa e direções GPS</span></div>
@@ -278,6 +287,7 @@ function mostrarMenu() {
   $('#t-admin').hidden = !s.admin;
   atualizarEu();
   servicoHoje();
+  alertasComando();
   $('#eu-perfil').textContent = s.perfil;
   $('#eu-perfil').hidden = !(s.admin || s.comando || s.secretaria);
   $('#t-hist').hidden = !(s.admin || s.comando);
@@ -310,6 +320,22 @@ function atualizarEu() {
     if (/suspenso|sessão terminou/i.test(e.message)) { limparSessao(); mostrarLogin(e.message); }
   });
 }
+/* Alertas do Comando: faixa vermelha enquanto houver alertas por ler */
+let acmPedido = 0;
+function alertasComando() {
+  const f = $('#acm-faixa');
+  if (navigator.onLine === false || Date.now() - acmPedido < 30000) return;
+  acmPedido = Date.now();
+  chamar('acmPendentes').then(r => {
+    const l = r.pendentes || [];
+    if (!l.length) { f.hidden = true; return; }
+    f.href = 'comando/#' + encodeURIComponent(l[0].id);
+    const escA = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    f.innerHTML = '🔴 ALERTA' + (l.length > 1 ? 'S (' + l.length + ')' : '') + ': ' + escA(l[0].assunto) + '<small>Toque para ler e confirmar que tomou conhecimento.</small>';
+    f.hidden = false;
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#ecra-menu').hidden) alertasComando(); });
 /* serviço de hoje (Escalas): linha pequena por baixo do nome; oculta sem escala ou sem serviço */
 let escPedido = 0;
 function servicoHoje() {

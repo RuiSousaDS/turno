@@ -1,6 +1,6 @@
 /* TURNO — service worker: rede primeiro (recebe atualizações), cache quando está sem internet. */
-const C = 'turno-v25';
-const F = ["./", "./index.html", "./turno.js", "./ajuda.js", "./push.js", "./manifest.json", "./logo.png", "./favicon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./ocorrencias/", "./ocorrencias/intervenientes.js", "./ocorrencias/historico.js", "./fichas/", "./droga/", "./drogas/", "./suspeitas/", "./admin/", "./infocest/", "./escalas/", "./escalas/comum.js", "./escalas/escala_ocr.js", "./guias/", "./loc/"];
+const C = 'turno-v26';
+const F = ["./", "./index.html", "./turno.js", "./ajuda.js", "./push.js", "./manifest.json", "./logo.png", "./favicon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./ocorrencias/", "./ocorrencias/intervenientes.js", "./ocorrencias/historico.js", "./fichas/", "./droga/", "./drogas/", "./suspeitas/", "./admin/", "./infocest/", "./escalas/", "./escalas/comum.js", "./escalas/escala_ocr.js", "./guias/", "./loc/", "./comando/"];
 const OCR = ["./fichas/ocr/eng.traineddata.gz", "./fichas/ocr/por.traineddata.gz", "./fichas/ocr/worker.min.js"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(async c => {
@@ -62,8 +62,10 @@ async function mostrarAvisos() {
   if (!novas.length) novas = msgs.length ? [msgs[msgs.length - 1]] : [{ titulo: 'TURNO', corpo: 'Tem um aviso novo. Abra a TURNO.', link: '', em: 0 }];
   if (msgs.length) await estadoPush({ visto: Math.max(vistos, ...msgs.map(m => m.em || 0)) }).catch(() => {});
   for (const m of novas.slice(-3)) {
+    const urgente = /^🔴/.test(m.titulo || '');   // Alerta do Comando: fica no ecrã até ser tocado e vibra mais
     await self.registration.showNotification(m.titulo || 'TURNO', { body: m.corpo || '', icon: 'icon-192.png', badge: 'favicon.png',
-      tag: 'turno-' + (m.em || 'geral'), data: { link: m.link || '' } });
+      tag: 'turno-' + (m.em || 'geral'), data: { link: m.link || '' },
+      requireInteraction: urgente, renotify: urgente, vibrate: urgente ? [600, 200, 600, 200, 600, 200, 1000] : undefined });
   }
 }
 self.addEventListener('push', e => e.waitUntil(mostrarAvisos()));
