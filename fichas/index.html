@@ -827,9 +827,20 @@ const MAX_FOTOS_DESAP=2;
 let SESS=null; try{ SESS=JSON.parse(localStorage.getItem('rsdb_sess')||'null'); }catch(e){}
 const semSessao=()=>{ try{ return sessionStorage.getItem('rsdb_semsessao')==='1'; }catch(e){ return false; } };
 const eGestor=()=>!!(SESS&&(SESS.admin||SESS.comando));
+/* Secretaria: não tem a base de fichas; só abre uma ficha pesquisando um dado completo (n.º documento, matrícula, NUIPC ou nome completo) */
+const eSec=()=>!!(SESS&&!eGestor()&&(SESS.secretaria||SESS.perfil==='Secretaria'));
+const SEC_MAP=new Map(); let SEC_RES=[], SEC_Q='';
+async function secProcurar(){ const q=$('#q').value.trim(); SEC_Q=q;
+  if(!q){ SEC_RES=[]; return renderLista(); }
+  if(!online()){ $('#resCount').textContent=''; $('#resList').innerHTML='<div class="empty">Sem internet: a pesquisa de fichas precisa de rede.</div>'; return; }
+  $('#resCount').textContent='A pesquisar…';
+  try{ const r=await chamar('fichaProcurar',{q}); SEC_RES=r.fichas; r.fichas.forEach(f=>SEC_MAP.set(f.uuid,f)); }
+  catch(e){ SEC_RES=[]; $('#resCount').textContent=''; $('#resList').innerHTML=`<div class="empty">${esc(e.message)}</div>`; return; }
+  renderLista(); }
 function setSess(s){ SESS=s; try{ s?localStorage.setItem('rsdb_sess',JSON.stringify(s)):localStorage.removeItem('rsdb_sess'); }catch(e){} atualizarUser(); }
 function atualizarUser(){ const b=$('#btnUser'); if(b) b.textContent=SESS?(SESS.nome?SESS.nome+' · ':'')+'nº '+SESS.numero:'Entrar';
-  const m=$('#miAlertas'); if(m) m.style.display=eGestor()?'':'none';
+  const m=$('#miAlertas'); if(m) m.style.display=(eGestor()||eSec())?'':'none';
+  document.body.classList.toggle('sec',eSec());
   const md=$('#miDesap'); if(md) md.style.display=SESS?'':'none';
   const e=$('#estadoAl'); if(e){ e.className='alertbar '+(SESS?'ok':'cinza');
     e.innerHTML=SESS?`✔ Verificação de alertas ativa — nº ${esc(SESS.numero)} (${esc(SESS.perfil||'Utilizador')})`:`⚠ Sem sessão: as pesquisas <b>não</b> verificam alertas. <a href="#login">Entrar</a>`; } }
@@ -1147,7 +1158,7 @@ function desenharAlertas(){ const q=norm($('#alQ').value), qm=normMat($('#alQ').
     <div class="sub">${esc(a.id)} · criado por nº ${esc(a.criadoPor)} em ${esc(a.criadoEm)}${a.estado==='Concluído'?`<br><b>Concluído</b> por nº ${esc(a.concluidoPor)} em ${esc(a.concluidoEm)}: ${esc(a.conclusao)}`:''}</div>
    </div></div>`).join(''):'<div class="empty">Nenhum alerta.</div>'; }
 function montarAlertas(){ const v=$('#v-alertas'); if(v.firstChild) return;
-  v.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn danger" onclick="go('#alerta/novo')">+ Novo alerta de pessoa</button><button class="btn danger" onclick="go('#alerta/novoV')">+ Novo alerta de veículo</button>
+  v.innerHTML=`<div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">${eSec()?'':`<button class="btn danger" onclick="go('#alerta/novo')">+ Novo alerta de pessoa</button><button class="btn danger" onclick="go('#alerta/novoV')">+ Novo alerta de veículo</button>`}
     <button class="btn sec2" onclick="carregarAlertas()">Atualizar</button></div>
    <div class="search-big"><input id="alQ" type="search" placeholder="Procurar por nome, matrícula, n.º de processo ou documento" autocomplete="off"></div>
    <div class="filters" id="alTabs"><button class="chip on" data-t="Ativo">Ativos</button><button class="chip" data-t="Concluído">Concluídos</button></div>
@@ -1377,7 +1388,9 @@ async function sincronizar(forcar){
       await dbPut('meta',{uuid:'sync',desde:des,total:r.total});
       _ultSync=Date.now();
       const p=(await dbAll('registos')).filter(ehLocal).length;
-      syncInfo(`✔ Base de fichas atualizada às ${new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} — ${r.total} ficha${r.total===1?'':'s'}${p?` · <b>${p} por enviar</b>`:''}`,'ok');
+      if(r.secretaria){ for(const x of await dbAll('fotos').catch(()=>[])) await dbDel('fotos',x.uuid).catch(()=>{});
+        syncInfo(`✔ Perfil Secretaria: pesquise pelo n.º do documento, matrícula, NUIPC ou nome completo${p?` · <b>${p} por enviar</b>`:''}`,'ok'); }
+      else syncInfo(`✔ Base de fichas atualizada às ${new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})} — ${r.total} ficha${r.total===1?'':'s'}${p?` · <b>${p} por enviar</b>`:''}`,'ok');
       if(lastView==='pesquisa') renderLista(); if(lastView==='home'||!lastView) atualizarContagem();
     }catch(e){ syncInfo('⚠ Não foi possível atualizar a base: '+esc(e.message)+' A mostrar a cópia deste aparelho.','av'); }
     finally{ _sync=null; } })();
@@ -1387,12 +1400,13 @@ async function enviarPendentes(){ const l=(await dbAll('registos')).filter(r=>eh
       if(res.possiveis){ r._decidir=res.possiveis; await dbPut('registos',r); continue; }
       await dbDel('registos',r.uuid); await dbPut('registos',res.ficha);
       if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(r,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
-      ENVIADAS[r.uuid]=res.ficha.uuid;
+      ENVIADAS[r.uuid]=res.ficha.uuid; if(eSec()) SEC_MAP.set(res.ficha.uuid,res.ficha);
       if(cur&&cur.uuid===r.uuid&&lastView==='ficha'){ marcarSessao(res); if(!dirty){ cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; fillForm(); } else { cur.uuid=res.ficha.uuid; delete cur._pend; delete cur._de; } history.replaceState(null,'','#ficha/'+res.ficha.uuid); } }
     catch(e){ if(e.sessao||e.rede) break; r._erro=e.message; await dbPut('registos',r); } } }
 window.addEventListener('online',()=>sincronizar(true));
 setInterval(()=>{ if(document.visibilityState==='visible') sincronizar(); },120000);
 async function atualizarContagem(){ const l=await dbAll('registos'); const p=l.filter(ehLocal).length; const el=$('#homeCount');
+  if(eSec()){ if(el&&el.previousElementSibling) el.previousElementSibling.textContent='Pesquisar ficha'; if(el) el.textContent=`Pesquisar por n.º do documento, matrícula, NUIPC ou nome completo${p?` · ${p} por enviar`:''}`; return; }
   if(el) el.textContent=`${l.length-p} ficha${l.length-p===1?'':'s'} na base${p?` · ${p} por enviar`:''} — pesquisar por nome, matrícula ou documento`; }
 
 /* ---------- guardar ---------- */
@@ -1441,7 +1455,7 @@ async function guardarFicha0(silencioso){ if(!cur) return; if(lastView==='ficha'
       res=await enviarFicha(cur,'novo',v==='juntar'?{juntarCom:vals.poss}:{criarNova:true}); }
     const antigo=cur.uuid; if(novo) await dbDel('registos',antigo).catch(()=>{});
     if(res.acao==='criou') FOTOS_TODAS_P.forEach(p=>{ const v=String(getP(cur,p)||''), n=String(getP(res.ficha,p)||''); if(v.startsWith('data:')&&n.startsWith('drive:')){ FOTO_MEM.set(n,v); dbPut('fotos',{uuid:n,src:v}).catch(()=>{}); } });
-    await dbPut('registos',res.ficha); if(novo) ENVIADAS[antigo]=res.ficha.uuid;
+    await dbPut('registos',res.ficha); if(novo) ENVIADAS[antigo]=res.ficha.uuid; if(eSec()) SEC_MAP.set(res.ficha.uuid,res.ficha);
     if(!eGestor()) marcarSessao(res);
     cur=deepFill(blank(res.ficha.tipo),res.ficha); isNew=false; dirty=false;
     const msg={criou:'Ficha criada na base ('+res.ficha.uuid+')',juntou:`Já existia: ficha ${res.ficha.uuid} atualizada (${res.alteracoes} alteraç${res.alteracoes===1?'ão':'ões'})`,
@@ -1467,7 +1481,7 @@ function acrescentarDados(){ go('#nova/'+(cur.tipo||'ocorrencia')+'?de='+encodeU
 async function novaFicha(tipo,qs){ cur=blank(tipo==='caracteristicas'?'caracteristicas':'ocorrencia'); cur.uuid='L-'+uuid(); cur._pend=true; isNew=true;
   const de=qs&&new URLSearchParams(qs).get('de');
   SESSAO_FICHA=null; if(de) cur._de=de;
-  if(de){ const o=await dbGet('registos',de); if(o) ['nome','dataNasc','docNum','docTipo','docTipoOutro','nacionalidade','sexo'].forEach(k=>cur[k]=o[k]||''); }
+  if(de){ const o=(await dbGet('registos',de))||SEC_MAP.get(de); if(o) ['nome','dataNasc','docNum','docTipo','docTipoOutro','nacionalidade','sexo'].forEach(k=>cur[k]=o[k]||''); }
   show('ficha'); fillForm();
   if(de) $('#fMeta').innerHTML=`Dados novos para a ficha <b>${esc(de)}</b>: preencha só o que é novo (fotografias, morada, viatura…). Ao guardar, é junto automaticamente à ficha existente.`; }
 
@@ -1497,7 +1511,13 @@ fillForm=function(){ _fillOrig(); const f=F(), ed=fichaEditavel();
 
 function fmtDH(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m?`${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}`:String(v||''); }
 /* ---------- lista ---------- */
-async function renderLista(){ cacheRegs=await dbAll('registos'); const res=filtrar(cacheRegs).sort((a,b)=>(ehLocal(b)?1:0)-(ehLocal(a)?1:0));
+async function renderLista(){ cacheRegs=await dbAll('registos');
+  if(eSec()){ const locais=cacheRegs.filter(ehLocal), q=$('#q').value.trim();
+    const res=(q&&q===SEC_Q?SEC_RES:[]).concat(q?[]:locais);
+    $('#resCount').textContent=q?(q===SEC_Q?`${SEC_RES.length} ficha${SEC_RES.length===1?'':'s'} encontrada${SEC_RES.length===1?'':'s'}`:'Carregue em Enter (ou Pesquisar) para pesquisar.'):(locais.length?`${locais.length} ficha(s) deste aparelho por enviar ou em rascunho`:'');
+    $('#resList').innerHTML=res.length?res.map(r=>cardHTML(r)).join(''):(q&&q===SEC_Q?'<div class="empty">Sem resultados. Só aparece a ficha que bate certo com o n.º do documento, matrícula, NUIPC ou nome completo.</div>':'<div class="empty">Escreva o n.º do documento, a matrícula, o NUIPC ou o nome completo e carregue em Enter.</div>');
+    miniaturas(res.slice(0,15)); return; }
+  const res=filtrar(cacheRegs).sort((a,b)=>(ehLocal(b)?1:0)-(ehLocal(a)?1:0));
   $('#resCount').textContent=`${res.length} ficha${res.length===1?'':'s'}${$('#q').value.trim()||filtroT?' encontrada'+(res.length===1?'':'s'):' na base'}`;
   $('#resList').innerHTML=res.length?res.map(r=>cardHTML(r)).join(''):'<div class="empty">Nenhuma ficha encontrada.</div>';
   miniaturas(res.slice(0,15)); }
@@ -1544,18 +1564,22 @@ async function route(){
   if(parts[0]==='login'){ show('login'); $('#topTitle').textContent='Entrar'; $('#btnHome').style.display='none'; montarLogin(); return; }
   if(parts[0]==='consulta'){ show('consulta'); $('#topTitle').textContent='Consultar pessoa'; montarConsulta(); return; }
   if(parts[0]==='alertas'){ show('alertas'); $('#topTitle').textContent='Alertas';
+    if(eSec()){ montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
     if(!eGestor()){ $('#v-alertas').innerHTML='<div class="empty">Só o Administrador ou o Comando podem gerir alertas.</div>'; return; }
     montarAlertas(); if(LISTA_AL.length) desenharAlertas(); carregarAlertas(); return; }
   if(parts[0]==='desaparecidos'){ show('desaparecidos'); $('#topTitle').textContent='Desaparecidos'; montarDesaparecidos(); return; }
   if(parts[0]==='veiculo'){ show('veiculo'); $('#topTitle').textContent='Consultar veículo'; montarVeiculo(); return; }
   if(parts[0]==='verAlerta'){ const idA=decodeURIComponent(parts[1]||''); history.replaceState(null,'',location.pathname); await route(); verAlertaNotif(idA); return; }
+  if(parts[0]==='alerta'&&eSec()){ const idA=decodeURIComponent(parts[1]||''); history.replaceState(null,'','#alertas'); await route(); if(!/^novo/.test(idA)) verAlertaNotif(idA); return; }
   if(parts[0]==='alerta'){ show('alerta'); $('#topTitle').textContent='Alerta'; montarFormAlerta(decodeURIComponent(parts[1]||'novo')); return; }
   if(parts[0]==='nova'){ await novaFicha(parts[1],qs); return; }
-  if(parts[0]==='ficha'){ let r=await dbGet('registos',decodeURIComponent(parts[1]||'')); if(!r){ await sincronizar(true); r=await dbGet('registos',decodeURIComponent(parts[1]||'')); } if(!r){ toast('Ficha não encontrada (pode ter sido apagada)'); return go('#pesquisa'); }
+  if(parts[0]==='ficha'){ let r=await dbGet('registos',decodeURIComponent(parts[1]||''));
+    if(eSec()&&(!r||!ehLocal(r))){ r=SEC_MAP.get(decodeURIComponent(parts[1]||'')); if(!r){ toast('Pesquise a ficha pelo n.º do documento, matrícula, NUIPC ou nome completo'); return go('#pesquisa'); } }
+    if(!r){ await sincronizar(true); r=await dbGet('registos',decodeURIComponent(parts[1]||'')); } if(!r){ toast('Ficha não encontrada (pode ter sido apagada)'); return go('#pesquisa'); }
     cur=deepFill(blank(r.tipo),r); isNew=false; show('ficha'); fillForm(); verificarFicha(); return; }
-  if(parts[0]==='pesquisa'){ show('pesquisa'); $('#topTitle').textContent='Base de fichas'; sincronizar();
+  if(parts[0]==='pesquisa'){ show('pesquisa'); $('#topTitle').textContent=eSec()?'Pesquisar ficha':'Base de fichas'; sincronizar();
     if(qs){ const q=new URLSearchParams(qs).get('q'); if(q!==null) $('#q').value=q; }
-    renderLista(); verificarPesquisa(true); return; }
+    if(eSec()&&qs&&$('#q').value.trim()&&$('#q').value.trim()!==SEC_Q) secProcurar(); else renderLista(); verificarPesquisa(true); return; }
   if(parts[0]==='apagados'){ location.replace('#'); return; }
   if(parts[0]==='definicoes'){ show('definicoes'); $('#topTitle').textContent='Definições'; const d=getDef(); $('#setNome').value=d.nome||''; $('#setPosto').value=d.posto||'';
     const n=(await dbAll('registos')).length; let info=`${n} ficha(s) na cópia deste aparelho.`;
@@ -1569,8 +1593,8 @@ async function route(){
 function show(v){ $('#v-'+v).classList.add('on'); lastView=v; if(v==='ficha') $('#actionbar').style.display='flex'; }
 
 $('#q').addEventListener('input',()=>verificarPesquisa());
-$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') verificarPesquisa(true); });
-$('#q').addEventListener('input',()=>{ const r=filtrar(cacheRegs); $('#resCount').textContent=`${r.length} ficha${r.length===1?'':'s'} encontrada${r.length===1?'':'s'}`; $('#resList').innerHTML=r.length?r.map(x=>cardHTML(x)).join(''):'<div class="empty">Nenhuma ficha encontrada.</div>'; });
+$('#q').addEventListener('keydown',e=>{ if(e.key==='Enter'){ verificarPesquisa(true); if(eSec()) secProcurar(); } });
+$('#q').addEventListener('input',()=>{ if(eSec()) return renderLista(); const r=filtrar(cacheRegs); $('#resCount').textContent=`${r.length} ficha${r.length===1?'':'s'} encontrada${r.length===1?'':'s'}`; $('#resList').innerHTML=r.length?r.map(x=>cardHTML(x)).join(''):'<div class="empty">Nenhuma ficha encontrada.</div>'; });
 $('#filtros').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c) return; filtroT=c.dataset.t; document.querySelectorAll('#filtros .chip').forEach(x=>x.classList.toggle('on',x===c)); renderLista(); });
 $('#resList').addEventListener('click',e=>{ const c=e.target.closest('.card'); if(c) go('#ficha/'+c.dataset.id); });
 window.addEventListener('hashchange',route);
