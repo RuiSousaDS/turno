@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="comando"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a3c6e">
+<title>Alertas do Comando · TURNO</title>
+<style>
+  :root{--azul:#1a3c6e;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--verm2:#d93025;--ok:#1f6f43}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+  button,input,textarea{font:inherit}
+  .topo{position:sticky;top:0;z-index:10;padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(120,14,14,.94);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  .topo .l1{display:flex;align-items:center;gap:8px}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1;line-height:1.2}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:16px;color:var(--verm)}
+  .nota{font-size:13px;color:var(--cinza);margin:6px 0 0}
+  .claro{color:#dbe4f3}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.verm{background:var(--verm2);color:#fff;border-color:var(--verm2)}
+  .btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.peq{padding:6px 10px;font-size:13px}
+  .btn.apagar{color:var(--verm);border-color:#e6b3ae}
+  .btn:disabled{opacity:.55;cursor:default}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  label.r{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:10px 0 4px}
+  input[type=text],textarea{width:100%;padding:10px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  textarea{min-height:140px;resize:vertical}
+  .conta{font-size:12px;color:var(--cinza);text-align:right}
+  .fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .fotos .f{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--linha);background:#f3f5f8 center/cover no-repeat}
+  .fotos .f button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:26px;padding:0}
+  .fotos .add{width:96px;height:96px;border-radius:10px;border:2px dashed #c9d3dd;background:#fafbfd;color:var(--cinza);display:grid;place-items:center;text-align:center;font-size:12.5px;cursor:pointer}
+  .dest{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;background:#fafbfd}
+  .dest .todos{display:flex;justify-content:space-between;align-items:center;padding:4px 0 10px;border-bottom:1px solid var(--linha);margin-bottom:8px;cursor:pointer}
+  .dest input[type=search]{width:100%;padding:8px 10px;border:1px solid var(--linha);border-radius:10px;margin-bottom:6px}
+  #d-lista{max-height:320px;overflow:auto}
+  .mil{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid #eef1f5;cursor:pointer}
+  .mil.off span:first-child{color:#9aa3b2;text-decoration:line-through}
+  .sw{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+  .sw input{opacity:0;width:0;height:0;position:absolute}
+  .sw i{position:absolute;inset:0;background:#c9d3dd;border-radius:26px;transition:.15s}
+  .sw i:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  .sw input:checked+i{background:var(--ok)}
+  .sw input:checked+i:before{transform:translateX(20px)}
+  .erro{color:var(--verm);font-size:13.5px;font-weight:600;margin-top:8px}
+  .al{background:#fff;border-radius:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);border-left:6px solid var(--verm2);overflow:hidden}
+  .al.lido{border-left-color:#c9d3dd}
+  .al .cab{padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+  .al .cab .tx{flex:1;min-width:0}
+  .al .cab b{display:block;font-size:16px;line-height:1.3}
+  .al .cab small{display:block;color:var(--cinza);font-size:12.5px;margin-top:2px}
+  .selo{display:inline-block;font-size:11px;font-weight:800;border-radius:20px;padding:2px 8px;background:var(--verm2);color:#fff;white-space:nowrap}
+  .selo.ok{background:#e3f4ea;color:var(--ok)}
+  .al .corpo{padding:0 14px 14px;border-top:1px solid #f0f2f6}
+  .al .texto{white-space:pre-wrap;word-wrap:break-word;font-size:15.5px;margin-top:12px}
+  .al .fotos img{width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--linha);cursor:zoom-in}
+  .conhec{margin-top:14px;padding:10px 12px;border-radius:10px;background:#fdecea;color:var(--verm);font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .conhec.feito{background:#e3f4ea;color:var(--ok)}
+  .leit{margin-top:12px;border-top:1px solid #eef1f5;padding-top:10px;font-size:13.5px}
+  .leit h3{margin:8px 0 4px;font-size:13px;color:var(--cinza)}
+  .leit ul{margin:0;padding-left:18px}
+  .leit .falta li{color:var(--verm)}
+  .vazio{text-align:center;color:#dbe4f3;padding:20px}
+  .faixa{background:var(--verm2);color:#fff;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-weight:700}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:60;padding:16px}
+  .modal .caixa{background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%}
+  .modal .caixa h3{margin:0 0 8px;color:var(--verm)}
+  .zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:grid;place-items:center;z-index:70;cursor:zoom-out}
+  .zoom img{max-width:100%;max-height:100%}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:80;max-width:90%}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="l1"><div id="topo-esq"></div><h1>🔴 Alertas do Comando</h1></div>
+</header>
+<main>
+  <div id="bloco-novo" hidden>
+    <div class="acoes" style="margin:0 0 12px"><button class="btn verm" type="button" id="b-novo">+ Novo alerta</button></div>
+    <div class="card" id="form" hidden>
+      <h2>Novo alerta para todos os militares</h2>
+      <label class="r" for="a-assunto">Assunto *</label>
+      <input type="text" id="a-assunto" maxlength="120" autocomplete="off" placeholder="Aparece na notificação">
+      <label class="r" for="a-texto">Texto *</label>
+      <textarea id="a-texto" maxlength="4000" placeholder="Texto completo que os militares vão ler"></textarea>
+      <div class="conta" id="a-conta">0 / 4000</div>
+      <label class="r">Fotografias (até 3, opcional)</label>
+      <div class="fotos" id="a-fotos"></div>
+      <input type="file" id="a-ficheiro" accept="image/*" multiple hidden>
+      <label class="r">Enviar a</label>
+      <div class="dest">
+        <label class="todos"><span><b>Todos</b> <small id="d-conta"></small></span><span class="sw"><input type="checkbox" id="d-todos" checked><i></i></span></label>
+        <input type="search" id="d-pesq" placeholder="🔍 Procurar por nome ou número…" autocomplete="off">
+        <div id="d-lista"><p class="nota">A carregar os militares…</p></div>
+        <p class="nota">Os Administradores recebem sempre. Quem estiver desligado não recebe o alerta nem o vê no histórico.</p>
+      </div>
+      <div class="erro" id="a-erro" hidden></div>
+      <div class="acoes"><button class="btn" type="button" id="a-cancelar">Cancelar</button><button class="btn verm" type="button" id="a-enviar">Enviar alerta</button></div>
+      <p class="nota">A notificação aparece a todos com o título "🔴 ALERTA" e o assunto. O alerta fica no histórico durante 5 dias e depois é apagado para sempre, com as fotografias.</p>
+    </div>
+  </div>
+  <div id="lista"><p class="vazio">A carregar…</p></div>
+  <p class="nota claro" style="text-align:center">Os alertas são apagados para sempre 5 dias depois de enviados.</p>
+</main>
+
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+const S = sess() || {};
+const GESTOR = !!(S.admin || S.comando);
+function toast(t, ms) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), ms || 3000); }
+async function chamar(acao, dados) {
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: S.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { try { localStorage.removeItem('oc_token'); } catch (e) {} location.replace('../'); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+function quando(iso) {
+  const d = new Date(iso); if (isNaN(d)) return esc(iso);
+  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' às ' + d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+}
+function pergunta(titulo, html, sim) {
+  return new Promise(ok => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="caixa"><h3>' + esc(titulo) + '</h3><div>' + html + '</div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" data-r="0">Cancelar</button><button class="btn verm" type="button" data-r="1">' + esc(sim) + '</button></div></div>';
+    m.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; m.remove(); ok(b.dataset.r === '1'); };
+    document.body.appendChild(m);
+  });
+}
+
+/* ---------- lista ---------- */
+let LISTA = [], ABERTO = decodeURIComponent(location.hash.slice(1)) || '';
+const FOTOS = {};
+async function carregar() {
+  try { const r = await chamar('acmLista'); LISTA = r.alertas; desenhar(); }
+  catch (e) { $('#lista').innerHTML = '<div class="card">' + esc(e.message) + '</div>'; }
+}
+function desenhar() {
+  const porLer = LISTA.filter(a => !a.lido).length;
+  $('#lista').innerHTML = (porLer ? '<div class="faixa">🔴 ' + porLer + ' alerta' + (porLer > 1 ? 's' : '') + ' por ler. Abra e carregue em "Tomei conhecimento".</div>' : '') +
+    (LISTA.length ? LISTA.map(htmlAlerta).join('') : '<p class="vazio">Não há alertas do Comando nos últimos 5 dias.</p>');
+  LISTA.forEach(a => { if (a.id === ABERTO) carregarFotos(a); });
+  const el = ABERTO && document.getElementById('al-' + ABERTO); if (el && !desenhar.feito) { desenhar.feito = 1; el.scrollIntoView({ block: 'start' }); }
+}
+function htmlAlerta(a) {
+  const aberto = a.id === ABERTO;
+  let h = '<article class="al' + (a.lido ? ' lido' : '') + '" id="al-' + esc(a.id) + '"><div class="cab" data-abrir="' + esc(a.id) + '"><div class="tx"><b>' + esc(a.assunto) + '</b>' +
+    '<small>' + quando(a.em) + ' · ' + esc(a.porNome || 'nº ' + a.por) + (a.nFotos ? ' · 📷 ' + a.nFotos : '') + '</small></div>' +
+    (a.lido ? '<span class="selo ok">Lido</span>' : '<span class="selo">POR LER</span>') + '</div>';
+  if (aberto) {
+    h += '<div class="corpo"><div class="texto">' + esc(a.texto) + '</div>' +
+      (a.nFotos ? '<div class="fotos" id="fo-' + esc(a.id) + '">' + (FOTOS[a.id] ? FOTOS[a.id].map((s, i) => '<img src="' + s + '" alt="Fotografia ' + (i + 1) + '" data-zoom>').join('') : '<span class="nota">A carregar as fotografias…</span>') + '</div>' : '') +
+      (a.lido ? '<div class="conhec feito">✔ Tomou conhecimento</div>'
+              : '<div class="conhec"><span>Leia o alerta e confirme.</span><button class="btn ok" type="button" data-ler="' + esc(a.id) + '">Tomei conhecimento</button></div>') +
+      '<p class="nota">Enviado por ' + esc(a.porNome ? a.porNome + ' (nº ' + a.por + ')' : 'nº ' + a.por) + ' · apagado para sempre em ' + quando(a.apagaEm) + '</p>';
+    if (GESTOR && a.leram) {
+      h += '<div class="leit"><b>Enviado a ' + a.nDest + ' militar' + (a.nDest === 1 ? '' : 'es') + ' · Leituras: ' + a.leram.length + ' de ' + (a.leram.length + a.faltam.length) + '</b>' +
+        '<h3>Ainda não leram (' + a.faltam.length + ')</h3><ul class="falta">' + (a.faltam.map(x => '<li>' + esc(x.nome || '') + ' (nº ' + esc(x.numero) + ')</li>').join('') || '<li style="color:var(--ok)">Todos leram.</li>') + '</ul>' +
+        '<h3>Já leram (' + a.leram.length + ')</h3><ul>' + a.leram.map(x => '<li>' + esc(x.nome || '') + ' (nº ' + esc(x.numero) + ') — ' + quando(x.em) + '</li>').join('') + '</ul></div>' +
+        '<div class="acoes"><button class="btn peq apagar" type="button" data-apagar="' + esc(a.id) + '">Apagar alerta</button></div>';
+    }
+    h += '</div>';
+  }
+  return h + '</article>';
+}
+async function carregarFotos(a) {
+  if (!a.nFotos || FOTOS[a.id]) return;
+  FOTOS[a.id] = null;
+  try { const r = await chamar('acmFotos', { id: a.id }); FOTOS[a.id] = r.fotos; }
+  catch (e) { delete FOTOS[a.id]; const f = document.getElementById('fo-' + a.id); if (f) f.innerHTML = '<span class="erro">' + esc(e.message) + '</span>'; return; }
+  if (ABERTO === a.id) desenhar();
+}
+$('#lista').addEventListener('click', async e => {
+  const z = e.target.closest('[data-zoom]');
+  if (z) { const d = document.createElement('div'); d.className = 'zoom'; d.innerHTML = '<img src="' + z.src + '" alt="">'; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+  const ab = e.target.closest('[data-abrir]');
+  if (ab) { ABERTO = ABERTO === ab.dataset.abrir ? '' : ab.dataset.abrir; history.replaceState(null, '', ABERTO ? '#' + ABERTO : location.pathname); desenhar(); return; }
+  const l = e.target.closest('[data-ler]');
+  if (l) {
+    l.disabled = true;
+    try { await chamar('acmLer', { id: l.dataset.ler }); const a = LISTA.find(x => x.id === l.dataset.ler); if (a) a.lido = true; toast('Registado: tomou conhecimento'); await carregar(); }
+    catch (er) { toast(er.message); l.disabled = false; }
+    return;
+  }
+  const ap = e.target.closest('[data-apagar]');
+  if (ap) {
+    const a = LISTA.find(x => x.id === ap.dataset.apagar);
+    if (!(await pergunta('Apagar alerta?', '<p>"' + esc(a ? a.assunto : '') + '" deixa de aparecer a todos e as fotografias são apagadas. Não é possível recuperar.</p>', 'Apagar'))) return;
+    ap.disabled = true;
+    try { await chamar('acmApagar', { id: ap.dataset.apagar }); toast('Alerta apagado'); ABERTO = ''; await carregar(); }
+    catch (er) { toast(er.message); ap.disabled = false; }
+  }
+});
+
+/* ---------- novo alerta (Comando / Administrador) ---------- */
+let NOVAS = [];
+function desenharFotos() {
+  $('#a-fotos').innerHTML = NOVAS.map((s, i) => '<div class="f" style="background-image:url(\'' + s + '\')"><button type="button" data-tirar="' + i + '" aria-label="Retirar">✕</button></div>').join('') +
+    (NOVAS.length < 3 ? '<button class="add" type="button" id="a-add">📷<br>Juntar fotografia</button>' : '');
+}
+function reduzir(f) {
+  return new Promise((ok, erro) => {
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const m = 1600, k = Math.min(1, m / Math.max(img.width, img.height)); const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82)); };
+    img.onerror = () => { URL.revokeObjectURL(url); erro(new Error('Não foi possível ler a imagem.')); };
+    img.src = url;
+  });
+}
+/* destinatários: todos ligados ao abrir; os Administradores recebem sempre (não aparecem) */
+let MIL = [], DESL = new Set();
+async function carregarMilitares() {
+  try { const r = await chamar('acmMilitares'); MIL = r.militares; DESL = new Set(); desenharMil(); }
+  catch (e) { $('#d-lista').innerHTML = '<p class="erro">' + esc(e.message) + '</p>'; }
+}
+function escolhidos() { return MIL.filter(m => !DESL.has(m.numero)).map(m => m.numero); }
+function desenharMil() {
+  const q = String($('#d-pesq').value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const l = MIL.filter(m => !q || (m.nome + ' ' + m.numero).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(q));
+  $('#d-lista').innerHTML = l.map(m => '<label class="mil' + (DESL.has(m.numero) ? ' off' : '') + '"><span>' + esc(m.nome || '(sem nome)') + ' · nº ' + esc(m.numero) + '</span>' +
+    '<span class="sw"><input type="checkbox" data-mil="' + esc(m.numero) + '"' + (DESL.has(m.numero) ? '' : ' checked') + '><i></i></span></label>').join('') || '<p class="nota">Nenhum militar encontrado.</p>';
+  const n = escolhidos().length;
+  $('#d-conta').textContent = '(' + n + ' de ' + MIL.length + ' escolhidos)';
+  $('#d-todos').checked = n === MIL.length && MIL.length > 0;
+}
+function erroForm(t) { $('#a-erro').textContent = t || ''; $('#a-erro').hidden = !t; }
+if (GESTOR) {
+  $('#bloco-novo').hidden = false;
+  $('#b-novo').onclick = () => { $('#form').hidden = false; $('#b-novo').hidden = true; desenharFotos(); carregarMilitares(); $('#a-assunto').focus(); };
+  $('#a-cancelar').onclick = () => { $('#form').hidden = true; $('#b-novo').hidden = false; };
+  $('#a-texto').addEventListener('input', () => $('#a-conta').textContent = $('#a-texto').value.length + ' / 4000');
+  $('#a-fotos').addEventListener('click', e => {
+    const t = e.target.closest('[data-tirar]'); if (t) { NOVAS.splice(+t.dataset.tirar, 1); desenharFotos(); return; }
+    if (e.target.closest('#a-add')) $('#a-ficheiro').click();
+  });
+  $('#a-ficheiro').addEventListener('change', async e => {
+    const fs = [...e.target.files].slice(0, 3 - NOVAS.length); e.target.value = '';
+    for (const f of fs) { try { NOVAS.push(await reduzir(f)); } catch (er) { toast(er.message); } }
+    desenharFotos();
+  });
+  $('#d-pesq').addEventListener('input', desenharMil);
+  $('#d-todos').addEventListener('change', e => { DESL = e.target.checked ? new Set() : new Set(MIL.map(m => m.numero)); desenharMil(); });
+  $('#d-lista').addEventListener('change', e => { const c = e.target.closest('[data-mil]'); if (!c) return; if (c.checked) DESL.delete(c.dataset.mil); else DESL.add(c.dataset.mil); desenharMil(); });
+  $('#a-enviar').onclick = async () => {
+    const assunto = $('#a-assunto').value.trim(), texto = $('#a-texto').value.trim();
+    if (assunto.length < 3) return erroForm('Escreva o assunto.');
+    if (texto.length < 3) return erroForm('Escreva o texto do alerta.');
+    const para = escolhidos();
+    if (!para.length) return erroForm('Escolha pelo menos um militar para receber o alerta.');
+    erroForm('');
+    const todos = para.length === MIL.length;
+    const titulo = todos ? 'Enviar alerta a TODOS os militares?' : 'Enviar alerta a ' + para.length + ' militar' + (para.length === 1 ? '' : 'es') + '?';
+    if (!(await pergunta(titulo, '<p><b>' + esc(assunto) + '</b></p><p class="nota">' + (todos ? 'Todos recebem' : 'Os ' + para.length + ' militares escolhidos e os Administradores recebem') + ' a notificação "🔴 ALERTA" com este assunto.' + (NOVAS.length ? ' Leva ' + NOVAS.length + ' fotografia(s).' : '') + '</p>', 'Enviar'))) return;
+    const b = $('#a-enviar'); b.disabled = true; b.textContent = 'A enviar…';
+    try {
+      const r = await chamar('acmCriar', { assunto, texto, fotos: NOVAS, para });
+      NOVAS = []; $('#a-assunto').value = ''; $('#a-texto').value = ''; $('#a-conta').textContent = '0 / 4000';
+      $('#form').hidden = true; $('#b-novo').hidden = false;
+      toast('Alerta enviado' + (r.enviados ? ' (' + r.enviados + ' notificação(ões))' : ''), 4000);
+      ABERTO = r.id; history.replaceState(null, '', '#' + r.id); await carregar();
+    } catch (er) { erroForm(er.message); }
+    finally { b.disabled = false; b.textContent = 'Enviar alerta'; }
+  };
+}
+addEventListener('hashchange', () => { ABERTO = decodeURIComponent(location.hash.slice(1)) || ''; desenhar.feito = 0; carregar(); });
+if (S.token) carregar();
+</script>
+</body>
+</html>
