@@ -339,7 +339,10 @@ function desenharTrocas(r) {
     '<div class="tr">' + esc(descTroca(r, t)) + ' <span class="est ' + t.estado + '">' + EST[t.estado] + '</span>' +
     (t.motivo ? '<div class="quem" style="color:var(--verm)">' + esc(t.motivo) + '</div>' : '') +
     '<div class="quem">Pedida por ' + esc(t.pedidaPorNome || ('nº ' + t.pedidaPor)) + (t.criada ? ' em ' + esc(t.criada) : '') + '</div>' +
-    ((t.podeResponder || t.podeGerir) ? '<div class="acoes-c">' +
+    (t.aprPor ? '<div class="quem" style="color:var(--ok,#1f6f43)"><b>Aprovada pelo Comando:</b> ' + esc(t.aprPorNome || ('nº ' + t.aprPor)) + (t.resp ? ' em ' + esc(t.resp) : '') +
+      '<br>Motivo: ' + esc(t.aprMot) + '</div>' : '') +
+    ((t.podeResponder || t.podeGerir || t.podeAprovar) ? '<div class="acoes-c">' +
+      (t.podeAprovar ? '<button class="btn peq ok" type="button" data-aprovar="' + esc(t.id) + '">✔ Aprovar (Comando)</button>' : '') +
       (t.podeResponder ? '<button class="btn peq ok" type="button" data-aceitar="' + esc(t.id) + '">Aceitar</button><button class="btn peq verm" type="button" data-recusar="' + esc(t.id) + '">Recusar</button>' : '') +
       (t.podeGerir ? '<button class="btn peq" type="button" data-editar="' + esc(t.id) + '">✎ Editar</button><button class="btn peq verm" type="button" data-apagar="' + esc(t.id) + '">🗑 Apagar</button>' : '') +
       '</div>' : '') + '</div>').join('') : '<p class="nota">Não há trocas neste dia.</p>');
@@ -379,11 +382,19 @@ async function acaoTroca(acao, dados, msg) {
   catch (e) { toast(e.message, 4500); }
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-aceitar],[data-recusar],[data-apagar],[data-editar]');
+  const b = e.target.closest('[data-aceitar],[data-recusar],[data-apagar],[data-editar],[data-aprovar]');
   if (!b || !ATUAL) return;
   if (b.dataset.aceitar) acaoTroca('escTrocaResponder', { id: b.dataset.aceitar, aceitar: true }, 'Troca aceite. A escala já mostra o serviço novo.');
   else if (b.dataset.recusar) { if (confirm('Recusar este pedido?')) acaoTroca('escTrocaResponder', { id: b.dataset.recusar, aceitar: false }, 'Pedido recusado.'); }
   else if (b.dataset.apagar) { if (confirm('Apagar esta troca? Se estava aceite, os dois militares voltam ao serviço anterior.')) acaoTroca('escTrocaApagar', { id: b.dataset.apagar }, 'Troca apagada.'); }
+  else if (b.dataset.aprovar) {
+    const tr = (ATUAL.trocas || []).find(t => t.id === b.dataset.aprovar);
+    const m = prompt('Aprovar esta ' + (tr && tr.tipo === 'gratificado' ? 'passagem de gratificado' : 'troca') + ' em vez do militar' +
+      (tr && tr.estado === 'recusada' ? ' (que a recusou)' : '') + '.\n\nMotivo (obrigatório, fica registado):', '');
+    if (m === null) return;
+    if (m.trim().length < 5) { toast('Escreva o motivo da aprovação (obrigatório).', 4000); return; }
+    acaoTroca('escTrocaResponder', { id: b.dataset.aprovar, comando: true, motivo: m.trim() }, 'Troca aprovada pelo Comando. A escala já mostra o serviço novo.');
+  }
   else if (b.dataset.editar) abrirTroca((ATUAL.trocas || []).find(t => t.id === b.dataset.editar));
 });
 
