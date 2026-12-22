@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<script src="../turno.js" data-alvo="#topo-esq" data-modulo="registo"></script>
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../favicon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b2c83">
+<title>Registo de Autos · TURNO</title>
+<style>
+  :root{--cor:#5b2c83;--cor2:#7a3fb0;--texto:#1d2330;--cinza:#5f6878;--linha:#dfe4ec;--verm:#b3261e;--ok:#1f6f43;--amar:#fff4c2;--amarb:#e0b100}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;color:var(--texto);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:40px}
+  button,input,textarea,select{font:inherit}
+  .topo{position:sticky;top:0;z-index:10;padding:10px 14px 0;padding-top:max(10px,env(safe-area-inset-top));
+        background:rgba(70,30,105,.95);backdrop-filter:blur(6px);color:#fff;border-bottom:1px solid rgba(255,255,255,.12)}
+  .topo .l1{display:flex;align-items:center;gap:8px}
+  #topo-esq{display:flex;align-items:center}
+  .topo h1{margin:0;font-size:18px;flex:1;line-height:1.2}
+  .abas{display:flex;gap:4px;margin-top:8px}
+  .abas button{flex:1;border:0;background:transparent;color:#e6dcf2;padding:9px 6px;font-weight:700;font-size:14px;border-bottom:3px solid transparent;cursor:pointer}
+  .abas button.on{color:#fff;border-bottom-color:#fff}
+  main{max-width:860px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+  .card h2{margin:0 0 8px;font-size:16px;color:var(--cor)}
+  .nota{font-size:13px;color:var(--cinza);margin:6px 0 0}
+  .claro{color:#e6dcf2}
+  .btn{font:600 14.5px system-ui;border-radius:10px;padding:10px 14px;border:1px solid var(--linha);background:#fff;color:var(--texto);cursor:pointer}
+  .btn.pri{background:var(--cor);color:#fff;border-color:var(--cor)}
+  .btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .btn.peq{padding:6px 10px;font-size:13px}
+  .btn.apagar{color:var(--verm);border-color:#e6b3ae}
+  .btn:disabled{opacity:.55;cursor:default}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  label.r{display:block;font-size:12.5px;font-weight:700;color:var(--cinza);margin:12px 0 4px}
+  input[type=text],input[type=number],input[type=date],textarea,select{width:100%;padding:10px 11px;border:1px solid var(--linha);border-radius:10px;background:#fff}
+  textarea{min-height:70px;resize:vertical}
+  .lido{background:var(--amar)!important;border-color:var(--amarb)!important}
+  .data3{display:grid;grid-template-columns:70px 1fr 90px;gap:8px;align-items:end}
+  .data3 label.r{margin-top:0}
+  .tit{font-weight:800;font-size:13.5px;color:var(--cor);text-align:center;margin:2px 0 10px;letter-spacing:.3px}
+  .grupo{border:1px solid var(--linha);border-radius:12px;padding:8px 10px 10px;margin-top:8px;background:#fafbfd}
+  .grupo b{display:block;font-size:12px;color:var(--cinza);margin-bottom:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid #c9d3dd;background:#fff;border-radius:20px;padding:6px 11px;font-size:13.5px;cursor:pointer;color:var(--texto)}
+  .chip.on{background:var(--cor);border-color:var(--cor);color:#fff;font-weight:700}
+  .num-auto{font:700 20px ui-monospace,Consolas,monospace;letter-spacing:1px}
+  .auto{border:1px solid var(--linha);border-left:5px solid var(--cor2);border-radius:12px;padding:10px 12px;margin-top:10px;background:#fff}
+  .auto .l1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .auto .n{font:700 16px ui-monospace,Consolas,monospace}
+  .auto small{color:var(--cinza)}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+  .tag{font-size:11.5px;font-weight:700;border-radius:20px;padding:2px 8px;background:#efe7f7;color:var(--cor)}
+  .tag.verm{background:#fdecea;color:var(--verm)}
+  .tag.amar{background:#fff4c2;color:#7a5b00}
+  .tag.cinza{background:#eef1f5;color:var(--cinza)}
+  .modelo{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid #eef1f5;cursor:pointer}
+  .modelo:hover{background:#faf7fd}
+  .leitura{border:1px dashed #c9b6dd;background:#faf7fd;border-radius:12px;padding:10px 12px;margin-top:6px}
+  .estado{font-size:13px;color:var(--cinza);margin-top:6px}
+  .estado .e{color:var(--verm);font-weight:700}
+  .estado .k{color:var(--ok);font-weight:700}
+  .aviso{background:var(--amar);border:1px solid var(--amarb);border-radius:10px;padding:9px 11px;font-size:13.5px;margin-top:8px}
+  .erro{color:var(--verm);font-size:13.5px;font-weight:600;margin-top:8px}
+  .vazio{text-align:center;color:var(--cinza);padding:14px}
+  .faixa{background:#efe7f7;color:var(--cor);border-radius:10px;padding:9px 12px;font-weight:700;font-size:13.5px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  .totais{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+  .tot{border:1px solid var(--linha);border-radius:10px;padding:8px 10px;background:#fafbfd;font-size:13px}
+  .tot b{display:block;font-size:12px;color:var(--cinza);margin-bottom:2px}
+  .tot .g{font-size:20px;font-weight:800;color:var(--cor)}
+  .hl{border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff;font-size:13.5px}
+  .hl.elim{background:#fbf1f0;border-color:#efc7c2}
+  .hl.elim .n{text-decoration:line-through;color:var(--verm)}
+  .hl .l1{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .hl .n{font:700 15px ui-monospace,Consolas,monospace}
+  .hl dl{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:6px 0 0}
+  .hl dt{color:var(--cinza);font-size:12.5px}
+  .hl dd{margin:0}
+  .alts{margin-top:6px;font-size:12.5px;background:#f6f7fa;border-radius:8px;padding:6px 9px}
+  .alts div+div{margin-top:5px;border-top:1px solid #e6e9ef;padding-top:5px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:60;padding:16px;overflow:auto}
+  .modal .caixa{background:#fff;border-radius:14px;padding:18px;max-width:440px;width:100%}
+  .modal .caixa h3{margin:0 0 8px;color:var(--cor)}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:80;max-width:90%}
+  .barra2{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .barra2 label.r{margin-top:0}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="l1"><div id="topo-esq"></div><h1>📝 Registo de Autos</h1></div>
+  <div class="abas" id="abas" hidden>
+    <button type="button" class="on" data-aba="reg">Registo</button>
+    <button type="button" data-aba="hist">Histórico de Autos Elaborados</button>
+  </div>
+</header>
+<main>
+<!-- ======================= REGISTO ======================= -->
+<section id="v-reg">
+  <div class="card" id="c-modelo">
+    <h2>Modelo B — Relação dos autos elaborados no dia</h2>
+    <div class="faixa" id="outro" hidden><span id="outro-txt"></span><button class="btn peq" type="button" id="b-meus">Voltar aos meus</button></div>
+    <div class="tit">RELAÇÃO DOS AUTOS ELABORADOS NO DIA</div>
+    <div class="data3">
+      <div><label class="r" for="t-dia">Dia</label><input type="number" id="t-dia" min="1" max="31" inputmode="numeric"></div>
+      <div><label class="r" for="t-mes">Mês</label><select id="t-mes"></select></div>
+      <div><label class="r" for="t-ano">Ano</label><input type="number" id="t-ano" inputmode="numeric"></div>
+    </div>
+    <div class="erro" id="t-erro" hidden></div>
+    <p class="nota" id="t-quem"></p>
+    <div id="autos"><p class="vazio">A carregar…</p></div>
+    <div class="acoes">
+      <button class="btn pri" type="button" id="b-novo">+ Acrescentar auto</button>
+      <button class="btn" type="button" id="b-pdf">📄 PDF do Modelo B</button>
+      <button class="btn peq" type="button" id="b-mudar" hidden>Mudar o dia deste Modelo B</button>
+    </div>
+  </div>
+
+  <!-- formulário de um auto -->
+  <div class="card" id="form" hidden>
+    <h2 id="f-titulo">Novo auto</h2>
+    <div class="leitura">
+      <b style="font-size:13.5px">Ler o Auto de Contraordenação</b>
+      <p class="nota" style="margin-top:2px">Fotografe o auto inteiro, de frente e com boa luz. A TURNO lê o nº do auto (nos 3 sítios), o nome do arguido e o código. Confirme sempre.</p>
+      <div class="acoes" style="margin-top:8px">
+        <button class="btn peq" type="button" data-foto="auto-cam">📷 Fotografar o auto</button>
+        <button class="btn peq" type="button" data-foto="auto-gal">🖼 Galeria</button>
+      </div>
+      <div class="estado" id="auto-estado"></div>
+    </div>
+
+    <label class="r" for="f-auto">Nº do auto *</label>
+    <input type="text" id="f-auto" class="num-auto" inputmode="numeric" autocomplete="off" placeholder="2 25251604" maxlength="12">
+    <div class="erro" id="f-auto-av" hidden></div>
+
+    <label class="r">Legislação abrangida (um por grupo)</label>
+    <div id="f-leg"></div>
+
+    <label class="r" for="f-doc">Doc. em anexo</label>
+    <input type="text" id="f-doc" maxlength="60" autocomplete="off" placeholder="Ex.: CC, carta de condução…">
+
+    <label class="r" for="f-din">Dinheiro em anexo (€)</label>
+    <input type="text" id="f-din" inputmode="decimal" autocomplete="off" placeholder="Ex.: 60 ou 60,50" maxlength="10">
+
+    <label class="r" for="f-nome">Nome infractor</label>
+    <input type="text" id="f-nome" maxlength="80" autocomplete="off" placeholder="Primeiro nome e último apelido">
+    <div class="acoes" style="margin-top:6px">
+      <button class="btn peq" type="button" data-foto="carta-cam">📷 Ler carta de condução</button>
+      <button class="btn peq" type="button" data-foto="carta-gal">🖼 Carta da galeria</button>
+    </div>
+    <div class="estado" id="carta-estado"></div>
+
+    <label class="r" for="f-aut">Nº autuante *</label>
+    <select id="f-aut"></select>
+
+    <div id="f-motivo-b" hidden>
+      <label class="r" for="f-motivo">Motivo da alteração *</label>
+      <textarea id="f-motivo" maxlength="300" placeholder="Obrigatório: fica registado no histórico"></textarea>
+    </div>
+    <div class="erro" id="f-erro" hidden></div>
+    <div class="acoes"><button class="btn" type="button" id="f-cancelar">Cancelar</button><button class="btn ok" type="button" id="f-guardar">Guardar auto</button></div>
+    <p class="nota" id="f-nota12"></p>
+  </div>
+
+  <div class="card">
+    <h2 id="l-titulo">Os meus Modelos B</h2>
+    <label class="r" id="l-todos-b" hidden style="margin-top:0"><input type="checkbox" id="l-todos"> Ver os Modelos B de todos os militares</label>
+    <div id="lista"><p class="vazio">A carregar…</p></div>
+  </div>
+</section>
+
+<!-- ======================= HISTÓRICO ======================= -->
+<section id="v-hist" hidden>
+  <div class="card">
+    <h2>Histórico de Autos Elaborados</h2>
+    <div class="barra2">
+      <div><label class="r" for="h-ano">Ano</label><select id="h-ano"></select></div>
+      <div><label class="r" for="h-mes">Mês</label><select id="h-mes"></select></div>
+      <div><button class="btn pri" type="button" id="h-ver">Ver</button></div>
+    </div>
+    <label class="r" for="h-pesq">Procurar</label>
+    <input type="text" id="h-pesq" placeholder="🔍 Militar, nº mecanográfico, nº do auto, infrator…" autocomplete="off">
+    <p class="nota">Guarda o ano atual e o ano anterior. Só o Comando e o Administrador alteram ou eliminam (com motivo, que fica registado).</p>
+  </div>
+  <div class="card" id="h-tot-c" hidden><h2 id="h-tot-t">Totais</h2><div class="totais" id="h-tot"></div>
+    <div class="acoes"><button class="btn" type="button" id="h-pdf">📄 PDF da listagem</button></div></div>
+  <div id="h-lista"></div>
+</section>
+</main>
+
+<input type="file" id="in-auto-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-auto-gal" accept="image/*" hidden>
+<input type="file" id="in-carta-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-carta-gal" accept="image/*" hidden>
+
+<script src="tesseract.min.js"></script>
+<script src="pdf-lib.min.js"></script>
+<script>
+'use strict';
+const API = 'https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zrFDjSFFSdsny3XF7sXaqnVMNpeq2GIp72QyUYwj_58Q-/exec';
+const BRASAO = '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';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function sess() { try { return JSON.parse(localStorage.getItem('turno_sess') || 'null'); } catch (e) { return null; } }
+const S = sess() || {};
+function toast(t, ms) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), ms || 3200); }
+async function chamar(acao, dados) {
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit',
+      body: JSON.stringify({ acao, token: S.token, dados: dados || {} }) }).then(x => x.json());
+  } catch (e) { throw new Error('Sem ligação ao servidor. Verifique a internet e tente novamente.'); }
+  if (r && r.ok) return r.dados;
+  if (r && r.sessao) { try { localStorage.removeItem('oc_token'); } catch (e) {} location.replace('../'); }
+  throw new Error(r && r.erro ? r.erro : 'Erro desconhecido.');
+}
+function caixa(titulo, html, sim, cls, validar) {
+  return new Promise(ok => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = '<div class="caixa"><h3>' + esc(titulo) + '</h3><div>' + html + '</div><div class="erro" data-erro hidden></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" data-r="0">Cancelar</button><button class="btn ' + (cls || 'pri') + '" type="button" data-r="1">' + esc(sim) + '</button></div></div>';
+    m.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b) return; if (b.dataset.r === '1' && validar) { const er = validar(m), el = m.querySelector('[data-erro]'); el.textContent = er || ''; el.hidden = !er; if (er) return; } m.remove(); ok(b.dataset.r === '1' ? m : null); });
+    document.body.appendChild(m);
+    const f = m.querySelector('input,textarea'); if (f) f.focus();
+  });
+}
+
+/* ---------- dados fixos ---------- */
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const GRUPOS = [
+  { nome: 'Diploma', ops: [['CE', 'C.E.'], ['LEG_REGUL', 'Leg. Regul.'], ['LEG_COMPLE', 'Leg. Comple.']] },
+  { nome: 'Gravidade', ops: [['LEVE', 'Leve'], ['GRAVE', 'Grave'], ['MUITO_GRAVE', 'Muito Grave']] },
+  { nome: 'Matéria', ops: [['CINTO', 'Cinto segurança'], ['SEGURO', 'Seguro'], ['TELEM', 'Telem.'], ['ALCOOL', 'Álcool'], ['ILUM', 'Ilum. e sinaliz.'],
+    ['PNEUS', 'Inf. pneus'], ['ESTAC', 'Estac. e paragem (art.º 49.º, n.º 1, al. d) do CE)'], ['IPO', 'IPO'], ['OUTRAS', 'Outras'], ['DESOB', 'Desob. sinal paragem']] }];
+const ROT = {}; GRUPOS.forEach(g => g.ops.forEach(([k, t]) => { ROT[k] = t; }));
+const ROT_CURTO = Object.assign({}, ROT, { ESTAC: 'Estac. e paragem' });
+const grupoDe = k => GRUPOS.findIndex(g => g.ops.some(o => o[0] === k));
+const fmtDia = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : s; };
+const fmtDin = v => v === '' || v == null ? '' : Number(v).toFixed(2).replace('.', ',') + ' €';
+const soDig = s => String(s || '').replace(/\D/g, '');
+const fmtAuto = s => { const d = soDig(s); return d.length > 1 ? d[0] + ' ' + d.slice(1) : d; };
+function quando(iso) {
+  const d = new Date(iso); if (isNaN(d)) return esc(iso);
+  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' às ' + d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ---------- arranque ---------- */
+const ORDEM_NOME = {};
+const nomeOrdem = o => ORDEM_NOME[o] || '';
+const autuanteTxt = o => 'nº ordem ' + o + (ORDEM_NOME[o] ? ' · ' + ORDEM_NOME[o] : '');
+let INI = null, VER = { dia: '', por: '' }, AUTOS = [], MODELO = null;
+async function iniciar() {
+  try { INI = await chamar('raInicio'); }
+  catch (e) { $('#autos').innerHTML = '<p class="erro">' + esc(e.message) + '</p>'; $('#lista').innerHTML = ''; return; }
+  $('#t-mes').innerHTML = MESES.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('');
+  $('#f-aut').innerHTML = '<option value="">— escolha —</option>' + INI.ordens.map(o => '<option value="' + esc(o.ordem) + '">' + esc(o.ordem + ' — ' + o.nome) + '</option>').join('');
+  $('#f-leg').innerHTML = GRUPOS.map((g, gi) => '<div class="grupo"><b>' + esc(g.nome) + ' (só um)</b><div class="chips">' +
+    g.ops.map(([k, t]) => '<button type="button" class="chip" data-leg="' + k + '" data-g="' + gi + '">' + esc(t) + '</button>').join('') + '</div></div>').join('');
+  if (INI.podeHist) {
+    $('#abas').hidden = false;
+    const anoAt = Number(INI.hoje.slice(0, 4));
+    $('#h-ano').innerHTML = [anoAt, anoAt - 1].map(a => '<option>' + a + '</option>').join('');
+    $('#h-mes').innerHTML = MESES.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('');
+    $('#h-mes').value = String(Number(INI.hoje.slice(5, 7)));
+  }
+  if (INI.gestor) $('#l-todos-b').hidden = false;
+  INI.ordens.forEach(o => { ORDEM_NOME[o.ordem] = o.nome; });
+  abrirModelo(INI.hoje, '');
+  carregarLista();
+  if (location.hash === '#historico' && INI.podeHist) mudarAba('hist');
+}
+
+/* ---------- Modelo B ---------- */
+function porDe() { return VER.por || ''; }
+function meu() { return !VER.por; }
+function porTitulo(dia) { $('#t-dia').value = Number(dia.slice(8, 10)); $('#t-mes').value = String(Number(dia.slice(5, 7))); $('#t-ano').value = dia.slice(0, 4); }
+function diaDosCampos() {
+  const d = Number($('#t-dia').value), m = Number($('#t-mes').value), a = Number($('#t-ano').value);
+  const dt = new Date(Date.UTC(a, m - 1, d));
+  if (!(a >= 2000 && d >= 1 && dt.getUTCDate() === d && dt.getUTCMonth() === m - 1)) return '';
+  return a + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+}
+async function abrirModelo(dia, por) {
+  VER = { dia, por: por || '' }; porTitulo(dia); fecharForm();
+  $('#t-erro').hidden = true;
+  $('#outro').hidden = meu();
+  $('#b-novo').hidden = !meu();
+  $('#autos').innerHTML = '<p class="vazio">A carregar…</p>';
+  try { MODELO = await chamar('raDia', { dia, por: porDe() }); AUTOS = MODELO.autos; }
+  catch (e) { $('#autos').innerHTML = '<p class="erro">' + esc(e.message) + '</p>'; return; }
+  if (!meu()) $('#outro-txt').textContent = 'Modelo B de ' + (MODELO.porNome || 'nº ' + MODELO.por) + (MODELO.porOrdem ? ' (nº ordem ' + MODELO.porOrdem + ')' : '');
+  desenharAutos();
+}
+function desenharAutos() {
+  const quem = meu() ? (INI.nome || 'nº ' + S.numero) + (INI.minhaOrdem ? ' · nº ordem ' + INI.minhaOrdem : '') : '';
+  $('#t-quem').textContent = (quem ? quem + ' · ' : '') + AUTOS.length + ' auto' + (AUTOS.length === 1 ? '' : 's') + ' neste Modelo B';
+  $('#b-mudar').hidden = !AUTOS.length;
+  $('#autos').innerHTML = AUTOS.length ? AUTOS.map(htmlAuto).join('') :
+    '<p class="vazio">' + (meu() ? 'Ainda não há autos neste dia. Carregue em "+ Acrescentar auto".' : 'Sem autos.') + '</p>';
+}
+function htmlAuto(a) {
+  const leg = (a.leg || []).map(k => '<span class="tag">' + esc(ROT_CURTO[k] || k) + '</span>').join('');
+  return '<div class="auto"><div class="l1"><div><span class="n">' + esc(a.auto) + '</span><br><small>' + esc(a.nome || '(sem nome do infrator)') +
+    ' · autuante nº ' + esc(a.autuante) + (a.din ? ' · ' + esc(fmtDin(a.din)) : '') + (a.doc ? ' · Doc.: ' + esc(a.doc) : '') + '</small></div>' +
+    (a.podeAlterar ? '<div class="acoes" style="margin-top:0"><button class="btn peq" type="button" data-alt="' + esc(a.id) + '">Alterar</button>' +
+      '<button class="btn peq apagar" type="button" data-apg="' + esc(a.id) + '">' + (a.livre ? 'Apagar' : 'Eliminar') + '</button></div>' : '') + '</div>' +
+    '<div class="tags">' + (leg || '<span class="tag cinza">sem legislação marcada</span>') + (a.alteracoes && a.alteracoes.length ? '<span class="tag amar">Alterado</span>' : '') + '</div>' +
+    (a.livre ? '<small>Pode alterar ou apagar até ' + quando(a.limite) + '.</small>' : '') + '</div>';
+}
+['#t-dia', '#t-mes', '#t-ano'].forEach(s => $(s).addEventListener('change', () => {
+  const d = diaDosCampos();
+  if (!d) { $('#t-erro').textContent = 'Data inválida.'; $('#t-erro').hidden = false; return; }
+  if (d > INI.hoje) { $('#t-erro').textContent = 'O dia não pode ser depois de hoje.'; $('#t-erro').hidden = false; return; }
+  abrirModelo(d, VER.por);
+}));
+$('#b-meus').onclick = () => abrirModelo(INI.hoje, '');
+$('#autos').addEventListener('click', async e => {
+  const a = e.target.closest('[data-alt]'); if (a) { abrirForm(AUTOS.find(x => x.id === a.dataset.alt)); return; }
+  const p = e.target.closest('[data-apg]'); if (!p) return;
+  const x = AUTOS.find(y => y.id === p.dataset.apg); if (!x) return;
+  if (await apagarAuto(x)) abrirModelo(VER.dia, VER.por).then(carregarLista);
+});
+async function apagarAuto(x) {
+  const html = x.livre ? '<p>O auto <b>' + esc(x.auto) + '</b> é apagado deste Modelo B.</p>'
+    : '<p>O auto <b>' + esc(x.auto) + '</b> fica no histórico como <b>Eliminado</b>, com o seu nome e o motivo.</p><label class="r" for="m-motivo">Motivo *</label><textarea id="m-motivo" maxlength="300"></textarea>';
+  const m = await caixa(x.livre ? 'Apagar auto?' : 'Eliminar auto?', html, x.livre ? 'Apagar' : 'Eliminar', 'apagar',
+    x.livre ? null : mm => (mm.querySelector('#m-motivo').value.trim().length < 5 ? 'Escreva o motivo (obrigatório).' : ''));
+  if (!m) return false;
+  const motivo = x.livre ? '' : (m.querySelector('#m-motivo').value || '').trim();
+  try { await chamar('raApagar', { id: x.id, motivo }); toast(x.livre ? 'Auto apagado' : 'Auto eliminado (fica registado)'); return true; }
+  catch (er) { toast(er.message, 5000); return false; }
+}
+$('#b-mudar').onclick = async () => {
+  const precisa = AUTOS.some(a => !a.livre);
+  const html = '<p>Os ' + AUTOS.length + ' auto(s) do Modelo B de ' + esc(fmtDia(VER.dia)) + ' passam para o dia escolhido.</p><label class="r" for="m-dia">Novo dia</label><input type="date" id="m-dia" value="' + VER.dia + '" max="' + INI.hoje + '">' +
+    (precisa ? '<label class="r" for="m-motivo">Motivo *</label><textarea id="m-motivo" maxlength="300"></textarea>' : '');
+  const m = await caixa('Mudar o dia do Modelo B', html, 'Mudar', 'pri', mm => {
+    const d = mm.querySelector('#m-dia').value;
+    if (!d) return 'Escolha o dia.'; if (d > INI.hoje) return 'O dia não pode ser depois de hoje.';
+    if (precisa && mm.querySelector('#m-motivo').value.trim().length < 5) return 'Escreva o motivo (obrigatório).';
+    return ''; });
+  if (!m) return;
+  const para = m.querySelector('#m-dia').value;
+  try { const r = await chamar('raMudarDia', { de: VER.dia, para, por: porDe(), motivo: precisa ? m.querySelector('#m-motivo').value : '' }); toast('Modelo B passou para ' + fmtDia(r.dia)); abrirModelo(r.dia, VER.por); carregarLista(); }
+  catch (er) { toast(er.message, 5000); }
+};
+
+/* ---------- lista de Modelos B ---------- */
+async function carregarLista() {
+  const todos = INI.gestor && $('#l-todos').checked;
+  $('#l-titulo').textContent = todos ? 'Modelos B de todos os militares' : 'Os meus Modelos B';
+  try {
+    const r = await chamar('raLista', { todos });
+    $('#lista').innerHTML = r.modelos.length ? r.modelos.map(m => '<div class="modelo" data-dia="' + m.dia + '" data-por="' + esc(todos ? m.por : '') + '"><span><b>' + esc(fmtDia(m.dia)) + '</b>' +
+      (todos ? ' · ' + esc(m.porNome || 'nº ' + m.por) + (m.porOrdem ? ' (nº ordem ' + esc(m.porOrdem) + ')' : '') : '') + '</span><span class="tag">' + m.n + ' auto' + (m.n === 1 ? '' : 's') + '</span></div>').join('')
+      : '<p class="vazio">Ainda não há Modelos B.</p>';
+  } catch (e) { $('#lista').innerHTML = '<p class="erro">' + esc(e.message) + '</p>'; }
+}
+$('#l-todos').addEventListener('change', carregarLista);
+$('#lista').addEventListener('click', e => {
+  const m = e.target.closest('[data-dia]'); if (!m) return;
+  const por = m.dataset.por && String(m.dataset.por) !== String(S.numero).replace(/^0+/, '') ? m.dataset.por : '';
+  abrirModelo(m.dataset.dia, por); scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ---------- formulário de um auto ---------- */
+let EDIT = null, LEG = new Set(), ONDE = 'reg';
+function marcarLeg() { document.querySelectorAll('#f-leg [data-leg]').forEach(b => b.classList.toggle('on', LEG.has(b.dataset.leg))); }
+$('#f-leg').addEventListener('click', e => {
+  const b = e.target.closest('[data-leg]'); if (!b) return;
+  const k = b.dataset.leg, g = +b.dataset.g;
+  if (LEG.has(k)) LEG.delete(k);
+  else {
+    GRUPOS[g].ops.forEach(o => LEG.delete(o[0])); LEG.add(k);
+    if (k === 'IPO') { ['CE', 'LEG_COMPLE', 'GRAVE', 'MUITO_GRAVE'].forEach(x => LEG.delete(x)); LEG.add('LEG_REGUL'); LEG.add('LEVE');
+      toast('IPO: marcados também "Leg. Regul." e "Leve" (pode alterar).'); }
+  }
+  marcarLeg();
+});
+function limparLidos() { ['#f-auto', '#f-nome'].forEach(s => $(s).classList.remove('lido')); document.querySelectorAll('#f-leg .chip').forEach(c => c.classList.remove('lido')); }
+function abrirForm(a, onde) {
+  ONDE = onde || 'reg';
+  EDIT = a || null; LEG = new Set(a ? a.leg : []); limparLidos();
+  $('#f-titulo').textContent = a ? 'Alterar auto ' + a.auto : 'Novo auto · Modelo B de ' + fmtDia(VER.dia);
+  $('#f-auto').value = a ? a.auto : ''; $('#f-doc').value = a ? a.doc : ''; $('#f-din').value = a && a.din ? String(a.din).replace('.', ',') : '';
+  $('#f-nome').value = a ? a.nome : ''; $('#f-aut').value = a ? a.autuante : (INI.minhaOrdem || '');
+  $('#f-motivo').value = ''; $('#f-motivo-b').hidden = !(a && !a.livre);
+  $('#f-nota12').textContent = a ? (a.livre ? 'Pode alterar sem motivo até ' + quando(a.limite).replace(/<[^>]*>/g, '') + '.' : 'Alteração pelo Comando/Administrador: o motivo e o que mudou ficam registados.') :
+    'Depois de guardado, pode alterar ou apagar o auto durante ' + INI.horas + ' horas. Depois, só o Comando ou o Administrador (com motivo).';
+  $('#auto-estado').textContent = ''; $('#carta-estado').textContent = ''; $('#f-auto-av').hidden = true; erroForm('');
+  marcarLeg();
+  const f = $('#form');
+  if (ONDE === 'hist') $('#v-hist').prepend(f); else $('#c-modelo').after(f);
+  f.hidden = false; f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function fecharForm() { $('#form').hidden = true; EDIT = null; }
+function erroForm(t) { $('#f-erro').textContent = t || ''; $('#f-erro').hidden = !t; }
+$('#b-novo').onclick = () => abrirForm(null);
+$('#f-cancelar').onclick = () => { fecharForm(); if (ONDE === 'hist') scrollTo({ top: 0 }); };
+$('#f-auto').addEventListener('input', e => {
+  const d = soDig(e.target.value).slice(0, 9); const f = fmtAuto(d);
+  if (e.target.value !== f) e.target.value = f;
+  e.target.classList.remove('lido'); avisoAuto();
+});
+function avisoAuto() { const n = soDig($('#f-auto').value).length; const av = $('#f-auto-av');
+  av.hidden = !(n && n !== 9); av.textContent = 'O nº do auto tem de ter 9 algarismos (tem ' + n + ').'; }
+$('#f-nome').addEventListener('input', e => e.target.classList.remove('lido'));
+$('#f-guardar').onclick = async () => {
+  const auto = soDig($('#f-auto').value);
+  if (auto.length !== 9) return erroForm('O nº do auto tem de ter 9 algarismos (ex.: 2 25251604).');
+  const din = $('#f-din').value.trim().replace(/\s|€/g, '');
+  if (din && !/^\d{1,6}([.,]\d{1,2})?$/.test(din)) return erroForm('Dinheiro em anexo: escreva só o valor em euros (ex.: 60 ou 60,50).');
+  if (!$('#f-aut').value) return erroForm('Escolha o nº do autuante.');
+  const dados = { auto, leg: [...LEG], doc: $('#f-doc').value.trim(), din, nome: $('#f-nome').value.trim(), autuante: $('#f-aut').value };
+  if (EDIT) { dados.id = EDIT.id; dados.motivo = $('#f-motivo').value.trim(); if (!EDIT.livre && dados.motivo.length < 5) return erroForm('Escreva o motivo da alteração (obrigatório).'); }
+  else dados.dia = VER.dia;
+  erroForm('');
+  const b = $('#f-guardar'); b.disabled = true; b.textContent = 'A guardar…';
+  try {
+    const r = await chamar('raGuardar', dados);
+    toast(r.semAlteracoes ? 'Sem alterações' : (EDIT ? 'Auto alterado' : 'Auto ' + r.auto + ' guardado'));
+    const onde = ONDE; fecharForm();
+    if (onde === 'hist') verHist(); else { await abrirModelo(VER.dia, VER.por); carregarLista(); }
+  } catch (er) { erroForm(er.message); }
+  finally { b.disabled = false; b.textContent = 'Guardar auto'; }
+};
+
+/* ---------- leitura por fotografia (Tesseract, no próprio aparelho) ---------- */
+let _ocrOpts = null, _wNum = null, _wTxt = null;
+async function ocrOpts() {
+  if (_ocrOpts) return _ocrOpts; _ocrOpts = {};
+  if (location.protocol.startsWith('http')) { try { const r = await fetch('../fichas/ocr/worker.min.js', { method: 'HEAD', cache: 'no-store' });
+    if (r.ok) { const b = new URL('../fichas/ocr/', location.href).href; _ocrOpts = { workerPath: b + 'worker.min.js', langPath: b.slice(0, -1) }; } } catch (e) {} }
+  return _ocrOpts;
+}
+async function workerNum(prog) {
+  if (_wNum) return _wNum; if (typeof Tesseract === 'undefined') throw new Error('motor de leitura indisponível');
+  prog('A preparar o leitor (na 1.ª vez pode precisar de internet)…');
+  _wNum = await Tesseract.createWorker('eng', 1, Object.assign({}, await ocrOpts(), { logger: m => { if (m.status === 'recognizing text') prog('A ler os números… ' + Math.round(m.progress * 100) + '%'); } }));
+  await _wNum.setParameters({ tessedit_char_whitelist: '0123456789 ', tessedit_pageseg_mode: '11' });
+  return _wNum;
+}
+async function workerTxt(prog) {
+  if (_wTxt) return _wTxt; if (typeof Tesseract === 'undefined') throw new Error('motor de leitura indisponível');
+  prog('A preparar a leitura de texto…');
+  _wTxt = await Tesseract.createWorker('por', 1, Object.assign({}, await ocrOpts(), { logger: m => { if (m.status === 'recognizing text') prog('A ler o texto… ' + Math.round(m.progress * 100) + '%'); } }));
+  return _wTxt;
+}
+function carregaImg(f) { return new Promise((ok, erro) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => ok(i); i.onerror = () => erro(new Error('Não foi possível abrir a imagem.')); i.src = u; }); }
+/** recorte (fracções 0..1 da imagem já rodada), rodado, em tons de cinzento com contraste esticado */
+function canvasDe(img, rot, rec, alvo, bin) {
+  const w = img.naturalWidth, h = img.naturalHeight, r90 = rot % 180 !== 0;
+  const W = r90 ? h : w, H = r90 ? w : h;
+  const R = rec || [0, 0, 1, 1];
+  const cw = Math.round(W * (R[2] - R[0])), ch = Math.round(H * (R[3] - R[1]));
+  const k = Math.min(1, (alvo || 2000) / Math.max(cw, ch)) * (Math.max(cw, ch) < 900 ? 1.8 : 1);
+  const c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+  const g = c.getContext('2d');
+  g.scale(k, k); g.translate(-W * R[0], -H * R[1]);
+  g.translate(W / 2, H / 2); g.rotate(rot * Math.PI / 180); g.drawImage(img, -w / 2, -h / 2);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, n = p.length / 4, lum = new Uint8ClampedArray(n);
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) lum[j] = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+  const hist = new Array(256).fill(0); lum.forEach(v => hist[v]++);
+  let mn = 0, mx = 255, acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > n * 0.02) { mn = v; break; } } acc = 0;
+  for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > n * 0.02) { mx = v; break; } }
+  const kk = 255 / Math.max(1, mx - mn);
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) { let v = Math.max(0, Math.min(255, (lum[j] - mn) * kk)); if (bin) v = v < bin ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(d, 0, 0); return c;
+}
+/** votos para nºs de auto (1 + 8 algarismos) num resultado do leitor */
+function votos(data, V) {
+  (data.lines || []).forEach(l => {
+    const t = l.text.replace(/[^\d ]+/g, ' ');
+    const re = /(?:^|\D)(\d)\s{1,3}(\d{8})(?!\d)/g; let m, exato = false;
+    while ((m = re.exec(t))) { V[m[1] + m[2]] = (V[m[1] + m[2]] || 0) + 2; exato = true; }
+    if (exato) return;
+    t.split(/\s{2,}/).forEach(g => {
+      const s = g.replace(/\s/g, '');
+      if (s.length === 9) V[s] = (V[s] || 0) + 1;
+      else if (s.length > 9 && s.length <= 12) for (let k = 0; k + 9 <= s.length; k++) V[s.substr(k, 9)] = (V[s.substr(k, 9)] || 0) + 1 / (s.length - 8);
+    });
+  });
+  return V;
+}
+const melhorVoto = V => Object.keys(V).sort((a, b) => V[b] - V[a])[0] || '';
+async function lerAuto(f) {
+  const est = $('#auto-estado'), prog = t => { est.innerHTML = esc(t); };
+  try {
+    const img = await carregaImg(f);
+    const wn = await workerNum(prog);
+    const rots = img.naturalWidth > img.naturalHeight ? [90, 270, 0, 180] : [0, 180, 90, 270];
+    let rot = null, V = {};
+    for (const r of rots) {   // descobre a posição da folha
+      prog('A procurar o nº do auto…');
+      const { data } = await wn.recognize(canvasDe(img, r, null, 2200, 100));
+      votos(data, V);
+      if (Object.keys(V).length) { rot = r; break; }
+    }
+    if (rot === null) { est.innerHTML = '<span class="e">Não foi possível ler o nº do auto.</span> Fotografe o auto inteiro mais perto, de frente e com boa luz, ou escreva o número à mão.'; return; }
+    if (V[melhorVoto(V)] < 4) {   // mais duas leituras para confirmar nos 3 sítios
+      prog('A confirmar o nº do auto…');
+      votos((await wn.recognize(canvasDe(img, rot, null, 3000, 100))).data, V);
+      if (V[melhorVoto(V)] < 4) votos((await wn.recognize(canvasDe(img, rot, null, 2200, 0))).data, V);
+    }
+    const num = melhorVoto(V), outros = Object.keys(V).filter(k => k !== num && V[k] >= 2);
+    const certo = V[num] >= 4 && !outros.length;
+    $('#f-auto').value = fmtAuto(num); $('#f-auto').classList.add('lido'); avisoAuto();
+    let msg = certo ? '<span class="k">Nº do auto lido: ' + esc(fmtAuto(num)) + '</span> (encontrado em vários sítios do auto). Confirme.'
+      : '<span class="e">Nº do auto lido: ' + esc(fmtAuto(num)) + '</span> — ' + (outros.length ? 'a leitura não é igual em todos os sítios (também apareceu ' + outros.slice(0, 2).map(fmtAuto).map(esc).join(' / ') + ').' : 'só foi lido num sítio.') + ' Confirme com atenção no canto superior direito do auto.';
+    // nome do arguido e código (normalmente manuscritos: leitura menos certeira)
+    try {
+      const wt = await workerTxt(prog);
+      const { data } = await wt.recognize(canvasDe(img, rot, null, 2200));
+      const extra = nomeCodigoDoAuto(data.text);
+      if (extra.nome) { $('#f-nome').value = extra.nome; $('#f-nome').classList.add('lido'); msg += '<br>Nome lido: <b>' + esc(extra.nome) + '</b> (confirme).'; }
+      else msg += '<br>Nome do arguido não lido: escreva-o ou leia a carta de condução.';
+      if (extra.grav) {
+        ['LEVE', 'GRAVE', 'MUITO_GRAVE'].forEach(k => LEG.delete(k)); LEG.add(extra.grav); marcarLeg();
+        const ch = document.querySelector('#f-leg [data-leg="' + extra.grav + '"]'); if (ch) ch.classList.add('lido');
+        msg += '<br>Código começa por ' + extra.dig + ' → <b>' + esc(ROT[extra.grav]) + '</b> (confirme).';
+      } else msg += '<br>Código não lido: escolha a gravidade à mão.';
+    } catch (e) { msg += '<br>Não foi possível ler o nome e o código.'; }
+    est.innerHTML = msg;
+  } catch (e) { est.innerHTML = '<span class="e">Erro na leitura: ' + esc(e.message || e) + '.</span> Na primeira utilização é preciso internet para descarregar o leitor.'; }
+}
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function titulo(t) { const P = new Set(['de', 'da', 'do', 'das', 'dos', 'e']); return t.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => i > 0 && P.has(w) ? w : w.replace(/(^|['-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())).join(' '); }
+const ACENTOS={"joao": "João", "simao": "Simão", "sebastiao": "Sebastião", "estevao": "Estevão", "adao": "Adão", "damiao": "Damião", "romao": "Romão", "goncalo": "Gonçalo", "lourenco": "Lourenço", "ines": "Inês", "lucia": "Lúcia", "sonia": "Sónia", "monica": "Mónica", "andre": "André", "jose": "José", "antonio": "António", "fabio": "Fábio", "claudia": "Cláudia", "marcia": "Márcia", "vania": "Vânia", "tania": "Tânia", "barbara": "Bárbara", "angela": "Ângela", "angelo": "Ângelo", "sergio": "Sérgio", "vitor": "Vítor", "helder": "Hélder", "ruben": "Rúben", "inacio": "Inácio", "patricio": "Patrício", "fatima": "Fátima", "assuncao": "Assunção", "conceicao": "Conceição", "graca": "Graça", "gloria": "Glória", "julio": "Júlio", "julia": "Júlia", "mario": "Mário", "silvia": "Sílvia", "flavio": "Flávio", "debora": "Débora", "tomas": "Tomás", "luis": "Luís", "lucio": "Lúcio", "rogerio": "Rogério", "valerio": "Valério", "aurelio": "Aurélio", "cecilia": "Cecília", "emilia": "Emília", "amelia": "Amélia", "natalia": "Natália", "vitoria": "Vitória", "veronica": "Verónica", "jessica": "Jéssica", "leticia": "Letícia", "catia": "Cátia", "flavia": "Flávia", "fabiola": "Fabíola", "nadia": "Nádia", "darcio": "Dárcio", "goncalves": "Gonçalves", "simoes": "Simões", "magalhaes": "Magalhães", "guimaraes": "Guimarães", "falcao": "Falcão", "leitao": "Leitão", "brandao": "Brandão", "galvao": "Galvão", "araujo": "Araújo", "bras": "Brás", "sa": "Sá", "felix": "Félix", "nobrega": "Nóbrega", "melania": "Melânia", "anuncia": "Anúncia", "ascensao": "Ascensão", "purificacao": "Purificação", "encarnacao": "Encarnação", "dionisio": "Dionísio", "eugenio": "Eugénio", "eugenia": "Eugénia", "oscar": "Óscar", "ivania": "Ivânia", "anibal": "Aníbal", "braulio": "Bráulio", "cristovao": "Cristóvão", "fernao": "Fernão", "ze": "Zé"};
+function acentuar(nome) { return nome.split(' ').map(w => { const k = w.toLowerCase(); return (ACENTOS[k] && k === norm(w)) ? ACENTOS[k] : w; }).join(' '); }
+function primeiroUltimo(s) { const p = String(s || '').split(/\s+/).filter(w => w.length > 1 && !/^(de|da|do|das|dos|e)$/i.test(w)); if (!p.length) return ''; return p.length === 1 ? p[0] : p[0] + ' ' + p[p.length - 1]; }
+function nomeCodigoDoAuto(texto) {
+  const L = texto.split('\n').map(s => s.trim()).filter(Boolean), out = {};
+  for (const l of L) {
+    const n = norm(l);
+    if (!out.nome && /nome\s*\/?\s*firma/.test(n)) {
+      const v = l.replace(/^.*?firma\s*[:.\-]?\s*/i, '').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (v.replace(/\s/g, '').length >= 4) out.nome = acentuar(titulo(primeiroUltimo(v)));
+    }
+    if (!out.grav && /c[oó]digo/i.test(l) && /(infra|presenc|autuante)/.test(n) && !/auto/.test(n.replace(/autuante/g, ''))) {
+      const m = l.replace(/^.*?c[oó]digo/i, '').match(/[123]/);
+      if (m) { out.dig = m[0]; out.grav = { 1: 'LEVE', 2: 'GRAVE', 3: 'MUITO_GRAVE' }[m[0]]; }
+    }
+  }
+  return out;
+}
+async function lerCarta(f) {
+  const est = $('#carta-estado'), prog = t => { est.innerHTML = esc(t); };
+  try {
+    const img = await carregaImg(f), wt = await workerTxt(prog);
+    const rots = img.naturalWidth >= img.naturalHeight ? [0, 180, 90, 270] : [90, 270, 0, 180];
+    for (const rot of rots) {
+      const { data } = await wt.recognize(canvasDe(img, rot, null, 1800));
+      const r = nomeDaCarta(data.text);
+      if (r) { $('#f-nome').value = r; $('#f-nome').classList.add('lido'); est.innerHTML = '<span class="k">Nome lido da carta: ' + esc(r) + '</span> (confirme).'; return; }
+    }
+    est.innerHTML = '<span class="e">Não foi possível ler o nome da carta.</span> Só são lidas as cartas portuguesas (frente). Fotografe de frente, sem reflexos, ou escreva à mão.';
+  } catch (e) { est.innerHTML = '<span class="e">Erro na leitura: ' + esc(e.message || e) + '.</span>'; }
+}
+/** carta portuguesa: campo 1 = apelidos, campo 2 = nomes próprios → primeiro nome + último apelido */
+function nomeDaCarta(texto) {
+  const L = texto.split('\n').map(s => s.trim()).filter(Boolean); let ap = '', np = '';
+  const val = s => s.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const l of L) {
+    // cartas antigas em MAIÚSCULAS e as novas em minúsculas: aceita as duas, desde que o campo não tenha algarismos
+    let m = l.match(/^\W{0,2}1(?:\s*[.,]\s*|\s+)(.+)$/); if (m && !ap) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) ap = v; continue; }
+    m = l.match(/^\W{0,2}2(?:\s*[.,]\s*|\s+)(.+)$/); if (m && !np) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) np = v; }
+  }
+  if (!ap || !np) return '';
+  const a = ap.split(' ').filter(w => w.length > 1), n = np.split(' ').filter(w => w.length > 1);
+  if (!a.length || !n.length) return '';
+  return acentuar(titulo(n[0] + ' ' + a[a.length - 1]));
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-foto]'); if (b) $('#in-' + b.dataset.foto).click(); });
+['auto-cam', 'auto-gal'].forEach(k => $('#in-' + k).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerAuto(f); }));
+['carta-cam', 'carta-gal'].forEach(k => $('#in-' + k).addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerCarta(f); }));
+
+/* ---------- PDF (pdf-lib) ---------- */
+const MM = 72 / 25.4;
+function b64Bytes(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function novoPdf(titulo) {
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const pdf = await PDFDocument.create(); pdf.setTitle(titulo); pdf.setAuthor('TURNO — GNR Armação de Pêra');
+  const F = await pdf.embedFont(StandardFonts.Helvetica), B = await pdf.embedFont(StandardFonts.HelveticaBold);
+  let br = null; try { br = await pdf.embedJpg(b64Bytes(BRASAO)); } catch (e) {}
+  return { pdf, F, B, br };
+}
+function seguro(f, t) { return [...String(t == null ? '' : t)].map(c => { try { f.widthOfTextAtSize(c, 10); return c; } catch (e) { return c === '\u2192' ? '>' : '?'; } }).join(''); }
+function ajustar(f, t, larg, tam, min) { tam = tam || 8.5; min = min || 5; while (tam > min && f.widthOfTextAtSize(t, tam) > larg - 3) tam -= 0.25; return tam; }
+function centro(pg, f, t, x, y, larg, tam) { t = seguro(f, t); tam = ajustar(f, t, larg, tam); pg.drawText(t, { x: x + (larg - f.widthOfTextAtSize(t, tam)) / 2, y, size: tam, font: f }); }
+function cabecalho(pg, D, W, H) {
+  const cx = W / 2; let y = H - 13 * MM;
+  pg.drawText('S.', { x: cx - 17 * MM, y: y - 2, size: 13, font: D.F }); pg.drawText('R.', { x: cx + 12 * MM, y: y - 2, size: 13, font: D.F });
+  if (D.br) { const s = D.br.scaleToFit(13 * MM, 12 * MM); pg.drawImage(D.br, { x: cx - s.width / 2, y: y - 5 * MM, width: s.width, height: s.height }); }
+  y -= 9.5 * MM;
+  for (const t of ['MINISTÉRIO DA ADMINISTRAÇÃO INTERNA', 'GUARDA NACIONAL REPUBLICANA', 'POSTO TERRITORIAL DE ARMAÇÃO DE PÊRA']) {
+    pg.drawText(t, { x: cx - D.B.widthOfTextAtSize(t, 8.6) / 2, y, size: 8.6, font: D.B }); y -= 3.6 * MM; }
+  return y - 3.2 * MM;
+}
+const COL_LEG = [['CE', 'C.E.', 8.6], ['LEG_REGUL', 'LEG.\nREGUL.', 9], ['LEG_COMPLE', 'LEG.\nCOMPLE', 9], ['LEVE', 'LEVE', 7.6], ['GRAVE', 'GRAVE', 8.6], ['MUITO_GRAVE', 'MUITO\nGRAVE', 8.8],
+  ['CINTO', 'CINTO\nSEGU-\nRANÇA', 9], ['SEGURO', 'SEGURO', 9.6], ['TELEM', 'TELEM.', 9], ['ALCOOL', 'ÁLCOOL', 9.2], ['ILUM', 'ILUM. E\nSINALI-\nZAÇ.', 9], ['PNEUS', 'INF.\nPNEUS', 8.2],
+  ['ESTAC', 'ESTAC . E\nPARAGEM\n(art.º 49,\nnº1, al.d)\ndo CE)', 12.5], ['IPO', 'IPO', 6.8], ['OUTRAS', 'OUTRAS', 9.8], ['DESOB', 'DESOB.\nSINAL\nPARAGEM', 10.6], ['DOC', 'DOC.\nEM\nANEXO', 9]];
+function textoMulti(pg, f, txt, x, y, larg, alt, tam) {
+  const ls = txt.split('\n'); while (tam > 4.5 && Math.max(...ls.map(l => f.widthOfTextAtSize(l, tam))) > larg - 1.6 * MM) tam -= 0.1;
+  const lh = tam * 1.15, y0 = y + alt / 2 + (ls.length - 1) * lh / 2 - tam * 0.35;
+  ls.forEach((l, i) => pg.drawText(l, { x: x + (larg - f.widthOfTextAtSize(l, tam)) / 2, y: y0 - i * lh, size: tam, font: f }));
+}
+/* Doc. em anexo no PDF: tudo dentro do quadrado — 1 linha; senão 2 linhas (uma palavra por cima, outra por baixo);
+   senão palavras abreviadas (Carta / Cond., Certif. / Matric.); por fim 3 linhas e letra mais pequena. */
+const ABREV = { conducao: 'Cond.', certificado: 'Certif.', matricula: 'Matric.', identificacao: 'Ident.', documento: 'Doc.', titulo: 'Tít.',
+  residencia: 'Resid.', inspecao: 'Insp.', periodica: 'Period.', apolice: 'Apól.', passaporte: 'Passap.', autorizacao: 'Autoriz.',
+  cidadao: 'Cid.', registo: 'Reg.', propriedade: 'Propr.', licenca: 'Lic.', internacional: 'Intern.', seguro: 'Seg.', veiculo: 'Veíc.',
+  provisoria: 'Prov.', temporaria: 'Temp.', comprovativo: 'Comprov.', declaracao: 'Decl.', estrangeira: 'Estr.', estrangeiro: 'Estr.' };
+const abreviar = w => ABREV[norm(w)] || (w.length > 8 && !/\d/.test(w) ? w.slice(0, 6) + '.' : w);
+function linhasEquilibradas(f, pal, n, tam) {
+  // divide as palavras por n linhas, a mais larga o mais estreita possível
+  if (n <= 1 || pal.length <= 1) return [pal.join(' ')];
+  let melhor = null;
+  const rec = (resto, k, acc) => {
+    if (k === 1) { const l = acc.concat([resto.join(' ')]); const w = Math.max(...l.map(s => f.widthOfTextAtSize(s, tam))); if (!melhor || w < melhor.w) melhor = { l, w }; return; }
+    for (let i = 1; i <= resto.length - k + 1; i++) rec(resto.slice(i), k - 1, acc.concat([resto.slice(0, i).join(' ')]));
+  };
+  rec(pal, Math.min(n, pal.length), []); return melhor.l;
+}
+function docCelula(pg, f, texto, x, y, larg, alt) {
+  texto = seguro(f, String(texto).replace(/\s+/g, ' ').trim());
+  const todas = texto.split(' '), pal = todas.length > 1 ? todas.filter(w => !/^(de|da|do|das|dos|e)$/i.test(w)) : todas;
+  const ab = pal.map(abreviar);
+  const cabe = (ls, tam) => ls.length * tam * 1.12 <= alt - 2 && Math.max(...ls.map(s => f.widthOfTextAtSize(s, tam))) <= larg - 2.4;
+  const tentativas = [[[texto], 7.5, 5.6], [pal, 7, 5.6, 2], [ab, 7, 4.4, 2], [ab, 6, 3.4, 3], [ab, 6, 2, 4]];
+  let ls = [texto], tam = 2;
+  fora: for (const [pp, max, min, n] of tentativas) {
+    for (let s = max; s >= min; s -= 0.2) { const l = n ? linhasEquilibradas(f, pp, n, s) : pp; if (cabe(l, s)) { ls = l; tam = s; break fora; } }
+  }
+  if (!cabe(ls, tam)) { ls = linhasEquilibradas(f, ab, 3, 2); while (tam > 1.5 && !cabe(ls, tam)) tam -= 0.1; }
+  const lh = tam * 1.12, y0 = y + alt / 2 + (ls.length - 1) * lh / 2 - tam * 0.35;
+  ls.forEach((s, i) => pg.drawText(s, { x: x + (larg - f.widthOfTextAtSize(s, tam)) / 2, y: y0 - i * lh, size: tam, font: f }));
+}
+async function pdfModeloB() {
+  if (!AUTOS.length && !(await caixa('Modelo B sem autos', '<p>Este Modelo B não tem autos. Quer o impresso em branco com a data?</p>', 'Gerar'))) return;
+  const D = await novoPdf('Modelo B — ' + fmtDia(VER.dia)), { rgb } = PDFLib;
+  const W = 841.89, H = 595.28, mx = 12 * MM, POR = 12;
+  const pags = []; for (let i = 0; i < Math.max(1, AUTOS.length); i += POR) pags.push(AUTOS.slice(i, i + POR));
+  const dia = Number(VER.dia.slice(8, 10)) + ' / ' + MESES[Number(VER.dia.slice(5, 7)) - 1] + ' / ' + VER.dia.slice(0, 4);
+  pags.forEach((linhas, pi) => {
+    const pg = D.pdf.addPage([W, H]);
+    let y = cabecalho(pg, D, W, H);
+    const tit = 'RELAÇÃO DOS AUTOS ELABORADOS NO DIA', lt = D.B.widthOfTextAtSize(tit, 11), campo = Math.max(48 * MM, D.B.widthOfTextAtSize(dia, 11) + 8 * MM);
+    const x0 = W / 2 - (lt + campo + 3 * MM) / 2;
+    pg.drawText(tit, { x: x0, y, size: 11, font: D.B });
+    pg.drawLine({ start: { x: x0, y: y - 1.6 }, end: { x: x0 + lt + 3 * MM + campo, y: y - 1.6 }, thickness: 0.8 });
+    const xd = x0 + lt + 3 * MM; pg.drawText(seguro(D.B, dia), { x: xd + (campo - D.B.widthOfTextAtSize(dia, 11)) / 2, y, size: 11, font: D.B });
+    if (pags.length > 1) { const t = 'Folha ' + (pi + 1) + '/' + pags.length; pg.drawText(t, { x: W - mx - D.F.widthOfTextAtSize(t, 7.5), y, size: 7.5, font: D.F }); }
+    const leg = COL_LEG.reduce((s, c) => s + c[2], 0), lnome = (W - 2 * mx) / MM - (26 + leg + 12 + 14 + 17);
+    const cols = [['AUTO', 'Nº DO AUTO', 26]].concat(COL_LEG, [['DIN', 'DINHEIRO\nEM\nANEXO\n(Valor)', 12], ['NOME', 'NOME INFRACTOR', lnome], ['AUTUANTE', 'Nº\nAUTUANTE', 14], ['ID', 'Nº ID\n( SIIOP T )', 17]]);
+    const topo = y - 6 * MM, hg = 6.5 * MM, hc = 21 * MM, hl = 8.2 * MM, base = topo - hg - hc - POR * hl;
+    const xs = [mx]; cols.forEach(c => xs.push(xs[xs.length - 1] + c[2] * MM));
+    const ln = (a, b, c, d, e) => pg.drawLine({ start: { x: a, y: b }, end: { x: c, y: d }, thickness: e || 0.7 });
+    pg.drawRectangle({ x: mx, y: base, width: xs[xs.length - 1] - mx, height: topo - base, borderWidth: 0.7, borderColor: rgb(0, 0, 0) });
+    const xl0 = xs[1], xl1 = xs[1 + COL_LEG.length];
+    ln(xl0, topo - hg, xl1, topo - hg);
+    pg.drawText('LEGISLAÇÃO ABRANGIDA', { x: (xl0 + xl1) / 2 - D.B.widthOfTextAtSize('LEGISLAÇÃO ABRANGIDA', 10) / 2, y: topo - hg + 2.2 * MM, size: 10, font: D.B });
+    const ycab = topo - hg - hc;
+    cols.forEach((c, i) => {
+      const x = xs[i], dentro = i >= 1 && i <= COL_LEG.length;
+      if (i > 0) ln(x, base, x, dentro && i > 1 ? topo - hg : topo);
+      if (dentro) textoMulti(pg, D.B, c[1], x, ycab, c[2] * MM, hc, 5.6);
+      else textoMulti(pg, D.B, c[1], x, ycab, c[2] * MM, hc + hg, ['DIN', 'AUTUANTE', 'ID'].includes(c[0]) ? 6.6 : 8);
+    });
+    ln(mx, ycab, xs[xs.length - 1], ycab);
+    for (let j = 1; j < POR; j++) ln(mx, ycab - j * hl, xs[xs.length - 1], ycab - j * hl);
+    const idx = {}; cols.forEach((c, i) => { idx[c[0]] = i; });
+    linhas.forEach((a, j) => {
+      const ym = ycab - (j + 1) * hl + hl / 2 - 1.1 * MM;
+      const esc2 = (k, t, f) => { if (!t) return; const i = idx[k]; centro(pg, f || D.F, t, xs[i], ym, xs[i + 1] - xs[i], 8.5); };
+      esc2('AUTO', a.auto);
+      (a.leg || []).forEach(k => { if (idx[k] != null) esc2(k, 'X', D.B); });
+      if (a.doc) { const i = idx.DOC; docCelula(pg, D.F, a.doc, xs[i], ycab - (j + 1) * hl, xs[i + 1] - xs[i], hl); }
+      esc2('DIN', fmtDin(a.din)); esc2('NOME', a.nome); esc2('AUTUANTE', a.autuante);
+    });
+    let yn = base - 5.5 * MM;
+    const mista = (partes, yy) => { let x = mx; partes.forEach(([t, f, sub]) => { const w = f.widthOfTextAtSize(t, 9); pg.drawText(t, { x, y: yy, size: 9, font: f }); if (sub) ln(x, yy - 1.2, x + w, yy - 1.2, 0.5); x += w; }); };
+    mista([['Nota', D.B, 1], [': ', D.F], ['A IPO', D.B, 1], [' é colocado no campo da ', D.F], ['Leg. Reg, sendo Leve', D.B, 1], ['.', D.F]], yn);
+    yn -= 4.6 * MM;
+    mista([['Quando elaborar ', D.F], ['autos a viaturas rebocadas/ estacionadas', D.B, 1], [', mencionar no campo observações do ID da patrulha.', D.F]], yn);
+    yn -= 10 * MM;
+    [[W * 0.30, 'Recebi', 'O Atendimento'], [W * 0.70, 'Entreguei', 'O Comandante de Patrulha']].forEach(([xc, t1, t2]) => {
+      pg.drawText(t1, { x: xc - D.B.widthOfTextAtSize(t1, 9.5) / 2, y: yn, size: 9.5, font: D.B });
+      ln(xc - 32 * MM, yn - 9 * MM, xc + 32 * MM, yn - 9 * MM, 0.6);
+      pg.drawText(t2, { x: xc - D.F.widthOfTextAtSize(t2, 9.5) / 2, y: yn - 13 * MM, size: 9.5, font: D.F });
+    });
+  });
+  const nome = 'Modelo B ' + VER.dia + (MODELO && MODELO.porOrdem ? ' n' + MODELO.porOrdem : '') + '.pdf';
+  descarregar(await D.pdf.save(), nome);
+}
+function descarregar(bytes, nome) {
+  const blob = new Blob([bytes], { type: 'application/pdf' }), url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('PDF gerado: ' + nome);
+}
+$('#b-pdf').onclick = () => pdfModeloB().catch(e => toast('Erro ao gerar o PDF: ' + e.message, 5000));
+
+/* ---------- Histórico ---------- */
+let HIST = null;
+function mudarAba(a) {
+  document.querySelectorAll('#abas [data-aba]').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
+  $('#v-reg').hidden = a !== 'reg'; $('#v-hist').hidden = a !== 'hist';
+  fecharForm(); history.replaceState(null, '', a === 'hist' ? '#historico' : location.pathname);
+  if (a === 'hist' && !HIST) verHist();
+}
+$('#abas').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (b) mudarAba(b.dataset.aba); });
+async function verHist() {
+  $('#h-lista').innerHTML = '<p class="vazio claro">A carregar…</p>'; $('#h-tot-c').hidden = true;
+  try { HIST = await chamar('raHist', { ano: $('#h-ano').value, mes: $('#h-mes').value }); desenharHist(); }
+  catch (e) { $('#h-lista').innerHTML = '<div class="card erro">' + esc(e.message) + '</div>'; }
+}
+$('#h-ver').onclick = verHist;
+$('#h-pesq').addEventListener('input', () => HIST && desenharHist());
+function histFiltrados() {
+  const q = norm($('#h-pesq').value).trim(); if (!q) return HIST.autos;
+  // nº mecanográfico completo ou nº de ordem: os autos em que esse militar é o autuante
+  const qd = q.replace(/\s/g, '').replace(/^0+(?=\d)/, '');
+  if (/^\d+$/.test(qd)) {
+    const ordem = (HIST.mec || {})[qd] || (ORDEM_NOME[qd] || HIST.autos.some(a => a.autuante === qd) ? qd : '');
+    if (ordem) return HIST.autos.filter(a => String(a.autuante) === String(ordem));
+  }
+  const soNum = /^\d+$/.test(qd);   // número incompleto: procura só no nº do auto, na data e no doc.
+  return HIST.autos.filter(a => norm((soNum ? [a.auto, soDig(a.auto), a.doc, fmtDia(a.dia)] : [nomeOrdem(a.autuante), a.porNome, a.auto, soDig(a.auto), a.nome, a.doc, fmtDia(a.dia)]).join(' ')).includes(q));
+}
+function totais(l) {
+  const at = l.filter(a => !a.eliminado), cont = k => at.filter(a => (a.leg || []).includes(k)).length;
+  const din = at.reduce((s, a) => s + (Number(a.din) || 0), 0), porMil = {};
+  at.forEach(a => { const k = a.autuante + (nomeOrdem(a.autuante) ? ' — ' + nomeOrdem(a.autuante) : ''); porMil[k] = (porMil[k] || 0) + 1; });
+  return { n: at.length, elim: l.length - at.length, din, comDin: at.filter(a => Number(a.din) > 0).length,
+    grupos: GRUPOS.map(g => ({ nome: g.nome, ops: g.ops.map(([k]) => [ROT_CURTO[k], cont(k)]).filter(x => x[1]) })), porMil };
+}
+function desenharHist() {
+  const l = histFiltrados(), T = totais(l), mesTxt = MESES[HIST.mes - 1] + ' de ' + HIST.ano;
+  $('#h-tot-t').textContent = 'Totais · ' + mesTxt + ($('#h-pesq').value.trim() ? ' (filtrados)' : '');
+  $('#h-tot').innerHTML = '<div class="tot"><b>Autos elaborados</b><span class="g">' + T.n + '</span>' + (T.elim ? '<br><small>+ ' + T.elim + ' eliminado(s)</small>' : '') + '</div>' +
+    '<div class="tot"><b>Dinheiro em anexo</b><span class="g">' + esc(fmtDin(T.din) || '0,00 €') + '</span><br><small>' + T.comDin + ' auto(s) com dinheiro</small></div>' +
+    T.grupos.map(g => '<div class="tot"><b>' + esc(g.nome) + '</b>' + (g.ops.map(o => esc(o[0]) + ': <b>' + o[1] + '</b>').join('<br>') || '—') + '</div>').join('') +
+    '<div class="tot"><b>Por militar (autuante)</b>' + (Object.keys(T.porMil).sort((a, b) => a.localeCompare(b, 'pt', { numeric: true })).map(k => esc(k) + ': <b>' + T.porMil[k] + '</b>').join('<br>') || '—') + '</div>';
+  $('#h-tot-c').hidden = false;
+  $('#h-lista').innerHTML = l.length ? l.map(htmlHist).join('') : '<p class="vazio claro">Não há autos em ' + esc(mesTxt) + '.</p>';
+}
+function htmlHist(a) {
+  const leg = (a.leg || []).map(k => ROT_CURTO[k] || k).join(', ');
+  const alts = (a.alteracoes || []).map(h => '<div><b>' + (h.tipo === 'eliminou' ? 'Eliminado' : 'Alterado') + '</b> por ' + esc(h.porNome || 'nº ' + h.por) + ' em ' + quando(h.em) +
+    '<br>Motivo: ' + esc(h.motivo) + (h.mud ? '<br>' + h.mud.map(m => esc(m.campo) + ': "' + esc(m.antes || '—') + '" → "' + esc(m.depois || '—') + '"').join('<br>') : '') + '</div>').join('');
+  return '<div class="hl' + (a.eliminado ? ' elim' : '') + '"><div class="l1"><span><span class="n">' + esc(a.auto) + '</span> ' +
+    (a.eliminado ? '<span class="tag verm">ELIMINADO</span>' : '') + (a.alteracoes && a.alteracoes.length && !a.eliminado ? '<span class="tag amar">Alterado</span>' : '') + '</span>' +
+    '<span><b>' + esc(fmtDia(a.dia)) + '</b></span></div>' +
+    '<dl><dt>Autuante</dt><dd><b>' + esc(autuanteTxt(a.autuante)) + '</b></dd>' +
+    '<dt>Registado por</dt><dd>' + esc((a.porOrdem ? 'nº ordem ' + a.porOrdem + ' · ' : '') + (a.porNome || 'nº ' + a.por)) + '</dd>' +
+    '<dt>Legislação</dt><dd>' + esc(leg || '—') + '</dd>' + (a.doc ? '<dt>Doc. em anexo</dt><dd>' + esc(a.doc) + '</dd>' : '') +
+    (a.din ? '<dt>Dinheiro</dt><dd>' + esc(fmtDin(a.din)) + '</dd>' : '') + '<dt>Infractor</dt><dd>' + esc(a.nome || '—') + '</dd>' +
+    '<dt>Registado em</dt><dd>' + quando(a.em) + '</dd></dl>' +
+    (alts ? '<div class="alts">' + alts + '</div>' : '') +
+    (HIST.gestor && !a.eliminado ? '<div class="acoes"><button class="btn peq" type="button" data-halt="' + esc(a.id) + '">Alterar</button><button class="btn peq apagar" type="button" data-hapg="' + esc(a.id) + '">Eliminar</button></div>' : '') + '</div>';
+}
+$('#h-lista').addEventListener('click', async e => {
+  const a = e.target.closest('[data-halt]'); if (a) { abrirForm(HIST.autos.find(x => x.id === a.dataset.halt), 'hist'); return; }
+  const p = e.target.closest('[data-hapg]'); if (!p) return;
+  const x = HIST.autos.find(y => y.id === p.dataset.hapg);
+  if (x && await apagarAuto(Object.assign({}, x, { livre: false }))) verHist();
+});
+async function pdfListagem() {
+  const l = histFiltrados(), T = totais(l), mesTxt = MESES[HIST.mes - 1] + ' de ' + HIST.ano;
+  const D = await novoPdf('Relação de Autos de Contraordenação — ' + mesTxt), { rgb } = PDFLib;
+  const W = 841.89, H = 595.28, mx = 10 * MM;
+  const cols = [['Data', 17], ['Nº ordem', 15], ['Militar (autuante)', 38], ['Nº do auto', 24], ['Diploma', 17], ['Gravidade', 18], ['Matéria', 30], ['Doc. anexo', 22], ['Dinheiro', 17], ['Nome infractor', 0], ['Observações', 44]];
+  const fixo = cols.reduce((s, c) => s + c[1], 0); cols[9][1] = (W - 2 * mx) / MM - fixo;
+  const linhaDe = a => { const g = i => (a.leg || []).filter(k => grupoDe(k) === i).map(k => ROT_CURTO[k]).join(', ');
+    const ob = a.eliminado ? 'ELIMINADO: ' + ((a.alteracoes || []).filter(h => h.tipo === 'eliminou').slice(-1)[0] || {}).motivo : (a.alteracoes && a.alteracoes.length ? 'Alterado (' + a.alteracoes.length + 'x)' : '');
+    return [fmtDia(a.dia), a.autuante || '', nomeOrdem(a.autuante), a.auto, g(0), g(1), g(2), a.doc || '', fmtDin(a.din), a.nome || '', ob || '']; };
+  let pg = null, y = 0, pag = 0; const hl = 6.2 * MM;
+  const novaPag = () => {
+    pg = D.pdf.addPage([W, H]); pag++;
+    y = cabecalho(pg, D, W, H);
+    const t = 'RELAÇÃO DE AUTOS DE CONTRAORDENAÇÃO ELABORADOS — ' + mesTxt.toUpperCase();
+    pg.drawText(seguro(D.B, t), { x: W / 2 - D.B.widthOfTextAtSize(t, 11) / 2, y, size: 11, font: D.B });
+    const p = 'Folha ' + pag; pg.drawText(p, { x: W - mx - D.F.widthOfTextAtSize(p, 7.5), y, size: 7.5, font: D.F });
+    y -= 6 * MM;
+    let x = mx; pg.drawRectangle({ x: mx, y: y - hl, width: W - 2 * mx, height: hl, color: rgb(0.9, 0.9, 0.93) });
+    cols.forEach(c => { centro(pg, D.B, c[0], x, y - hl + 2.1 * MM, c[1] * MM, 7.5); x += c[1] * MM; });
+    y -= hl;
+  };
+  novaPag();
+  l.forEach(a => {
+    if (y - hl < 22 * MM) novaPag();
+    const v = linhaDe(a); let x = mx;
+    if (a.eliminado) pg.drawRectangle({ x: mx, y: y - hl, width: W - 2 * mx, height: hl, color: rgb(0.99, 0.93, 0.92) });
+    cols.forEach((c, i) => { centro(pg, i === 3 ? D.B : D.F, v[i], x, y - hl + 2.1 * MM, c[1] * MM, 7.5); x += c[1] * MM; });
+    pg.drawLine({ start: { x: mx, y: y - hl }, end: { x: W - mx, y: y - hl }, thickness: 0.4, color: rgb(0.6, 0.6, 0.6) });
+    y -= hl;
+  });
+  if (!l.length) { pg.drawText('Sem autos neste mês.', { x: mx, y: y - 5 * MM, size: 9, font: D.F }); y -= 8 * MM; }
+  // totais
+  const blocos = [['Autos elaborados: ' + T.n + (T.elim ? ' (+ ' + T.elim + ' eliminado(s))' : ''), 'Dinheiro em anexo: ' + (fmtDin(T.din) || '0,00 €') + ' (' + T.comDin + ' auto(s))']]
+    .concat(T.grupos.map(g => [g.nome + ':'].concat(g.ops.length ? g.ops.map(o => '  ' + o[0] + ': ' + o[1]) : ['  —'])),
+      [['Por militar (autuante):'].concat(Object.keys(T.porMil).sort((a, b) => a.localeCompare(b, 'pt', { numeric: true })).map(k => '  ' + k + ': ' + T.porMil[k]))]);
+  const altura = Math.max(...blocos.map(b => b.length)) * 4.2 * MM + 10 * MM;
+  if (y - altura < 12 * MM) { novaPag(); }
+  y -= 7 * MM; pg.drawText('TOTAIS', { x: mx, y, size: 10, font: D.B }); y -= 5 * MM;
+  const lb = (W - 2 * mx) / blocos.length;
+  blocos.forEach((b, i) => b.forEach((t, j) => pg.drawText(seguro(j ? D.F : D.B, t), { x: mx + i * lb, y: y - j * 4.2 * MM, size: ajustar(j ? D.F : D.B, seguro(D.F, t), lb, 8.5, 5.5), font: j ? D.F : D.B })));
+  const ger = 'Gerado na TURNO em ' + new Date().toLocaleString('pt-PT') + ' por ' + (S.nome || 'nº ' + S.numero);
+  D.pdf.getPages().forEach(p => p.drawText(seguro(D.F, ger), { x: mx, y: 6 * MM, size: 7, font: D.F, color: rgb(0.4, 0.4, 0.4) }));
+  descarregar(await D.pdf.save(), 'Relacao de Autos ' + HIST.ano + '-' + ('0' + HIST.mes).slice(-2) + '.pdf');
+}
+$('#h-pdf').onclick = () => pdfListagem().catch(e => toast('Erro ao gerar o PDF: ' + e.message, 5000));
+
+if (S.token) iniciar();
+</script>
+</body>
+</html>
