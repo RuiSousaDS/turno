@@ -1,5 +1,5 @@
 /* TURNO — service worker: rede primeiro (recebe atualizações), cache quando está sem internet. */
-const C = 'turno-v27';
+const C = 'turno-v28';
 const F = ["./", "./index.html", "./turno.js", "./ajuda.js", "./push.js", "./manifest.json", "./logo.png", "./favicon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./ocorrencias/", "./ocorrencias/intervenientes.js", "./ocorrencias/historico.js", "./fichas/", "./droga/", "./drogas/", "./suspeitas/", "./admin/", "./infocest/", "./escalas/", "./escalas/comum.js", "./escalas/escala_ocr.js", "./guias/", "./loc/", "./comando/", "./registo/", "./registo/tesseract.min.js", "./registo/pdf-lib.min.js"];
 const OCR = ["./fichas/ocr/eng.traineddata.gz", "./fichas/ocr/por.traineddata.gz", "./fichas/ocr/worker.min.js"];
 self.addEventListener('install', e => {
