@@ -253,14 +253,34 @@ function dataMRZ(s,futuro){ // YYMMDD -> {iso, ok}
   if(mm<1||mm>12||dd<1||dd>31)return null;
   return `${ano}-${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`;
 }
-function nomesMRZ(s){
-  const fim=s.search(/<<<|<[LKC]<|[LKC]<</);
-  const truncado=fim<0&&!s.endsWith("<");
-  if(fim>=0)s=s.slice(0,fim);
-  const [prim,...resto]=s.split("<<");
-  const apelidos=prim.replace(/<+/g," ").trim();
-  const proprios=resto.join(" ").replace(/<+/g," ").trim();
-  const tc=t=>t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+const normN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+/* O leitor confunde muitas vezes o '<' com K, L ou C: limpa o enchimento e, com a frente lida, só troca K/L/C por '<'
+   quando isso faz aparecer palavras escritas na frente (ex.: RIOKGONCALVES -> RIO<GONCALVES). */
+function limpaEnchimento(s){ s=s.replace(/<[<KLC]*$/,m=>'<'.repeat(m.length)); let a; do{ a=s; s=s.replace(/<[KLC]{1,2}(?=<)/g,m=>'<'.repeat(m.length)); }while(s!==a); return s; }
+function tokensFrente(texto){ const m=new Map(); String(texto||'').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(w=>{ if(w.length>=2&&w===w.toUpperCase()){ const k=normN(w); if(!m.has(k)) m.set(k,w); } }); return m; }
+const temQuase=(F,t)=>F.has(t)||(t.length>=6&&[...F.keys()].some(f=>f.length===t.length&&[...f].filter((c,i)=>c!==t[i]).length<=1));
+function pontuaNome(s,F){ let p=0; const T=s.split(/<+/).filter(Boolean);
+  T.forEach((t,i)=>{
+    if(F.has(t)) p+=t.length*2;
+    else if(i+1<T.length&&T[i+1].length>=3&&temQuase(F,t+T[i+1])) p+=(t.length+T[i+1].length)*2-1;   // frente lida sem espaços (RIOGONCALVES)
+    else if(temQuase(F,t)) p+=t.length*2-1;   // uma letra mal lida na frente (GONGALVES)
+    else if([...F.keys()].some(f=>f.length>=5&&t.length>f.length&&t.length-f.length<=2&&t.startsWith(f))) p+=t.length;
+    else if(/^[KLC]{1,3}$/.test(t)) p-=2;
+    else if(t.length===1) p-=4; });   // não partir um nome numa letra solta (FRANCIS O)
+  return p; }
+function corrigeNome(s,F){ if(!F||!F.size) return s; let melhor=s, pm=pontuaNome(s,F);
+  for(let volta=0;volta<15;volta++){ let ganho=null;
+    for(let i=0;i<melhor.length;i++){ if(!'KLC'.includes(melhor[i])) continue; const v=melhor.slice(0,i)+'<'+melhor.slice(i+1), p=pontuaNome(v,F); if(p>pm&&(!ganho||p>ganho.p)) ganho={v,p}; }
+    if(!ganho) break; melhor=ganho.v; pm=ganho.p; }
+  return melhor; }
+function nomesMRZ(s,F){
+  s=corrigeNome(limpaEnchimento(s),F);
+  const truncado=!s.endsWith("<"); s=s.replace(/<+$/,"");
+  const sep=s.search(/<{2,}/); const prim=sep<0?s:s.slice(0,sep), resto=sep<0?"":s.slice(sep);
+  const comAcento=w=>(F&&F.get(w))||w;
+  const apelidos=prim.split(/<+/).filter(Boolean).map(comAcento).join(" ");
+  const proprios=resto.split(/<+/).filter(Boolean).map(comAcento).join(" ");
+  const tc=t=>t.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g,m=>m.toLowerCase());
   return {apelidos:tc(apelidos),proprios:tc(proprios),completo:tc([proprios,apelidos].filter(Boolean).join(" ")).replace(/\s+/g," "),truncado};
 }
 function parseTD3(l1,l2){
@@ -269,7 +289,7 @@ function parseTD3(l1,l2){
   const nac=soAlf(l2.slice(10,13)),dn=soNum(l2.slice(13,19)),cdn=soNum(l2[19]),sexo=l2[20];
   const val=soNum(l2.slice(21,27)),cval=soNum(l2[27]),pess=l2.slice(28,42),cpess=soNum(l2[42]),cfin=soNum(l2[43]);
   const comp=doc+cdoc+dn+cdn+val+cval+pess+(cpess);
-  return {formato:"TD3 (passaporte)",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),
+  return {formato:"TD3 (passaporte)",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),nomeBruto:soAlf(l1.slice(5)),
     numero:doc.replace(/</g,""),nac,dn,sexo,validade:val,
     checks:{numero:digito(doc)===cdoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(comp)===cfin}};
 }
@@ -277,21 +297,24 @@ function parseTD2(l1,l2){
   l1=ajusta(l1,36);l2=ajusta(l2,36);
   const doc=l2.slice(0,9),cdoc=soNum(l2[9]),nac=soAlf(l2.slice(10,13)),dn=soNum(l2.slice(13,19)),cdn=soNum(l2[19]),sexo=l2[20];
   const val=soNum(l2.slice(21,27)),cval=soNum(l2[27]),opc=l2.slice(28,35),cfin=soNum(l2[35]);
-  return {formato:"TD2",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),
+  return {formato:"TD2",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l1.slice(5))),nomeBruto:soAlf(l1.slice(5)),
     numero:doc.replace(/</g,""),nac,dn,sexo,validade:val,
     checks:{numero:digito(doc)===cdoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(doc+cdoc+dn+cdn+val+cval+opc)===cfin}};
 }
 function parseTD1(l1,l2,l3){
+  l1=l1.replace(/<[<KLC]*$/,m=>"<".repeat(m.length)); l2=l2.replace(/(<[<KLC]*)(.)$/,(m,a,b)=>"<".repeat(a.length)+b);
   l1=ajusta(l1,30);l2=ajusta(l2,30);l3=ajusta(l3,30);
   let doc=l1.slice(5,14),cdoc=l1[14],opc1=l1.slice(15,30),numero=doc.replace(/</g,""),okDoc;
   if(cdoc==="<"){ // número longo continua nos dados opcionais
     const m=opc1.match(/^([A-Z0-9]*?)(\d)</)||opc1.match(/^([A-Z0-9]*)(\d)$/);
-    if(m){numero=doc.replace(/</g,"")+m[1];okDoc=digito(doc+m[1])===m[2];}else okDoc=false;
+    if(m){ let x=m[1]; if(soAlf(l1.slice(2,5))==="PRT"&&x.length===3) x=soAlf(x.slice(0,2))+soNum(x[2]); // CC: ZY9 e não 2Y9
+      l1=l1.slice(0,15)+x+l1.slice(15+x.length);
+      numero=doc.replace(/</g,"")+x; okDoc=digito(doc+"<"+x)===soNum(m[2])||digito(doc+x)===soNum(m[2]); }else okDoc=false;
   }else okDoc=digito(doc)===soNum(cdoc);
   const dn=soNum(l2.slice(0,6)),cdn=soNum(l2[6]),sexo=l2[7],val=soNum(l2.slice(8,14)),cval=soNum(l2[14]);
   const nac=soAlf(l2.slice(15,18)),opc2=l2.slice(18,29),cfin=soNum(l2[29]);
   const comp=l1.slice(5,30)+dn+cdn+val+cval+opc2;
-  return {formato:"TD1 (cartão)",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l3)),
+  return {formato:"TD1 (cartão)",tipo:soAlf(l1.slice(0,2)).replace(/</g,""),emissor:soAlf(l1.slice(2,5)),nomes:nomesMRZ(soAlf(l3)),nomeBruto:soAlf(l3),
     numero,nac,dn,sexo,validade:val,
     checks:{numero:okDoc,nascimento:digito(dn)===cdn,validade:digito(val)===cval,final:digito(comp)===cfin}};
 }
@@ -381,6 +404,7 @@ function preparaCanvas(img,recorte,rodar){
   return c;
 }
 const LEITURAS={F:null,V:null}; // melhor MRZ de cada lado
+let TEXTO_FRENTE="";
 let filaOCR=Promise.resolve();
 async function lerMRZimagem(file,lado){
   const img=await carregaImagem(file);
@@ -389,6 +413,7 @@ async function lerMRZimagem(file,lado){
   let melhor=null;
   for(const [rec,rot] of tentativas){
     const {data}=await w.recognize(preparaCanvas(img,rec,rot));
+    if(lado==="F"&&rec===0&&rot===0) TEXTO_FRENTE=data.text;
     const r=procuraMRZ(data.text);
     if(r&&(!melhor||r._p>melhor._p))melhor=r;
     if(melhor&&pontos(melhor)===4)break;
@@ -409,6 +434,7 @@ function lerFoto(file,lado){
         const de=melhor===LEITURAS.F?"frente":"verso";
         $("estadoOCR").textContent=`Leitura concluída (MRZ lida no ${de==="frente"?"lado da frente":"verso"}). Confirme os dados com o documento.`;
         $("mrz").value=melhor.linhas.join("\n");
+        if(melhor.nomeBruto&&TEXTO_FRENTE){ const F=tokensFrente(TEXTO_FRENTE); if(F.size) melhor.nomes=nomesMRZ(melhor.nomeBruto,F); }
         aplicaMRZ(melhor);
       }else{
         const falta=!LEITURAS.V&&lado==="F"&&!$("previewV").src?" Se for um cartão, carregue também o verso (é lá que estão as linhas <<<).":"";
