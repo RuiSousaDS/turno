@@ -565,8 +565,8 @@ function nomeDaCarta(texto) {
   const val = s => s.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim();
   for (const l of L) {
     // cartas antigas em MAIÚSCULAS e as novas em minúsculas: aceita as duas, desde que o campo não tenha algarismos
-    let m = l.match(/^\W{0,2}1(?:\s*[.,]\s*|\s+)(.+)$/); if (m && !ap) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) ap = v; continue; }
-    m = l.match(/^\W{0,2}2(?:\s*[.,]\s*|\s+)(.+)$/); if (m && !np) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) np = v; }
+    let m = l.match(/^(?:.{0,8}\s)?\W{0,2}1(?:\s*[.,:;]\s*|\s+)(.+)$/); if (m && !ap) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) ap = v; continue; }
+    m = l.match(/^(?:.{0,8}\s)?\W{0,2}2(?:\s*[.,:;]\s*|\s+)(.+)$/); if (m && !np) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) np = v; }
   }
   if (!ap || !np) return '';
   const a = ap.split(' ').filter(w => w.length > 1), n = np.split(' ').filter(w => w.length > 1);
