@@ -432,6 +432,7 @@
           <label><input type="radio" name="res-int" value="nao" checked><span>Não</span></label>
           <label><input type="radio" name="res-int" value="sim"><span>Sim</span></label>
         </div>
+        <p class="dica" id="res-int-nota" hidden></p>
         <div id="res-int-bloco" hidden>
           <label class="campo">Quantos intervenientes?
             <select id="res-int-n"></select>
@@ -448,7 +449,8 @@
       <label class="check" id="res-enviar-caixa">
         <input type="checkbox" id="res-enviar">
         <span><b>Enviar ao escalão superior</b><br>
-        <small>Ao fechar, é enviado automaticamente um email com os dados da ocorrência, a conclusão e os intervenientes.</small></span>
+        <small>Ao fechar, é enviado automaticamente um email com os dados da ocorrência, a conclusão e os intervenientes.</small>
+        <small id="res-enviar-antes" hidden></small></span>
       </label>
 
       <div class="acoes">
@@ -917,6 +919,9 @@ function abrirDetalhe(id) {
     o.alteradoPor ? ['Última edição', `nº ${o.alteradoPor} · ${fmtData(o.alteradoEm)}`] : null,
     res ? ['Resolvida por', `nº ${o.resolvidoPor} · ${fmtData(o.resolvidoEm)}`] : null,
     res ? ['Conclusão', o.conclusao || '—'] : null,
+    !res && o.resolvidaAntes ? ['Reaberta', 'Já esteve resolvida (nº ' + String(o.resolvidaAntes).split(/,\s*/).join(', nº ') + '). Os dados do fecho mantêm-se e aparecem ao marcar de novo como resolvida.'] : null,
+    !res && o.resolvidaAntes && o.conclusao ? ['Conclusão anterior', o.conclusao] : null,
+    !res && o.resolvidaAntes && o.nInt ? ['Intervenientes', o.nInt + ' já registado(s)' + (o.podeVerInt ? '' : ' — acesso restrito')] : null,
     res || o.nuipc ? ['NUIPC', o.nuipc || '—'] : null,
     o.notificados ? ['Militares notificados', 'nº ' + String(o.notificados).split(/,\s*/).join(', nº ')] : null,
     res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
@@ -1055,7 +1060,18 @@ function desenharIntervenientes() {
   }
 }
 
-function resolver(o) { abrirFecho(o, null); }
+async function resolver(o) {
+  // ocorrência reaberta: o formulário abre com os dados que já tinha; o utilizador decide o que altera ou apaga
+  let ints = [];
+  if (o.nInt && o.podeVerInt) {
+    ocupado(true);
+    try { ints = (await chamar('intervenientes', { id: o.id })).intervenientes; }
+    catch (e) { ocupado(false); return toast(e.message, true); }
+    ocupado(false);
+  }
+  abrirFecho(o, null, { ints: ints.map(x => ({ qualidade: x.qualidade, morada: x.morada, telefone: x.telefone,
+    frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '' })) });
+}
 
 async function editarFecho(o) {
   let ints = [];
@@ -1161,21 +1177,27 @@ function lerLocalFecho() {
   return { localCorreto: false, local: { lat: q.lat, lng: q.lng, morada: $('#res-morada').value.trim() } };
 }
 
-function abrirFecho(o, existentes) {
+function abrirFecho(o, existentes, pre) {
   const edicao = Array.isArray(existentes);
+  const antes = !edicao && !!(o.resolvidaAntes || o.conclusao || o.nInt);   // reaberta: dados que já tinha
   fecharModais();
-  intEstado = edicao ? existentes : [];
+  intEstado = edicao ? existentes : (pre && pre.ints ? pre.ints : []);
   $('#res-titulo').textContent = edicao ? 'Editar fecho' : 'Marcar como resolvida';
   $('#res-ok').textContent = edicao ? 'Guardar alterações' : 'Marcar como resolvida';
   $('#res-enviar-caixa').hidden = edicao;
   $('#res-texto').textContent = o.tipo + ' — ' + o.id + ' (' + o.situacao + ')' +
     (edicao ? ' · fechada por nº ' + o.resolvidoPor + '. As alterações ficam registadas.' : '');
-  $('#res-conclusao').value = edicao ? o.conclusao : '';
-  $('#res-acesso').value = edicao ? (o.acesso || '') : '';
-  $('#res-nuipc').value = edicao ? (o.nuipc || '') : '';
+  $('#res-conclusao').value = edicao || antes ? (o.conclusao || '') : '';
+  $('#res-acesso').value = edicao || antes ? (o.acesso || '') : '';
+  $('#res-nuipc').value = edicao || antes ? (o.nuipc || '') : '';
   $('#res-enviar').checked = false;
+  $('#res-enviar-antes').hidden = edicao || !o.enviado;
+  $('#res-enviar-antes').textContent = o.enviado ? 'Já foi enviada antes (' + fmtData(o.enviado) + ').' : '';
+  const bloqueados = !edicao && o.nInt && !o.podeVerInt ? o.nInt : 0;   // registados por outro militar: mantêm-se, sem acesso
+  $('#res-int-nota').hidden = !bloqueados;
+  $('#res-int-nota').textContent = bloqueados ? bloqueados + ' interveniente(s) já registado(s) mantêm-se (acesso restrito). Indique aqui só os novos, se houver.' : '';
   prepararLocalFecho(o);
-  const temInt = edicao && intEstado.length > 0;
+  const temInt = intEstado.length > 0;
   $$('input[name=res-int]').forEach(r => r.checked = r.value === (temInt ? 'sim' : 'nao'));
   $('#res-int-bloco').hidden = !temInt;
   const sel = $('#res-int-n');
@@ -1293,7 +1315,7 @@ $('#adm-guardar').onclick = async () => {
 async function acao(tipo, o) {
   const textos = {
     resolver: [`Marcar "${o.tipo}" como resolvida? Passa para a secção Ocorrências resolvidas.`, 'Marcar como resolvida', false],
-    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas.` + (o.nInt ? ' Os dados dos intervenientes registados no fecho serão apagados.' : ''), 'Reabrir', false],
+    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas. Não se apaga nada: a conclusão, o NUIPC e os intervenientes mantêm-se e aparecem ao marcar de novo como resolvida.`, 'Reabrir', false],
     apagar: [`Apagar definitivamente "${o.tipo}" (${o.id})? Esta ação não pode ser desfeita.`, 'Apagar', true]
   }[tipo];
   if (!(await confirmar(...textos))) return;
