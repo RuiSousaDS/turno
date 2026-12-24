@@ -13,7 +13,7 @@ const PESOS = [7, 3, 1];
 function valCar(c) { if (c === '<') return 0; if (c >= '0' && c <= '9') return c.charCodeAt(0) - 48; return c.charCodeAt(0) - 55; }
 function digito(s) { let t = 0; for (let i = 0; i < s.length; i++) t += valCar(s[i]) * PESOS[i % 3]; return String(t % 10); }
 const P_NUM = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6', T: '7' };
-const P_ALF = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G' };
+const P_ALF = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G', '7': 'T', '4': 'A' };
 const soNum = s => s.split('').map(c => P_NUM[c] || c).join('');
 const soAlf = s => s.split('').map(c => P_ALF[c] || c).join('');
 const limpaLinha = l => l.toUpperCase().replace(/[«‹＜〈≤]/g, '<').replace(/\s+/g, '').replace(/[^A-Z0-9<]/g, '');
@@ -68,10 +68,11 @@ function parseTD1(l1, l2, l3) { l1 = l1.replace(/<[<KLC]*$/, m => '<'.repeat(m.l
   l1 = ajusta(l1, 30); l2 = ajusta(l2, 30); l3 = ajusta(l3, 30);
   const emissor = soAlf(l1.slice(2, 5)).replace(/</g, '');
   const doc = l1.slice(5, 14), cdoc = l1[14], opc1 = l1.slice(15, 30); let numero = doc.replace(/</g, ''), okDoc;
-  if (cdoc === '<') { const m = opc1.match(/^([A-Z0-9]*?)(\d)</) || opc1.match(/^([A-Z0-9]*)(\d)$/);
+  if (cdoc === '<') { const m = (emissor === 'PRT' && opc1.match(/^([A-Z0-9]{3})(\d)?/)) || opc1.match(/^([A-Z0-9]*?)(\d)</) || opc1.match(/^([A-Z0-9]*)(\d)$/);
     if (m) { let x = m[1]; if (emissor === 'PRT' && x.length === 3) x = soAlf(x.slice(0, 2)) + soNum(x[2]);
       l1 = l1.slice(0, 15) + x + l1.slice(15 + x.length);
-      numero = doc.replace(/</g, '') + x; okDoc = digito(doc + '<' + x) === soNum(m[2]) || digito(doc + x) === soNum(m[2]); } else okDoc = false; }
+      numero = doc.replace(/</g, '') + x; okDoc = (m[2] && (digito(doc + '<' + x) === soNum(m[2]) || digito(doc + x) === soNum(m[2]))) || (emissor === 'PRT' && ccValido(soNum(doc) + x));
+      if (okDoc && emissor === 'PRT') numero = soNum(doc) + x; } else okDoc = false; }
   else okDoc = digito(doc) === soNum(cdoc);
   const dn = soNum(l2.slice(0, 6)), cdn = soNum(l2[6]), sexo = l2[7], val = soNum(l2.slice(8, 14)), cval = soNum(l2[14]), nac = soAlf(l2.slice(15, 18)).replace(/</g, ''), opc2 = l2.slice(18, 29), cfin = soNum(l2[29]);
   return { formato: 'TD1', tipo: soAlf(l1.slice(0, 2)).replace(/</g, ''), emissor, nomeRaw: l3, numero, nac, dn, sexo, validade: val,
@@ -112,7 +113,7 @@ const PALAVRAS_FIXAS = new Set(('CARTAO CIDADAO CITIZEN CARD IDENTITY PORTUGAL R
 function linhasNome(texto) {   // linhas da frente que podem ser nomes (palavras em maiúsculas, sem algarismos)
   const out = [];
   String(texto || '').split('\n').forEach((l, i) => {
-    const pal = l.split(/[^A-Za-zÀ-ÖØ-öø-ÿ']+/).filter(Boolean);
+    const pal = l.split(/[^A-Za-zÀ-ÖØ-öø-ÿ']+/).filter(Boolean).map(w => { const mi = (w.match(/\p{Ll}/gu) || []).length; return w.length >= 5 && mi === 1 ? w.toUpperCase() : w; });
     const maius = pal.filter(w => w.length >= 2 && w === w.toUpperCase() && !PALAVRAS_FIXAS.has(norm(w).toUpperCase()));
     if (!maius.length || !maius.some(w => w.length >= 3)) return;
     if (maius.some(w => /CIDAD|CITIZ|REPUBL|PORTUG|SURNAM|GIVEN|NASCIM|NACION|VALIDA|ASSINAT|SIGNAT/.test(norm(w).toUpperCase()))) return;
@@ -137,7 +138,7 @@ function datasFrente(texto) {   // datas dd mm aaaa na frente
   return ds; }
 function numeroFrente(texto, pista) {   // n.º do Cartão de Cidadão (8 algarismos + controlo + 2 letras + algarismo), confirmado pelo dígito de controlo
   const linhas = String(texto || '').toUpperCase().split('\n').map(l => l.replace(/[^A-Z0-9]/g, ''));
-  const cand = s => { if (s.length !== 12) return ''; const n = soNum(s.slice(0, 9)) + soAlf(s.slice(9, 11)) + soNum(s[11]); return ccValido(n) ? n : ''; };
+  const cand = s => { if (s.length !== 12 || !/^[A-Z]{2}$/.test(s.slice(9, 11)) || (s.slice(0, 9).match(/\d/g) || []).length < 8) return ''; const n = soNum(s.slice(0, 9)) + soAlf(s.slice(9, 11)) + soNum(s[11]); return ccValido(n) ? n : ''; };
   for (const l of linhas) for (let i = 0; i + 12 <= l.length; i++) { const n = cand(l.slice(i, i + 12)); if (n) return n; }
   if (pista && pista.length >= 8) {   // com um carácter a mais lido pelo leitor, só se coincidir com o que se leu no código
     for (const l of linhas) for (let i = 0; i + 13 <= l.length; i++) { const w = l.slice(i, i + 13);
@@ -159,32 +160,57 @@ function forte(f, T) { return f.length >= 3 && T.some(t => t === f || quase(t, f
 function partePorCodigo(w, T) {   // FERNANDAPAULA -> FERNANDA PAULA
   for (let i = 0; i < T.length - 1; i++) { let s = ''; for (let j = i; j < T.length; j++) { s += T[j]; if ((s === w || quase(s, w)) && j > i) return T.slice(i, j + 1); if (s.length >= w.length) break; } }
   return null; }
-function linhaParaNome(L, T) {   // usa a linha da frente: palavras confirmadas pelo código + as que faltam no código (cortado)
+function separaColada(k, T) {   // palavra da frente = token do código (com até 1 letra a mais) + resto (ex.: TOOMASMIGUEL -> TOMAS + MIGUEL)
+  for (const t of T) { if (t.length < 4 || k.length < t.length + 2) continue;
+    for (let n = t.length; n <= t.length + 1; n++) { const pre = k.slice(0, n), resto = k.slice(n);
+      const ok = pre === t || (n === t.length + 1 && [...Array(n).keys()].some(j => pre.slice(0, j) + pre.slice(j + 1) === t));
+      if (ok && resto.length >= 2 && (cobre(resto, T) || resto.length >= 4)) return [t, resto]; } }
+  return null; }
+function linhaParaNome(L, T, fiavel) {   // usa a linha da frente: palavras confirmadas pelo código + as que faltam no código (cortado)
   const out = []; let fortes = 0, cobertas = 0;
   L.k.forEach((k, i) => {
     const partes = partePorCodigo(k, T);
     if (partes) { partes.forEach(p => out.push(p)); cobertas += 2; fortes++; return; }
-    if (cobre(k, T)) { const maior = T.find(t => k.length >= 4 && t.length > k.length && t.length - k.length <= 2 && t.startsWith(k));   // frente cortada (FRANCISC): fica o do código
+    const sep = separaColada(k, T);
+    if (sep) { out.push(sep[0], sep[1]); cobertas += 2; fortes++; return; }
+    if (cobre(k, T)) { const maior = fiavel && T.find(t => k.length >= 4 && t.length > k.length && t.length - k.length <= 2 && t.startsWith(k));   // frente cortada (FRANCISC): fica o do código
       out.push(maior || L.orig[i]); cobertas++; if (forte(k, T)) fortes++; return; }
     if (k.length >= 3 || PARTICULAS.has(k.toLowerCase())) out.push(L.orig[i]);
   });
   return { palavras: out, fortes, cobertas, total: L.k.length }; }
-function escolheLinha(linhas, T, excluir) {
+function escolheLinha(linhas, T, excluir, fiavel) {
   let m = null;
-  linhas.forEach(L => { if (L === excluir) return; const r = linhaParaNome(L, T);
+  linhas.forEach(L => { if (L === excluir) return; const r = linhaParaNome(L, T, fiavel);
     if (r.fortes >= 1 && r.cobertas >= Math.ceil(r.total / 2) && (!m || r.cobertas * 10 + r.fortes > m.p)) m = { L, r, p: r.cobertas * 10 + r.fortes }; });
   return m; }
-function escolheNome(mrz, F) {
-  const portugues = (mrz && mrz.emissor === 'PRT') || (F && F.cc);
+function escolheNome(mrz, F, ccDoc) {
+  const portugues = (mrz && mrz.emissor === 'PRT') || (F && F.cc) || ccDoc;
   const fim = (txt, avisos) => { txt = titulo(txt.replace(/\s+/g, ' ').trim()); return { nome: portugues ? acentuar(txt) : txt, avisos }; };
-  const N = mrz && nomeValido(mrz.nomeRaw) ? nomesMRZ(soAlf(mrz.nomeRaw), F ? tokensFrente(F.texto) : null) : null;
+  const valido = mrz && nomeValido(mrz.nomeRaw);
+  const N = mrz ? nomesMRZ(soAlf(mrz.nomeRaw.replace(/\d/g, d => P_ALF[d] || '')), F ? tokensFrente(F.texto) : null) : null;
   if (N && F && F.linhas.length) {
-    const sA = escolheLinha(F.linhas, N.apelidos), sP = escolheLinha(F.linhas, N.proprios, sA && sA.L);
-    const ap = sA ? sA.r.palavras.join(' ') : N.apelidos.join(' '), pr = sP ? sP.r.palavras.join(' ') : N.proprios.join(' ');
-    if (sA || sP) return fim(pr + ' ' + ap, (!sA || !sP) && N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
+    const todos = N.apelidos.concat(N.proprios).filter(x => x.length >= 2);
+    let sA, sP;
+    if (N.proprios.length) { sA = escolheLinha(F.linhas, N.apelidos, null, valido); sP = escolheLinha(F.linhas, N.proprios, sA && sA.L, valido); }
+    else {   // o '<<' entre apelidos e nomes não foi lido: no cartão os apelidos vêm por cima dos nomes
+      const a = escolheLinha(F.linhas, todos, null, valido), b = a && escolheLinha(F.linhas, todos, a.L, valido);
+      if (a && b) { [sA, sP] = a.L.i < b.L.i ? [a, b] : [b, a]; } else sA = a;
+    }
+    if ((portugues) && (sA || sP) && !(sA && sP)) {   // Cartão de Cidadão: a outra linha é a vizinha (apelidos em cima, nomes em baixo)
+      const ref = (sA || sP).L, letras = L => L.orig.join('').length;
+      const viz = F.linhas.filter(L => L !== ref && (sA ? L.i > ref.i && L.i - ref.i <= 6 : L.i < ref.i && ref.i - L.i <= 6) && letras(L) >= 5)
+        .sort((a, b) => letras(b) - letras(a))[0];
+      if (viz) { const v = { L: viz, r: { palavras: viz.orig.filter(w => w.length >= 3 || PARTICULAS.has(w.toLowerCase())) } };
+        if (v.r.palavras.length) { if (sA) sP = v; else sA = v; } }
+    }
+    if (sA && sP) return fim(sP.r.palavras.join(' ') + ' ' + sA.r.palavras.join(' '), valido ? [] : ['Confirme o nome (lido sobretudo na frente).']);
+    if ((sA || sP) && valido) {
+      const ap = sA ? sA.r.palavras.join(' ') : N.apelidos.join(' '), pr = sP ? sP.r.palavras.join(' ') : N.proprios.join(' ');
+      return fim(pr + ' ' + ap, N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
+    }
   }
-  if (F && F.rotulos) return fim(F.rotulos.proprios + ' ' + F.rotulos.apelidos, N ? [] : ['Nome lido só na frente: confirme.']);
-  if (N) return fim(N.proprios.join(' ') + ' ' + N.apelidos.join(' '), N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
+  if (F && F.rotulos) return fim(F.rotulos.proprios + ' ' + F.rotulos.apelidos, valido ? [] : ['Nome lido só na frente: confirme.']);
+  if (N && valido && N.proprios.length) return fim(N.proprios.join(' ') + ' ' + N.apelidos.join(' '), N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
   return { nome: '', avisos: [] }; }
 
 /* ---------- tipo de documento ---------- */
@@ -203,7 +229,7 @@ function tipoDoc(mrz, cc) {
  */
 function combinar(mrz, textoFrente) {
   const F = frenteDoc(textoFrente);
-  const ccMRZ = !!(mrz && mrz.emissor === 'PRT' && /^[ICA]/.test(mrz.tipo || '') && mrz.formato === 'TD1');
+  const ccMRZ = !!(mrz && mrz.formato === 'TD1' && ((mrz.emissor === 'PRT' && !/^R/.test(mrz.tipo || '') && (!codigo(mrz.nac) || mrz.nac === 'PRT')) || (ccValido(mrz.numero || '') && mrz.checks.numero)));
   let numF = F ? numeroFrente(F.texto, mrz && mrz.numero) : '';
   const cc = ccMRZ || !!(F && F.cc && (!mrz || !codigo(mrz.emissor) || mrz.emissor === 'PRT')) || !!(numF && (!mrz || mrz.emissor === 'PRT' || !codigo(mrz.emissor)));
   const R = { nome: '', dataNasc: '', sexo: '', nac: '', nacionalidade: '', emissor: '', emissorTxt: '', numero: '', validade: '', cc, avisos: [], confirmar: [] };
@@ -233,7 +259,7 @@ function combinar(mrz, textoFrente) {
   // tipo
   const t = tipoDoc(mrz, cc); R.docTipo = t.docTipo; R.docTipoOutro = t.docTipoOutro || ''; R.tipoTxt = t.txt;
   // nome
-  const n = escolheNome(mrz, F); R.nome = n.nome; R.avisos.push(...n.avisos); if (!R.nome) R.confirmar.unshift('nome');
+  const n = escolheNome(mrz, F, cc); R.nome = n.nome; R.avisos.push(...n.avisos); if (!R.nome) R.confirmar.unshift('nome');
   if (R.validade && R.validade < hoje) R.avisos.push('Documento caducado (validade ' + R.validade.split('-').reverse().join('/') + ').');
   if (R.confirmar.length && (mrz || F)) R.avisos.push('Não foi possível ler com segurança: ' + R.confirmar.join(', ') + '. Confirme e preencha a partir das fotografias.');
   return R; }
