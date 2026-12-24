@@ -1,3 +1,246 @@
+/* LeitorDoc — leitura de documentos de identificação (TURNO).
+   Partilhado pelas Ocorrências, Fichas e Alertas e INFOCEST.
+   - Código MRZ (linhas <<<): realinha linhas cortadas ou desfasadas antes de as ler.
+   - Frente do Cartão de Cidadão: nome (com acentos), datas, sexo e n.º do documento (validado pelo dígito de controlo).
+   - Cada campo só é aceite com segurança: código com dígito de controlo certo, ou frente confirmada.
+     O que não se consegue ler com segurança fica vazio, com aviso. */
+(function (G) {
+'use strict';
+const PAISES={AFG:"Afeganistão",ALB:"Albânia",DZA:"Argélia",AND:"Andorra",AGO:"Angola",ATG:"Antígua e Barbuda",ARG:"Argentina",ARM:"Arménia",AUS:"Austrália",AUT:"Áustria",AZE:"Azerbaijão",BHS:"Bahamas",BHR:"Barém",BGD:"Bangladesh",BRB:"Barbados",BLR:"Bielorrússia",BEL:"Bélgica",BLZ:"Belize",BEN:"Benim",BTN:"Butão",BOL:"Bolívia",BIH:"Bósnia e Herzegovina",BWA:"Botsuana",BRA:"Brasil",BRN:"Brunei",BGR:"Bulgária",BFA:"Burkina Faso",BDI:"Burundi",CPV:"Cabo Verde",KHM:"Camboja",CMR:"Camarões",CAN:"Canadá",CAF:"República Centro-Africana",TCD:"Chade",CHL:"Chile",CHN:"China",COL:"Colômbia",COM:"Comores",COG:"Congo",COD:"República Democrática do Congo",CRI:"Costa Rica",CIV:"Costa do Marfim",HRV:"Croácia",CUB:"Cuba",CYP:"Chipre",CZE:"Chéquia",DNK:"Dinamarca",DJI:"Djibuti",DMA:"Dominica",DOM:"República Dominicana",ECU:"Equador",EGY:"Egito",SLV:"El Salvador",GNQ:"Guiné Equatorial",ERI:"Eritreia",EST:"Estónia",SWZ:"Essuatíni",ETH:"Etiópia",FJI:"Fiji",FIN:"Finlândia",FRA:"França",GAB:"Gabão",GMB:"Gâmbia",GEO:"Geórgia",D:"Alemanha",DEU:"Alemanha",GHA:"Gana",GRC:"Grécia",GRD:"Granada",GTM:"Guatemala",GIN:"Guiné",GNB:"Guiné-Bissau",GUY:"Guiana",HTI:"Haiti",HND:"Honduras",HUN:"Hungria",ISL:"Islândia",IND:"Índia",IDN:"Indonésia",IRN:"Irão",IRQ:"Iraque",IRL:"Irlanda",ISR:"Israel",ITA:"Itália",JAM:"Jamaica",JPN:"Japão",JOR:"Jordânia",KAZ:"Cazaquistão",KEN:"Quénia",KIR:"Quiribáti",PRK:"Coreia do Norte",KOR:"Coreia do Sul",RKS:"Kosovo",XKX:"Kosovo",KWT:"Koweit",KGZ:"Quirguistão",LAO:"Laos",LVA:"Letónia",LBN:"Líbano",LSO:"Lesoto",LBR:"Libéria",LBY:"Líbia",LIE:"Listenstaine",LTU:"Lituânia",LUX:"Luxemburgo",MDG:"Madagáscar",MWI:"Maláui",MYS:"Malásia",MDV:"Maldivas",MLI:"Mali",MLT:"Malta",MHL:"Ilhas Marshall",MRT:"Mauritânia",MUS:"Maurícia",MEX:"México",FSM:"Micronésia",MDA:"Moldávia",MCO:"Mónaco",MNG:"Mongólia",MNE:"Montenegro",MAR:"Marrocos",MOZ:"Moçambique",MMR:"Myanmar",NAM:"Namíbia",NRU:"Nauru",NPL:"Nepal",NLD:"Países Baixos",NZL:"Nova Zelândia",NIC:"Nicarágua",NER:"Níger",NGA:"Nigéria",MKD:"Macedónia do Norte",NOR:"Noruega",OMN:"Omã",PAK:"Paquistão",PLW:"Palau",PSE:"Palestina",PAN:"Panamá",PNG:"Papua-Nova Guiné",PRY:"Paraguai",PER:"Peru",PHL:"Filipinas",POL:"Polónia",PRT:"Portugal",QAT:"Catar",ROU:"Roménia",RUS:"Rússia",RWA:"Ruanda",KNA:"São Cristóvão e Neves",LCA:"Santa Lúcia",VCT:"São Vicente e Granadinas",WSM:"Samoa",SMR:"São Marinho",STP:"São Tomé e Príncipe",SAU:"Arábia Saudita",SEN:"Senegal",SRB:"Sérvia",SYC:"Seicheles",SLE:"Serra Leoa",SGP:"Singapura",SVK:"Eslováquia",SVN:"Eslovénia",SLB:"Ilhas Salomão",SOM:"Somália",ZAF:"África do Sul",SSD:"Sudão do Sul",ESP:"Espanha",LKA:"Sri Lanka",SDN:"Sudão",SUR:"Suriname",SWE:"Suécia",CHE:"Suíça",SYR:"Síria",TWN:"Taiwan",TJK:"Tajiquistão",TZA:"Tanzânia",THA:"Tailândia",TLS:"Timor-Leste",TGO:"Togo",TON:"Tonga",TTO:"Trindade e Tobago",TUN:"Tunísia",TUR:"Turquia",TKM:"Turquemenistão",TUV:"Tuvalu",UGA:"Uganda",UKR:"Ucrânia",ARE:"Emirados Árabes Unidos",GBR:"Reino Unido",GBD:"Reino Unido",GBN:"Reino Unido",GBO:"Reino Unido",GBS:"Reino Unido",GBP:"Reino Unido",USA:"Estados Unidos",URY:"Uruguai",UZB:"Usbequistão",VUT:"Vanuatu",VAT:"Santa Sé",VEN:"Venezuela",VNM:"Vietname",YEM:"Iémen",ZMB:"Zâmbia",ZWE:"Zimbabué",HKG:"Hong Kong",MAC:"Macau",XXA:"Apátrida",XXB:"Refugiado",XXC:"Refugiado",XXX:"Nacionalidade não especificada",EUE:"União Europeia",UNO:"Nações Unidas"};
+const UE_SCHENGEN=new Set(["AUT","BEL","BGR","HRV","CYP","CZE","DNK","EST","FIN","FRA","D","DEU","GRC","HUN","IRL","ITA","LVA","LTU","LUX","MLT","NLD","POL","PRT","ROU","SVK","SVN","ESP","SWE","ISL","LIE","NOR","CHE"]);
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const PESOS = [7, 3, 1];
+function valCar(c) { if (c === '<') return 0; if (c >= '0' && c <= '9') return c.charCodeAt(0) - 48; return c.charCodeAt(0) - 55; }
+function digito(s) { let t = 0; for (let i = 0; i < s.length; i++) t += valCar(s[i]) * PESOS[i % 3]; return String(t % 10); }
+const P_NUM = { O: '0', Q: '0', D: '0', U: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6', T: '7' };
+const P_ALF = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '6': 'G' };
+const soNum = s => s.split('').map(c => P_NUM[c] || c).join('');
+const soAlf = s => s.split('').map(c => P_ALF[c] || c).join('');
+const limpaLinha = l => l.toUpperCase().replace(/[«‹＜〈≤]/g, '<').replace(/\s+/g, '').replace(/[^A-Z0-9<]/g, '');
+function ajusta(l, n) { if (l.length === n) return l; const runs = [...l.matchAll(/<+/g)];
+  if (l.length < n) { const r = runs.length ? runs[runs.length - 1] : null;
+    if (r && !l.endsWith('<')) { const pos = r.index + r[0].length; return l.slice(0, pos) + '<'.repeat(n - l.length) + l.slice(pos); }
+    return l + '<'.repeat(n - l.length); }
+  let x = l; while (x.length > n) { const rs = [...x.matchAll(/<{2,}/g)]; if (!rs.length) break; const m = rs.reduce((a, b) => b[0].length > a[0].length ? b : a); x = x.slice(0, m.index) + x.slice(m.index + 1); }
+  return x.slice(0, n); }
+function dataMRZ(s, futuro) { if (!/^\d{6}$/.test(s)) return null; const yy = +s.slice(0, 2), mm = +s.slice(2, 4), dd = +s.slice(4, 6), ag = new Date().getFullYear() % 100;
+  const ano = futuro ? 2000 + yy : (yy > ag ? 1900 + yy : 2000 + yy); if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+  return `${ano}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; }
+const PARTICULAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'del', 'la', 'van', 'von', 'der', 'du', 'di']);
+function titulo(t) { return t.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => i > 0 && PARTICULAS.has(w) ? w : w.replace(/(^|['-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())).join(' '); }
+const ACENTOS = {"joao": "João", "simao": "Simão", "sebastiao": "Sebastião", "estevao": "Estevão", "adao": "Adão", "damiao": "Damião", "romao": "Romão", "goncalo": "Gonçalo", "lourenco": "Lourenço", "ines": "Inês", "lucia": "Lúcia", "sonia": "Sónia", "monica": "Mónica", "andre": "André", "jose": "José", "antonio": "António", "fabio": "Fábio", "claudia": "Cláudia", "marcia": "Márcia", "vania": "Vânia", "tania": "Tânia", "barbara": "Bárbara", "angela": "Ângela", "angelo": "Ângelo", "sergio": "Sérgio", "vitor": "Vítor", "helder": "Hélder", "ruben": "Rúben", "inacio": "Inácio", "patricio": "Patrício", "fatima": "Fátima", "assuncao": "Assunção", "conceicao": "Conceição", "graca": "Graça", "gloria": "Glória", "julio": "Júlio", "julia": "Júlia", "mario": "Mário", "silvia": "Sílvia", "flavio": "Flávio", "debora": "Débora", "tomas": "Tomás", "luis": "Luís", "lucio": "Lúcio", "rogerio": "Rogério", "valerio": "Valério", "aurelio": "Aurélio", "cecilia": "Cecília", "emilia": "Emília", "amelia": "Amélia", "natalia": "Natália", "vitoria": "Vitória", "veronica": "Verónica", "jessica": "Jéssica", "leticia": "Letícia", "catia": "Cátia", "flavia": "Flávia", "fabiola": "Fabíola", "nadia": "Nádia", "darcio": "Dárcio", "goncalves": "Gonçalves", "simoes": "Simões", "magalhaes": "Magalhães", "guimaraes": "Guimarães", "falcao": "Falcão", "leitao": "Leitão", "brandao": "Brandão", "galvao": "Galvão", "araujo": "Araújo", "bras": "Brás", "sa": "Sá", "felix": "Félix", "nobrega": "Nóbrega", "melania": "Melânia", "anuncia": "Anúncia", "ascensao": "Ascensão", "purificacao": "Purificação", "encarnacao": "Encarnação", "dionisio": "Dionísio", "eugenio": "Eugénio", "eugenia": "Eugénia", "oscar": "Óscar", "ivania": "Ivânia", "anibal": "Aníbal", "braulio": "Bráulio", "cristovao": "Cristóvão", "fernao": "Fernão", "ze": "Zé"};
+function acentuar(nome) { return nome.split(' ').map(w => { const k = w.toLowerCase(); return (ACENTOS[k] && k === norm(w)) ? ACENTOS[k] : w; }).join(' '); }
+const codigo = c => /^[A-Z]{1,3}$/.test(c) && PAISES[c] ? c : '';
+
+/* ---------- código MRZ ---------- */
+function limpaEnchimento(s) { s = s.replace(/<[<KLC]*$/, m => '<'.repeat(m.length)); let a; do { a = s; s = s.replace(/<[KLC]{1,2}(?=<)/g, m => '<'.repeat(m.length)); } while (s !== a); return s; }
+/* Com a frente lida, troca K/L/C por '<' quando isso faz aparecer palavras escritas na frente (RIOKGONCALVES -> RIO<GONCALVES). */
+function tokensFrente(texto) { const m = new Map(); String(texto || '').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(w => { if (w.length >= 2 && w === w.toUpperCase()) { const k = norm(w).toUpperCase(); if (!m.has(k)) m.set(k, w); } }); return m; }
+const temQuase = (F, t) => F.has(t) || (t.length >= 6 && [...F.keys()].some(f => f.length === t.length && [...f].filter((c, i) => c !== t[i]).length <= 1));
+function pontuaNome(s, F) { let p = 0; const T = s.split(/<+/).filter(Boolean);
+  T.forEach((t, i) => {
+    if (F.has(t)) p += t.length * 2;
+    else if (i + 1 < T.length && T[i + 1].length >= 3 && temQuase(F, t + T[i + 1])) p += (t.length + T[i + 1].length) * 2 - 1;
+    else if (temQuase(F, t)) p += t.length * 2 - 1;
+    else if ([...F.keys()].some(f => f.length >= 5 && t.length > f.length && t.length - f.length <= 2 && t.startsWith(f))) p += t.length;
+    else if (/^[KLC]{1,3}$/.test(t)) p -= 2;
+    else if (t.length === 1) p -= 4; });
+  return p; }
+function corrigeNome(s, F) { if (!F || !F.size) return s; let melhor = s, pm = pontuaNome(s, F);
+  for (let volta = 0; volta < 15; volta++) { let ganho = null;
+    for (let i = 0; i < melhor.length; i++) { if (!'KLCX'.includes(melhor[i])) continue; const v = melhor.slice(0, i) + '<' + melhor.slice(i + 1), p = pontuaNome(v, F); if (p > pm && (!ganho || p > ganho.p)) ganho = { v, p }; }
+    if (!ganho) break; melhor = ganho.v; pm = ganho.p; }
+  return melhor; }
+function nomesMRZ(s, F) { s = corrigeNome(limpaEnchimento(s), F); const truncado = !s.endsWith('<'); s = s.replace(/<+$/, '');
+  const sep = s.search(/<{2,}/); const prim = sep < 0 ? s : s.slice(0, sep), resto = sep < 0 ? '' : s.slice(sep);
+  const ap = prim.split(/<+/).filter(Boolean), pr = resto.split(/<+/).filter(Boolean);
+  return { apelidos: ap, proprios: pr, truncado, bruto: s }; }
+function parseTD3(l1, l2) { l1 = ajusta(l1, 44); l2 = ajusta(l2, 44);
+  const doc = l2.slice(0, 9).replace(/O/g, '0'), cdoc = soNum(l2[9]), nac = soAlf(l2.slice(10, 13)), dn = soNum(l2.slice(13, 19)), cdn = soNum(l2[19]), sexo = l2[20];
+  const val = soNum(l2.slice(21, 27)), cval = soNum(l2[27]), pess = l2.slice(28, 42), cpess = soNum(l2[42]), cfin = soNum(l2[43]);
+  return { formato: 'TD3', tipo: soAlf(l1.slice(0, 2)).replace(/</g, ''), emissor: soAlf(l1.slice(2, 5)).replace(/</g, ''), nomeRaw: l1.slice(5), numero: doc.replace(/</g, ''), nac: nac.replace(/</g, ''), dn, sexo, validade: val,
+    checks: { numero: digito(doc) === cdoc, nascimento: digito(dn) === cdn, validade: digito(val) === cval, final: digito(doc + cdoc + dn + cdn + val + cval + pess + cpess) === cfin } }; }
+function parseTD2(l1, l2) { l1 = ajusta(l1, 36); l2 = ajusta(l2, 36);
+  const doc = l2.slice(0, 9), cdoc = soNum(l2[9]), nac = soAlf(l2.slice(10, 13)), dn = soNum(l2.slice(13, 19)), cdn = soNum(l2[19]), sexo = l2[20], val = soNum(l2.slice(21, 27)), cval = soNum(l2[27]), opc = l2.slice(28, 35), cfin = soNum(l2[35]);
+  return { formato: 'TD2', tipo: soAlf(l1.slice(0, 2)).replace(/</g, ''), emissor: soAlf(l1.slice(2, 5)).replace(/</g, ''), nomeRaw: l1.slice(5), numero: doc.replace(/</g, ''), nac: nac.replace(/</g, ''), dn, sexo, validade: val,
+    checks: { numero: digito(doc) === cdoc, nascimento: digito(dn) === cdn, validade: digito(val) === cval, final: digito(doc + cdoc + dn + cdn + val + cval + opc) === cfin } }; }
+function parseTD1(l1, l2, l3) { l1 = l1.replace(/<[<KLC]*$/, m => '<'.repeat(m.length)); l2 = l2.replace(/(<[<KLC]*)(.)$/, (m, a, b) => '<'.repeat(a.length) + b);
+  l1 = ajusta(l1, 30); l2 = ajusta(l2, 30); l3 = ajusta(l3, 30);
+  const emissor = soAlf(l1.slice(2, 5)).replace(/</g, '');
+  const doc = l1.slice(5, 14), cdoc = l1[14], opc1 = l1.slice(15, 30); let numero = doc.replace(/</g, ''), okDoc;
+  if (cdoc === '<') { const m = opc1.match(/^([A-Z0-9]*?)(\d)</) || opc1.match(/^([A-Z0-9]*)(\d)$/);
+    if (m) { let x = m[1]; if (emissor === 'PRT' && x.length === 3) x = soAlf(x.slice(0, 2)) + soNum(x[2]);
+      l1 = l1.slice(0, 15) + x + l1.slice(15 + x.length);
+      numero = doc.replace(/</g, '') + x; okDoc = digito(doc + '<' + x) === soNum(m[2]) || digito(doc + x) === soNum(m[2]); } else okDoc = false; }
+  else okDoc = digito(doc) === soNum(cdoc);
+  const dn = soNum(l2.slice(0, 6)), cdn = soNum(l2[6]), sexo = l2[7], val = soNum(l2.slice(8, 14)), cval = soNum(l2[14]), nac = soAlf(l2.slice(15, 18)).replace(/</g, ''), opc2 = l2.slice(18, 29), cfin = soNum(l2[29]);
+  return { formato: 'TD1', tipo: soAlf(l1.slice(0, 2)).replace(/</g, ''), emissor, nomeRaw: l3, numero, nac, dn, sexo, validade: val,
+    checks: { numero: okDoc, nascimento: digito(dn) === cdn, validade: digito(val) === cval, final: digito(l1.slice(5, 30) + dn + cdn + val + cval + opc2) === cfin }, linhas: [l1, l2, l3] }; }
+/* Linhas cortadas à esquerda ou desfasadas: acerta pelo código do país (emissor na 1.ª linha, nacionalidade na 2.ª). */
+function variantesTD1(a, b) {
+  const v1 = [a], v2 = [b];
+  if (!codigo(a.slice(2, 5))) for (let i = 0; i <= 6; i++) { if (i === 2) continue; const c = a.slice(i, i + 3); if (codigo(c) && c.length === 3) { v1.push(i < 2 ? 'I<'.slice(0, 2 - i) + a : a.slice(i - 2)); break; } }
+  if (v1.length === 1 && !codigo(a.slice(2, 5))) {   // sem o código do país (cortado): acerta pelo n.º do Cartão de Cidadão (9 algarismos + '<' + 2 letras e 1 algarismo)
+    const m = a.match(/(\d{9})<[A-Z0-9]{2}\d\d?</); if (m && m.index !== 5 && m.index < 5) v1.push('I<PRT'.slice(0, 5 - m.index) + a); }
+  for (let i = 2; i <= 6; i++) v1.push(a.slice(0, i) + a.slice(i + 1));   // um carácter a mais lido no início (ex.: UT0OD23… -> UTOD23…)
+  if (!codigo(b.slice(15, 18))) for (let k = 6; k <= 24; k++) { if (k === 15) continue; const c = b.slice(k, k + 3); if (c.length === 3 && codigo(c) && /\d/.test(b[k - 1] || '')) { v2.push(k < 15 ? '<'.repeat(15 - k) + b : b.slice(k - 15)); break; } }
+  return { v1, v2 }; }
+const pontos = r => Object.values(r.checks).filter(Boolean).length;
+function nomeValido(raw) { const s = String(raw || ''); const d = (s.match(/\d/g) || []).length; const t = s.replace(/<+$/, '').split(/<+/).filter(Boolean);
+  return d <= 1 && t.length >= 2 && t.filter(x => x.length >= 2).length >= 2; }
+function pontua(r, desvio) { return pontos(r) * 10 + (nomeValido(r.nomeRaw) ? 3 : 0) + (codigo(r.emissor) ? 2 : 0) + (codigo(r.nac) ? 2 : 0) - Math.min(5, desvio / 10); }
+function procuraMRZ(texto) {
+  const L = String(texto || '').split(/\n/).map(limpaLinha).filter(l => l.length >= 18 && (l.includes('<') || l.replace(/\D/g, '').length >= l.length * 0.5));
+  let melhor = null;
+  const tenta = (r, n, orig) => { if (!r) return; const desvio = orig.reduce((a, l) => a + Math.abs(l.length - n), 0); r._p = pontua(r, desvio); if (!melhor || r._p > melhor._p) melhor = r; };
+  for (let i = 0; i < L.length; i++) { const a = L[i], b = L[i + 1], c = L[i + 2];
+    if (b) { const r3 = parseTD3(a, b); r3.linhas = [ajusta(a, 44), ajusta(b, 44)]; tenta(r3, 44, [a, b]); const r2 = parseTD2(a, b); r2.linhas = [ajusta(a, 36), ajusta(b, 36)]; tenta(r2, 36, [a, b]); }
+    if (b && c) { const { v1, v2 } = variantesTD1(a, b); for (const x of v1) for (const y of v2) tenta(parseTD1(x, y, c), 30, [a, b, c]); }
+    // só as duas últimas linhas do cartão (a 1.ª ficou fora da fotografia)
+    if (b && !c && /<<\p{L}|[A-Z]<<[A-Z]/u.test(b) && /\d{6}/.test(soNum(a))) { const { v2 } = variantesTD1('', a); for (const y of v2) { const r = parseTD1('<'.repeat(30), y, b); r.checks.numero = false; r.checks.final = false; tenta(r, 30, [a, b]); } }
+  }
+  return melhor && melhor._p >= 10 ? melhor : null; }
+
+/* ---------- frente do Cartão de Cidadão ---------- */
+function ccValido(n) { if (!/^\d{9}[A-Z]{2}\d$/.test(n)) return false; let s = 0, d = false;
+  for (let i = n.length - 1; i >= 0; i--) { let x = /\d/.test(n[i]) ? +n[i] : n.charCodeAt(i) - 55; if (d) { x *= 2; if (x > 9) x -= 9; } s += x; d = !d; }
+  return s % 10 === 0; }
+const fmtCC = n => `${n.slice(0, 8)} ${n[8]} ${n.slice(9)}`;
+const PALAVRAS_FIXAS = new Set(('CARTAO CIDADAO CITIZEN CARD IDENTITY PORTUGAL REPUBLICA PORTUGUESA PORTUGUESE REPUBLIC APELIDO APELIDOS SURNAME NOME NOMES GIVEN NAME NAMES ' +
+  'SEXO SEX ALTURA HEIGHT NACIONALIDADE NATIONALITY DATA DATE NASCIMENTO BIRTH DOCUMENTO DOCUMENT VALIDADE EXPIRY ASSINATURA TITULAR HOLDER HOLDERS SIGNATURE CIVIL ID NO PRT PT ' +
+  'FILIACAO PARENTS PAI MAE NUMERO UTENTE SAUDE SEGURANCA SOCIAL FISCAL CONTRIBUINTE EMISSAO').split(' '));
+function linhasNome(texto) {   // linhas da frente que podem ser nomes (palavras em maiúsculas, sem algarismos)
+  const out = [];
+  String(texto || '').split('\n').forEach((l, i) => {
+    const pal = l.split(/[^A-Za-zÀ-ÖØ-öø-ÿ']+/).filter(Boolean);
+    const maius = pal.filter(w => w.length >= 2 && w === w.toUpperCase() && !PALAVRAS_FIXAS.has(norm(w).toUpperCase()));
+    if (!maius.length || !maius.some(w => w.length >= 3)) return;
+    if (maius.some(w => /CIDAD|CITIZ|REPUBL|PORTUG|SURNAM|GIVEN|NASCIM|NACION|VALIDA|ASSINAT|SIGNAT/.test(norm(w).toUpperCase()))) return;
+    out.push({ i, orig: maius, k: maius.map(w => norm(w).toUpperCase()) });
+  });
+  return out; }
+function nomeComRotulos(texto) {   // "Apelido(s)/Surname" e "Nome(s)/Given name(s)"
+  const L = String(texto || '').split('\n').map(s => s.trim()).filter(Boolean); let ap = '', np = '';
+  const valorApos = i => { for (let j = i + 1; j < Math.min(L.length, i + 3); j++) { const v = L[j].replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (v.length >= 2 && !/surname|given|nome|apelido|sexo|altura|sex|height|nacional/i.test(v) && v === v.toUpperCase()) return v; } return ''; };
+  for (let i = 0; i < L.length; i++) { const l = norm(L[i]); if (!ap && /apelido|surname/.test(l)) ap = valorApos(i); if (!np && /(nome\s*\(?s?\)?\s*\/)|given/.test(l)) np = valorApos(i); }
+  return (ap && np) ? { apelidos: ap, proprios: np } : null; }
+function datasFrente(texto) {   // datas dd mm aaaa na frente
+  const ds = [], hoje = new Date();
+  String(texto || '').split('\n').forEach(l => {
+    const tok = l.split(/\s+/).filter(t => (t.match(/\d/g) || []).length >= 2).map(t => soNum(t.toUpperCase()).replace(/[^\d]/g, ''));
+    const s = tok.join('');
+    for (let i = 0; i + 8 <= s.length; i++) { const dd = +s.slice(i, i + 2), mm = +s.slice(i + 2, i + 4), aa = +s.slice(i + 4, i + 8);
+      if (dd < 1 || dd > 31 || mm < 1 || mm > 12 || aa < 1900 || aa > hoje.getFullYear() + 15) continue;
+      const iso = `${aa}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`; if (!ds.includes(iso)) ds.push(iso); }
+  });
+  return ds; }
+function numeroFrente(texto, pista) {   // n.º do Cartão de Cidadão (8 algarismos + controlo + 2 letras + algarismo), confirmado pelo dígito de controlo
+  const linhas = String(texto || '').toUpperCase().split('\n').map(l => l.replace(/[^A-Z0-9]/g, ''));
+  const cand = s => { if (s.length !== 12) return ''; const n = soNum(s.slice(0, 9)) + soAlf(s.slice(9, 11)) + soNum(s[11]); return ccValido(n) ? n : ''; };
+  for (const l of linhas) for (let i = 0; i + 12 <= l.length; i++) { const n = cand(l.slice(i, i + 12)); if (n) return n; }
+  if (pista && pista.length >= 8) {   // com um carácter a mais lido pelo leitor, só se coincidir com o que se leu no código
+    for (const l of linhas) for (let i = 0; i + 13 <= l.length; i++) { const w = l.slice(i, i + 13);
+      for (let j = 0; j < 13; j++) { const n = cand(w.slice(0, j) + w.slice(j + 1)); if (n && [...pista.slice(0, 8)].filter((c, k) => c === n[k]).length >= 6) return n; } }
+  }
+  return ''; }
+function sexoFrente(texto) { for (const l of String(texto || '').split('\n')) { const m = l.match(/(?:^|\s)([MF])\s+[1I]?[.,]?\s?\d{2}\b/); if (m) return m[1]; } return ''; }
+function frenteDoc(texto) {
+  if (!texto) return null; const n = norm(texto).toUpperCase();
+  const cc = /CIDADAO|CITIZEN CARD|IDENTITY CARD/.test(n) && /PORTUG/.test(n);
+  return { texto, cc, linhas: linhasNome(texto), rotulos: nomeComRotulos(texto), datas: datasFrente(texto), sexo: sexoFrente(texto) }; }
+
+/* ---------- nome: frente + código ---------- */
+const quase = (a, b) => a.length === b.length && a.length >= 5 && [...a].filter((c, i) => c !== b[i]).length <= 1;
+function cobre(f, T) {   // a palavra da frente f está no código (tokens T)?
+  return T.some(t => t === f || quase(t, f) || (t.length === 1 && f[0] === t) || (t.length >= 3 && f.length > t.length && f.startsWith(t)) || (f.length >= 4 && t.length > f.length && t.length - f.length <= 2 && t.startsWith(f))
+    || (f.length >= 2 && t.length >= f.length + 2 && t.includes(f))); }
+function forte(f, T) { return f.length >= 3 && T.some(t => t === f || quase(t, f) || (t.length >= 3 && f.startsWith(t)) || (f.length >= 4 && t.length > f.length && t.length - f.length <= 2 && t.startsWith(f))); }
+function partePorCodigo(w, T) {   // FERNANDAPAULA -> FERNANDA PAULA
+  for (let i = 0; i < T.length - 1; i++) { let s = ''; for (let j = i; j < T.length; j++) { s += T[j]; if ((s === w || quase(s, w)) && j > i) return T.slice(i, j + 1); if (s.length >= w.length) break; } }
+  return null; }
+function linhaParaNome(L, T) {   // usa a linha da frente: palavras confirmadas pelo código + as que faltam no código (cortado)
+  const out = []; let fortes = 0, cobertas = 0;
+  L.k.forEach((k, i) => {
+    const partes = partePorCodigo(k, T);
+    if (partes) { partes.forEach(p => out.push(p)); cobertas += 2; fortes++; return; }
+    if (cobre(k, T)) { const maior = T.find(t => k.length >= 4 && t.length > k.length && t.length - k.length <= 2 && t.startsWith(k));   // frente cortada (FRANCISC): fica o do código
+      out.push(maior || L.orig[i]); cobertas++; if (forte(k, T)) fortes++; return; }
+    if (k.length >= 3 || PARTICULAS.has(k.toLowerCase())) out.push(L.orig[i]);
+  });
+  return { palavras: out, fortes, cobertas, total: L.k.length }; }
+function escolheLinha(linhas, T, excluir) {
+  let m = null;
+  linhas.forEach(L => { if (L === excluir) return; const r = linhaParaNome(L, T);
+    if (r.fortes >= 1 && r.cobertas >= Math.ceil(r.total / 2) && (!m || r.cobertas * 10 + r.fortes > m.p)) m = { L, r, p: r.cobertas * 10 + r.fortes }; });
+  return m; }
+function escolheNome(mrz, F) {
+  const portugues = (mrz && mrz.emissor === 'PRT') || (F && F.cc);
+  const fim = (txt, avisos) => { txt = titulo(txt.replace(/\s+/g, ' ').trim()); return { nome: portugues ? acentuar(txt) : txt, avisos }; };
+  const N = mrz && nomeValido(mrz.nomeRaw) ? nomesMRZ(soAlf(mrz.nomeRaw), F ? tokensFrente(F.texto) : null) : null;
+  if (N && F && F.linhas.length) {
+    const sA = escolheLinha(F.linhas, N.apelidos), sP = escolheLinha(F.linhas, N.proprios, sA && sA.L);
+    const ap = sA ? sA.r.palavras.join(' ') : N.apelidos.join(' '), pr = sP ? sP.r.palavras.join(' ') : N.proprios.join(' ');
+    if (sA || sP) return fim(pr + ' ' + ap, (!sA || !sP) && N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
+  }
+  if (F && F.rotulos) return fim(F.rotulos.proprios + ' ' + F.rotulos.apelidos, N ? [] : ['Nome lido só na frente: confirme.']);
+  if (N) return fim(N.proprios.join(' ') + ' ' + N.apelidos.join(' '), N.truncado ? ['O nome pode estar cortado no código do documento: confirme.'] : []);
+  return { nome: '', avisos: [] }; }
+
+/* ---------- tipo de documento ---------- */
+function tipoDoc(mrz, cc) {
+  if (cc) return { docTipo: 'CC', txt: 'Cartão de Cidadão (Portugal)' };
+  if (!mrz) return { docTipo: '', txt: '' };
+  const t = mrz.tipo || '', em = codigo(mrz.emissor), nac = codigo(mrz.nac);
+  if (t[0] === 'P') return { docTipo: 'PASS', txt: 'Passaporte' + (em && PAISES[em] ? ' (' + PAISES[em] + ')' : '') };
+  if (t[0] === 'R' || t === 'IR' || t === 'AR' || (em && nac && em !== nac && UE_SCHENGEN.has(em))) return { docTipo: 'TR', txt: 'Título de Residência' + (em && PAISES[em] ? ' (' + PAISES[em] + ')' : '') };
+  return { docTipo: 'OUTRO', docTipoOutro: 'Cartão de identidade' + (em && PAISES[em] ? ' (' + PAISES[em] + ')' : ''), txt: 'Cartão de identidade' + (em && PAISES[em] ? ' (' + PAISES[em] + ')' : '') }; }
+
+/**
+ * Junta o código MRZ (ou null) e o texto da frente (ou '') e devolve os campos seguros:
+ * { nome, dataNasc (aaaa-mm-dd), sexo ('M'/'F'), nac (código), nacionalidade (texto), emissor (código), emissorTxt,
+ *   numero, validade (aaaa-mm-dd), docTipo, docTipoOutro, tipoTxt, cc, avisos[], confirmar[] }
+ */
+function combinar(mrz, textoFrente) {
+  const F = frenteDoc(textoFrente);
+  const ccMRZ = !!(mrz && mrz.emissor === 'PRT' && /^[ICA]/.test(mrz.tipo || '') && mrz.formato === 'TD1');
+  let numF = F ? numeroFrente(F.texto, mrz && mrz.numero) : '';
+  const cc = ccMRZ || !!(F && F.cc && (!mrz || !codigo(mrz.emissor) || mrz.emissor === 'PRT')) || !!(numF && (!mrz || mrz.emissor === 'PRT' || !codigo(mrz.emissor)));
+  const R = { nome: '', dataNasc: '', sexo: '', nac: '', nacionalidade: '', emissor: '', emissorTxt: '', numero: '', validade: '', cc, avisos: [], confirmar: [] };
+  const ck = mrz ? mrz.checks : {};
+  const alinhada2 = !!(mrz && (ck.nascimento || ck.validade));
+  // n.º do documento
+  if (mrz && ck.numero && mrz.numero) R.numero = cc && /^\d{9}[A-Z]{2}\d$/.test(mrz.numero) ? fmtCC(mrz.numero) : mrz.numero;
+  else if (numF) R.numero = fmtCC(numF);
+  else R.confirmar.push('n.º do documento');
+  // datas: código com dígito certo; se não, a frente
+  const hoje = new Date().toISOString().slice(0, 10);
+  const dF = F ? F.datas : [];
+  const nascF = dF.filter(d => d <= hoje && +d.slice(0, 4) >= new Date().getFullYear() - 120).sort()[0] || '';
+  const valF = dF.filter(d => d !== nascF && +d.slice(0, 4) >= 2005).sort().pop() || '';
+  const dnM = mrz ? dataMRZ(mrz.dn, false) : null, valM = mrz ? dataMRZ(mrz.validade, true) : null;
+  if (dnM && ck.nascimento) R.dataNasc = dnM; else if (dnM && dF.includes(dnM)) R.dataNasc = dnM; else if (nascF) R.dataNasc = nascF; else R.confirmar.push('data de nascimento');
+  if (valM && ck.validade) R.validade = valM; else if (valM && dF.includes(valM)) R.validade = valM; else if (valF) R.validade = valF; else R.confirmar.push('validade');
+  // sexo
+  if (mrz && alinhada2 && (mrz.sexo === 'M' || mrz.sexo === 'F')) R.sexo = mrz.sexo; else if (F && F.sexo) R.sexo = F.sexo; else R.confirmar.push('sexo');
+  // nacionalidade e país emissor (o Cartão de Cidadão é sempre português)
+  if (cc) { R.nac = 'PRT'; R.emissor = 'PRT'; }
+  else {
+    if (mrz && alinhada2 && codigo(mrz.nac)) R.nac = mrz.nac; else R.confirmar.push('nacionalidade');
+    if (mrz && codigo(mrz.emissor) && (ck.numero || ck.final || alinhada2)) R.emissor = mrz.emissor; else R.confirmar.push('país emissor');
+  }
+  R.nacionalidade = R.nac ? PAISES[R.nac] : ''; R.emissorTxt = R.emissor ? PAISES[R.emissor] : '';
+  // tipo
+  const t = tipoDoc(mrz, cc); R.docTipo = t.docTipo; R.docTipoOutro = t.docTipoOutro || ''; R.tipoTxt = t.txt;
+  // nome
+  const n = escolheNome(mrz, F); R.nome = n.nome; R.avisos.push(...n.avisos); if (!R.nome) R.confirmar.unshift('nome');
+  if (R.validade && R.validade < hoje) R.avisos.push('Documento caducado (validade ' + R.validade.split('-').reverse().join('/') + ').');
+  if (R.confirmar.length && (mrz || F)) R.avisos.push('Não foi possível ler com segurança: ' + R.confirmar.join(', ') + '. Confirme e preencha a partir das fotografias.');
+  return R; }
+
+const API = { procuraMRZ, combinar, pontos, ccValido, frenteDoc, titulo, acentuar, PAISES };
+G.LeitorDoc = API;
+})(typeof window !== 'undefined' ? window : globalThis);
 /* Ocorrências — "Descarregar dados de intervenientes"
    Lê os documentos de identificação (código MRZ e, no Cartão de Cidadão, o nome na frente),
    mostra os dados para revisão e cria um PDF com texto que se pode copiar.
@@ -153,9 +396,9 @@ async function terminarWorkers() {
 async function lerMRZ(src, prog) {
   const img = await carregaImg(src), w = await workerMRZ(prog); let melhor = null;
   for (const [rec, rot] of [[0, 0], [0.45, 0], [0, 90], [0, 270], [0, 180]]) {
-    const { data } = await w.recognize(preparaCanvas(img, rec, rot)); const r = procuraMRZ(data.text);
+    const { data } = await w.recognize(preparaCanvas(img, rec, rot)); const r = LeitorDoc.procuraMRZ(data.text);
     if (r && (!melhor || r._p > melhor._p)) melhor = r;
-    if (melhor && pontos(melhor) === 4) break;
+    if (melhor && LeitorDoc.pontos(melhor) === 4) break;
   }
   return melhor;
 }
@@ -172,40 +415,20 @@ async function extrair(x, prog) {
     prog('A procurar o código MRZ (linhas <<<) no ' + lado + '…');
     const r = await lerMRZ(src, prog);
     if (r && (!mrz || r._p > mrz._p)) mrz = r;
-    if (mrz && pontos(mrz) === 4) break;
+    if (mrz && LeitorDoc.pontos(mrz) === 4) break;
   }
-  let frente = null;
+  // frente: nome com acentos e, no Cartão de Cidadão, datas e n.º (confirmados pelo dígito de controlo)
+  let textoFrente = '';
   if (x.frente && (!mrz || mrz.emissor === 'PRT' || !String(mrz.tipo).startsWith('P'))) {
-    try { const w = await workerTXT(prog); const { data } = await w.recognize(preparaCanvas(await carregaImg(x.frente), 0, 0)); frente = nomeDaFrente(data.text);
-      if (mrz && mrz.nomeBruto) { const F = tokensFrente(data.text); if (F.size) mrz.nomes = nomesMRZ(mrz.nomeBruto, F); } } catch (e) {}
+    try { const w = await workerTXT(prog); const { data } = await w.recognize(preparaCanvas(await carregaImg(x.frente), 0, 0)); textoFrente = data.text || ''; } catch (e) {}
   }
-  if (mrz) {
-    let nome = mrz.nomes.completo;
-    if (frente) {
-      const fn = [frente.proprios, frente.apelidos].filter(Boolean).join(' ');
-      const a = soLetras(fn), b = soLetras([mrz.nomes.proprios, mrz.nomes.apelidos].join(' '));
-      if (a && (a === b || (mrz.nomes.truncado && a.startsWith(b)))) nome = titulo(fn);
-    }
-    if (mrz.nomes.truncado && nome === mrz.nomes.completo) d.avisos.push('O nome pode estar cortado no código do documento: confirme.');
-    if (nome && mrz.emissor === 'PRT') nome = acentuar(nome);
-    d.nome = nome || '';
-    d.dataNasc = dmY(dataMRZ(mrz.dn, false));
-    d.nacionalidade = mrz.nac ? (PAISES[mrz.nac] || mrz.nac) : '';
-    d.sexo = mrz.sexo === 'M' ? 'Masculino' : (mrz.sexo === 'F' ? 'Feminino' : '');
-    d.numDoc = fmtNumDoc(mrz);
-    const t = tipoDocDe(mrz); d.tipoDoc = t.docTipo === 'OUTRO' ? t.docTipoOutro : TIPO_TXT[t.docTipo];
-    d._docTipo = t.docTipo; d._docTipoOutro = t.docTipoOutro || ''; d._sexo = mrz.sexo === 'M' || mrz.sexo === 'F' ? mrz.sexo : '';
-    const val = dataMRZ(mrz.validade, true); d.validade = dmY(val);
-    d.emissor = mrz.emissor ? (PAISES[mrz.emissor] || mrz.emissor) : '';
-    if (val && new Date(val) < new Date()) d.avisos.push('Documento caducado (validade ' + dmY(val) + ').');
-    if (!Object.values(mrz.checks).every(Boolean)) d.avisos.push('Alguns dígitos de controlo não batem certo: confirme o n.º do documento, a data de nascimento e o nome.');
-  } else if (frente) {
-    const fn = [frente.proprios, frente.apelidos].filter(Boolean).join(' ');
-    if (fn) d.nome = acentuar(titulo(fn));
-    d.avisos.push('Só foi possível ler o nome. Preencha os restantes dados a partir das fotografias.');
-  } else {
-    d.avisos.push('Não foi possível ler este documento. Preencha os dados a partir das fotografias.');
-  }
+  if (!mrz && !textoFrente) { d.avisos.push('Não foi possível ler este documento. Preencha os dados a partir das fotografias.'); return d; }
+  const R = LeitorDoc.combinar(mrz, textoFrente);
+  d.nome = R.nome; d.dataNasc = dmY(R.dataNasc); d.nacionalidade = R.nacionalidade;
+  d.sexo = R.sexo === 'M' ? 'Masculino' : (R.sexo === 'F' ? 'Feminino' : '');
+  d.numDoc = R.numero; d.tipoDoc = R.tipoTxt; d._docTipo = R.docTipo; d._docTipoOutro = R.docTipoOutro; d._sexo = R.sexo;
+  d.validade = dmY(R.validade); d.emissor = R.emissorTxt;
+  d.avisos.push(...R.avisos);
   return d;
 }
 
