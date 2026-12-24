@@ -35,7 +35,8 @@ const codigo = c => /^[A-Z]{1,3}$/.test(c) && PAISES[c] ? c : '';
 /* ---------- código MRZ ---------- */
 function limpaEnchimento(s) { s = s.replace(/<[<KLC]*$/, m => '<'.repeat(m.length)); let a; do { a = s; s = s.replace(/<[KLC]{1,2}(?=<)/g, m => '<'.repeat(m.length)); } while (s !== a); return s; }
 /* Com a frente lida, troca K/L/C por '<' quando isso faz aparecer palavras escritas na frente (RIOKGONCALVES -> RIO<GONCALVES). */
-function tokensFrente(texto) { const m = new Map(); String(texto || '').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(w => { if (w.length >= 2 && w === w.toUpperCase()) { const k = norm(w).toUpperCase(); if (!m.has(k)) m.set(k, w); } }); return m; }
+const quaseMaius = w => { const L = (w.match(/\p{L}/gu) || []).length, U = (w.match(/\p{Lu}/gu) || []).length; return L >= 2 && U * 2 >= L; };
+function tokensFrente(texto) { const m = new Map(); String(texto || '').split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).forEach(w => { if (w.length >= 2 && quaseMaius(w)) { const k = norm(w).toUpperCase(); if (!m.has(k)) m.set(k, w.toUpperCase()); } }); return m; }
 const temQuase = (F, t) => F.has(t) || (t.length >= 6 && [...F.keys()].some(f => f.length === t.length && [...f].filter((c, i) => c !== t[i]).length <= 1));
 function pontuaNome(s, F) { let p = 0; const T = s.split(/<+/).filter(Boolean);
   T.forEach((t, i) => {
@@ -183,11 +184,93 @@ function escolheLinha(linhas, T, excluir, fiavel) {
   linhas.forEach(L => { if (L === excluir) return; const r = linhaParaNome(L, T, fiavel);
     if (r.fortes >= 1 && r.cobertas >= Math.ceil(r.total / 2) && (!m || r.cobertas * 10 + r.fortes > m.p)) m = { L, r, p: r.cobertas * 10 + r.fortes }; });
   return m; }
+/* ---------- nome: o código do verso manda na ordem e nas palavras; a frente confirma, põe os acentos e completa o que o código cortou ---------- */
+function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let v = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const w = [i]; for (let j = 1; j <= b.length; j++) w[j] = Math.min(v[j] + 1, w[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = w; }
+  return v[b.length]; }
+function parecido(m, f) {   // m: palavra do código; f: palavra da frente (maiúsculas sem acentos)
+  if (m === f) return 3;
+  const mn = Math.min(m.length, f.length), d = mn >= 4 ? lev(m, f) : 9;
+  if (d <= 1 || (d <= 2 && mn >= 7)) return 2;
+  if (m.length === 1 && f[0] === m && f.length >= 2) return 1;                              // inicial no código
+  if (m.length >= 3 && f.length > m.length && f.startsWith(m)) return 1;                    // código cortado
+  if (f.length >= 4 && m.length > f.length && m.length - f.length <= 2 && m.startsWith(f)) return -1;   // frente cortada: fica o do código
+  return 0; }
+const ROTULO = /CIDAD|CITIZ|REPUBL|PORTUG|SURNAM|APELID|GIVEN|NASCIM|NACION|NATION|VALIDA|EXPIRY|ASSINAT|SIGNAT|DOCUMENT|ALTURA|HEIGHT|BIRTH|FILIA|PARENTS/;
+function palavrasFrente(texto, S) {   // palavras das linhas da frente que podem ter nomes, com as coladas separadas pelo código (JOSELUIS -> JOSE LUIS)
+  const out = [];
+  String(texto || '').split('\n').forEach((l, i) => {
+    if (ROTULO.test(norm(l).toUpperCase())) return;
+    l.split(/[^A-Za-zÀ-ÖØ-öø-ÿ]+/).filter(w => w.length >= 2).forEach(w => {
+      const k = norm(w).toUpperCase(), o = w.toUpperCase();
+      if (PALAVRAS_FIXAS.has(k)) return;
+      if (k.length >= 6 && !S.some(s => Math.abs(parecido(s, k)) >= 2)) {
+        let m = null;
+        for (let p = 2; p <= k.length - 2; p++) { const a = k.slice(0, p), b = k.slice(p);
+          const sa = Math.max(0, ...S.map(s => parecido(s, a))), sb = Math.max(0, ...S.map(s => Math.abs(parecido(s, b))));
+          if (sa >= 2 && sb >= 1 && (sb >= 2 || b.length >= 4) && (!m || sa + sb > m.v)) m = { p, v: sa + sb }; }
+        if (m) { out.push({ i, k: k.slice(0, m.p), o: o.slice(0, m.p) }, { i, k: k.slice(m.p), o: o.slice(m.p) }); return; }
+      }
+      out.push({ i, k, o });
+    });
+  });
+  return out; }
+function escolhePalavra(s, w) {   // código e frente parecidos: o código (letra OCR-B) é mais fiável, salvo letras a mais que eram '<' (K, L, C)
+  if (s === w.k) return w.o;
+  if (s.length === w.k.length + 1 && [...s].some((c, x) => 'KLC'.includes(c) && s.slice(0, x) + s.slice(x + 1) === w.k)) return w.o;
+  return s; }
+function nomePorCodigo(N, F) {
+  const S = N.apelidos.concat(N.proprios);
+  if (!F || !S.length) return null;
+  const W = palavrasFrente(F.texto, S);
+  let j = 0, achou = false; const M = S.map(s => {
+    // iniciais (R, D, M) só logo a seguir a uma palavra já confirmada; depois da 1.ª confirmação procura perto
+    const linAnt = achou ? W[j - 1].i : -1;
+    const perto = q => !achou || (s.length === 1 ? q - j <= 1 : W[q].i - linAnt <= 4);
+    const fim = s.length === 1 && !achou ? j : Math.min(W.length, j + 40);
+    let best = null; for (let q = j; q < fim && perto(q); q++) { const p = parecido(s, W[q].k); if (p !== 0 && (!best || Math.abs(p) > Math.abs(best.p))) { best = { q, p }; if (Math.abs(p) === 3) break; } }
+    if (best) { j = best.q + 1; achou = true; } return best; });
+  const ok = M.filter(Boolean);
+  if (!ok.length) return null;
+  const palavra = (s, m) => !m ? (s.length >= 3 || PARTICULAS.has(s.toLowerCase()) ? s : '') : (m.p === -1 ? s : (Math.abs(m.p) === 1 ? W[m.q].o : escolhePalavra(s, W[m.q])));
+  let corte;
+  if (N.proprios.length) corte = N.apelidos.length;
+  else {   // sem '<<': no cartão os apelidos estão na 1.ª linha de nome e os nomes próprios na seguinte
+    const l0 = W[ok[0].q].i; corte = S.length;
+    for (let x = 0; x < S.length; x++) if (M[x] && W[M[x].q].i > l0) { corte = x; break; }
+    if (corte === S.length) return null;
+  }
+  // palavras do código; entre duas confirmadas na mesma linha, as palavras da frente que o código não tem ou leu mal entram (DE em RODA DE JESUS)
+  const monta = (a, b) => { const out = []; let ultQ = null;
+    for (let x = a; x < b; x++) { const m = M[x];
+      if (m && ultQ !== null && W[m.q].i === W[ultQ].i && m.q - ultQ > 1) {
+        const falt = S.slice(a, x).filter((s, y) => !M[a + y]).length;
+        for (let q = ultQ + 1; q < m.q; q++) if (W[q].k.length >= 3 || PARTICULAS.has(W[q].k.toLowerCase())) out.push(W[q].o);
+        if (falt) for (let y = out.length - 1; y >= 0; y--) if (out[y] === '\u0000') out.splice(y, 1);
+      }
+      if (m) { out.push(palavra(S[x], m)); ultQ = m.q; }
+      else { const nxt = M.slice(x + 1, b).find(Boolean); if (!(nxt && ultQ !== null && W[nxt.q].i === W[ultQ].i && nxt.q - ultQ > 1)) out.push(palavra(S[x], null)); }
+    }
+    return out.filter(Boolean); };
+  const A = monta(0, corte), P = monta(corte, S.length);
+  // o início do código ficou cortado na fotografia (A<DE<JESUS): junta as palavras anteriores da mesma linha da frente
+  const iA = M.findIndex(Boolean);
+  if (iA >= 0 && iA < corte && (iA > 0 || S[0].length <= 2)) { const q0 = M[iA].q, lin = W[q0].i, ant = [];
+    for (let q = q0 - 1; q >= 0 && W[q].i === lin; q--) if (W[q].k.length >= 3 || PARTICULAS.has(W[q].k.toLowerCase())) ant.unshift(W[q].o);
+    if (ant.length) { const resto = monta(iA, corte); A.length = 0; A.push(...ant, ...resto); } }
+  // o código cortou o fim do nome (TOMAS<M): junta as palavras seguintes da mesma linha da frente
+  const ult = M[M.length - 1];
+  if (N.truncado && ult) { const lin = W[ult.q].i; for (let q = ult.q + 1; q < W.length && W[q].i === lin; q++) if (W[q].k.length >= 2) P.push(W[q].o); }
+  if (!P.length || !A.length) return null;
+  const faltam = S.filter((s, x) => !M[x] && s.length >= 2).length;
+  return { apelidos: A.join(' '), proprios: P.join(' '), avisos: faltam ? ['Confirme o nome: a frente e o verso não coincidem em tudo.'] : [] }; }
+
 function escolheNome(mrz, F, ccDoc) {
   const portugues = (mrz && mrz.emissor === 'PRT') || (F && F.cc) || ccDoc;
   const fim = (txt, avisos) => { txt = titulo(txt.replace(/\s+/g, ' ').trim()); return { nome: portugues ? acentuar(txt) : txt, avisos }; };
   const valido = mrz && nomeValido(mrz.nomeRaw);
   const N = mrz ? nomesMRZ(soAlf(mrz.nomeRaw.replace(/\d/g, d => P_ALF[d] || '')), F ? tokensFrente(F.texto) : null) : null;
+  if (N && valido && F) { const C = nomePorCodigo(N, F); if (C && C.proprios) return fim(C.proprios + ' ' + C.apelidos, C.avisos); }
   if (N && F && F.linhas.length) {
     const todos = N.apelidos.concat(N.proprios).filter(x => x.length >= 2);
     let sA, sP;
