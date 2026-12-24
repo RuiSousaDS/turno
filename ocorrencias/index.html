@@ -131,6 +131,7 @@
   .geo-res button:hover{background:#e8eef8}
   .dica{font-size:.8rem;color:var(--cinza);margin:2px 0 8px}
   .mapa-form{height:300px;border-radius:8px;border:1px solid var(--linha)}
+  .btn-gps{width:100%;margin-bottom:8px}
   .aviso-dados{font-size:.78rem;color:#8a5a00;margin-top:-8px;margin-bottom:14px}
   .acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding-top:6px}
 
@@ -346,6 +347,7 @@
           <input id="o-coord" placeholder="Coordenadas (ex.: 37.10270, -8.35860)">
           <button class="btn sec" type="button" id="b-coord">Aplicar</button>
         </div>
+        <button class="btn sec btn-gps" type="button" id="b-gps">📍 Usar a minha localização</button>
         <p class="dica">Toque no mapa para marcar o local exato da ocorrência. Pode arrastar o marcador para acertar.</p>
         <div id="mapa-form" class="mapa-form"></div>
       </fieldset>
@@ -399,6 +401,30 @@
         <input id="res-nuipc" maxlength="60" autocomplete="off" placeholder="Ex.: 123/26.0GBABF">
       </label>
       <p class="aviso-dados">Dados pessoais apenas na secção Intervenientes.</p>
+
+      <fieldset class="grupo">
+        <legend>Local da ocorrência</legend>
+        <p class="dica" id="res-loc-atual" style="margin-top:0"></p>
+        <p style="margin:0 0 6px;font-weight:600">O local da ocorrência está correto?</p>
+        <div class="simnao">
+          <label><input type="radio" name="res-loc" value="sim"><span>Sim</span></label>
+          <label><input type="radio" name="res-loc" value="nao"><span>Não</span></label>
+        </div>
+        <div id="res-loc-bloco" hidden>
+          <div class="linha">
+            <input id="res-morada" placeholder="Morada ou local correto" maxlength="300">
+            <button class="btn" type="button" id="res-b-procurar">Procurar</button>
+          </div>
+          <div class="geo-res" id="res-geo-res"></div>
+          <div class="linha">
+            <input id="res-coord" placeholder="Coordenadas (ex.: 37.10270, -8.35860)">
+            <button class="btn sec" type="button" id="res-b-coord">Aplicar</button>
+          </div>
+          <button class="btn sec btn-gps" type="button" id="res-b-gps">📍 Usar a minha localização</button>
+          <p class="dica">Toque no mapa para marcar o local correto. Pode arrastar o marcador para acertar.</p>
+          <div id="res-mapa" class="mapa-form"></div>
+        </div>
+      </fieldset>
 
       <fieldset class="grupo">
         <legend>Intervenientes</legend>
@@ -885,6 +911,7 @@ function abrirDetalhe(id) {
     ['Data e hora', fmtData(o.dataHora)],
     ['Morada', o.morada || '—'],
     ['Coordenadas', `${o.lat.toFixed(6)}, ${o.lng.toFixed(6)}`],
+    o.locInicial ? ['Localização inicial', o.locInicial + (o.locPor ? ' — corrigida por ' + o.locPor : '')] : null,
     ['Descrição', o.descricao || '—'],
     ['Criada por', `nº ${o.criadoPor} · ${fmtData(o.criadoEm)}`],
     o.alteradoPor ? ['Última edição', `nº ${o.alteradoPor} · ${fmtData(o.alteradoEm)}`] : null,
@@ -1042,6 +1069,98 @@ async function editarFecho(o) {
     frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '' })));
 }
 
+/* ---------- localização pelo GPS do telemóvel ---------- */
+function obterGPS(botao, fim) {
+  if (!navigator.geolocation) return toast('Este aparelho não permite obter a localização. Escreva a morada ou marque no mapa.', true);
+  const txt = botao.textContent; botao.disabled = true; botao.textContent = 'A obter a localização…';
+  const repor = () => { botao.disabled = false; botao.textContent = txt; };
+  navigator.geolocation.getCurrentPosition(p => {
+    repor();
+    const prec = Math.round(p.coords.accuracy || 0);
+    fim(p.coords.latitude, p.coords.longitude);
+    toast('Localização obtida' + (prec ? ' (precisão de cerca de ' + prec + ' m)' : '') + '. Confirme no mapa e arraste o marcador se for preciso.', prec > 100);
+  }, e => {
+    repor();
+    toast(e.code === 1 ? 'A localização não foi autorizada. Autorize nas definições do telemóvel/navegador ou escreva a morada.'
+      : 'Não foi possível obter a localização. Tente de novo, escreva a morada ou marque no mapa.', true);
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+$('#b-gps').onclick = () => obterGPS($('#b-gps'), (lat, lng) => { moradaAuto = true; definirPonto(lat, lng, true, 18); });
+
+/* ---------- local correto no fecho ---------- */
+let mapaRes = null, marcRes = null, moradaResAuto = false;
+function pontoRes(lat, lng, procurar, zoom) {
+  lat = +lat; lng = +lng;
+  if (!mapaRes) return;
+  if (!marcRes) {
+    marcRes = L.marker([lat, lng], { draggable: true }).addTo(mapaRes);
+    marcRes.on('dragend', () => { const q = marcRes.getLatLng(); pontoRes(q.lat, q.lng, true); });
+  } else marcRes.setLatLng([lat, lng]);
+  if (zoom) mapaRes.setView([lat, lng], zoom);
+  else if (!mapaRes.getBounds().contains([lat, lng])) mapaRes.panTo([lat, lng]);
+  $('#res-coord').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  if (procurar && (moradaResAuto || !$('#res-morada').value.trim())) {
+    chamar('inverso', { lat, lng }).then(r => {
+      if (r.morada && (moradaResAuto || !$('#res-morada').value.trim())) { $('#res-morada').value = r.morada; moradaResAuto = true; }
+    }).catch(() => {});
+  }
+}
+function prepararLocalFecho(o) {
+  $('#res-loc-atual').textContent = 'Local registado: ' + (o.morada || 'sem morada') + ' (' + o.lat.toFixed(6) + ', ' + o.lng.toFixed(6) + ')';
+  $$('input[name=res-loc]').forEach(x => { x.checked = false; });
+  $('#res-loc-bloco').hidden = true;
+  $('#res-morada').value = ''; $('#res-coord').value = ''; $('#res-geo-res').replaceChildren();
+  moradaResAuto = false;
+  if (mapaRes && marcRes) { mapaRes.removeLayer(marcRes); marcRes = null; }
+  $$('input[name=res-loc]').forEach(x => x.onchange = () => {
+    const nao = $('input[name=res-loc]:checked').value === 'nao';
+    $('#res-loc-bloco').hidden = !nao;
+    if (!nao || typeof L === 'undefined') return;
+    setTimeout(() => {
+      if (!mapaRes) {
+        const base = camadasBase();
+        mapaRes = L.map('res-mapa', { layers: [base['Mapa']] }).setView([o.lat, o.lng], 16);
+        L.control.layers(base, null, { position: 'topright' }).addTo(mapaRes);
+        mapaRes.on('click', e => pontoRes(e.latlng.lat, e.latlng.lng, true));
+      } else mapaRes.setView([o.lat, o.lng], 16);
+      mapaRes.invalidateSize();
+    }, 40);
+  });
+}
+async function procurarMoradaRes() {
+  const texto = $('#res-morada').value.trim(), caixa = $('#res-geo-res');
+  if (texto.length < 3) return toast('Escreva a morada ou o local.', true);
+  caixa.replaceChildren(el('div', { class: 'dica' }, 'A procurar…'));
+  try {
+    const r = await chamar('geocodificar', { texto });
+    caixa.replaceChildren();
+    const escolher = x => { caixa.replaceChildren(); $('#res-morada').value = x.morada; moradaResAuto = false; pontoRes(x.lat, x.lng, false, 17); };
+    if (!r.resultados.length) return caixa.append(el('div', { class: 'dica' }, 'Morada não encontrada. Marque o local tocando no mapa.'));
+    if (r.resultados.length === 1) return escolher(r.resultados[0]);
+    caixa.append(el('div', { class: 'dica' }, 'Escolha o resultado certo:'));
+    r.resultados.forEach(x => caixa.append(el('button', { type: 'button', onclick: () => escolher(x) }, x.morada)));
+  } catch (e) { caixa.replaceChildren(); toast(e.message, true); }
+}
+$('#res-morada').addEventListener('input', () => moradaResAuto = false);
+$('#res-morada').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); procurarMoradaRes(); } });
+$('#res-b-procurar').onclick = procurarMoradaRes;
+function aplicarCoordRes() {
+  const c = lerCoordenadas($('#res-coord').value);
+  if (!c) return toast('Coordenadas inválidas. Exemplo: 37.10270, -8.35860', true);
+  pontoRes(c.lat, c.lng, true, 17);
+}
+$('#res-b-coord').onclick = aplicarCoordRes;
+$('#res-coord').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); aplicarCoordRes(); } });
+$('#res-b-gps').onclick = () => obterGPS($('#res-b-gps'), (lat, lng) => { moradaResAuto = true; pontoRes(lat, lng, true, 18); });
+function lerLocalFecho() {
+  const s = $('input[name=res-loc]:checked');
+  if (!s) return { erro: 'Indique se o local da ocorrência está correto (Sim ou Não).' };
+  if (s.value === 'sim') return { localCorreto: true };
+  if (!marcRes) return { erro: 'Marque o local correto: morada, coordenadas, toque no mapa ou "Usar a minha localização".' };
+  const q = marcRes.getLatLng();
+  return { localCorreto: false, local: { lat: q.lat, lng: q.lng, morada: $('#res-morada').value.trim() } };
+}
+
 function abrirFecho(o, existentes) {
   const edicao = Array.isArray(existentes);
   fecharModais();
@@ -1055,6 +1174,7 @@ function abrirFecho(o, existentes) {
   $('#res-acesso').value = edicao ? (o.acesso || '') : '';
   $('#res-nuipc').value = edicao ? (o.nuipc || '') : '';
   $('#res-enviar').checked = false;
+  prepararLocalFecho(o);
   const temInt = edicao && intEstado.length > 0;
   $$('input[name=res-int]').forEach(r => r.checked = r.value === (temInt ? 'sim' : 'nao'));
   $('#res-int-bloco').hidden = !temInt;
@@ -1077,6 +1197,8 @@ function abrirFecho(o, existentes) {
   $('#res-ok').onclick = async () => {
     const conclusao = $('#res-conclusao').value.trim();
     if (conclusao.length < 3) return toast('Escreva uma breve descrição de como terminou a ocorrência.', true);
+    const loc = lerLocalFecho();
+    if (loc.erro) { $('#res-loc-atual').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(loc.erro, true); }
     const sim = $('input[name=res-int]:checked').value === 'sim';
     const n = sim ? Number($('#res-int-n').value) : 0;
     const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade,
@@ -1096,7 +1218,8 @@ function abrirFecho(o, existentes) {
       const suspeitos = edicao ? [] : intEstado.slice(0, n).filter(x => x.qualidade === 'Suspeito')
         .map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada, telefone: x.telefone }));
       const r = await chamar(edicao ? 'editarFecho' : 'resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
-        acesso: $('#res-acesso').value.trim(), nuipc: $('#res-nuipc').value.trim(), enviar });
+        acesso: $('#res-acesso').value.trim(), nuipc: $('#res-nuipc').value.trim(), enviar,
+        localCorreto: loc.localCorreto, local: loc.local });
       fecharModais(); intEstado = [];
       await carregar(false);
       if (edicao) toast(r.semAlteracoes ? 'Sem alterações.' : 'Fecho atualizado.');
