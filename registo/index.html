@@ -563,10 +563,13 @@ async function lerCarta(f) {
 function nomeDaCarta(texto) {
   const L = texto.split('\n').map(s => s.trim()).filter(Boolean); let ap = '', np = '';
   const val = s => s.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ' -]/g, ' ').replace(/\s+/g, ' ').trim();
+  // só aceita um nome a sério: sem algarismos, com pelo menos uma palavra de 2+ letras e sem palavras soltas de lixo
+  const nomeOK = (v, bruto) => !/\d/.test(bruto) && v.replace(/\s/g, '').length >= 2 && v.split(' ').some(w => w.length >= 2) && v.split(' ').filter(w => w.length === 1).length <= 1;
   for (const l of L) {
     // cartas antigas em MAIÚSCULAS e as novas em minúsculas: aceita as duas, desde que o campo não tenha algarismos
-    let m = l.match(/^(?:.{0,8}\s)?\W{0,2}1(?:\s*[.,:;]\s*|\s+)(.+)$/); if (m && !ap) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) ap = v; continue; }
-    m = l.match(/^(?:.{0,8}\s)?\W{0,2}2(?:\s*[.,:;]\s*|\s+)(.+)$/); if (m && !np) { const v = val(m[1]); if (v.replace(/\s/g, '').length >= 2 && !/\d/.test(m[1])) np = v; }
+    // o leitor lê às vezes o "1." como "l." ou "I." e o "2." como "Z."
+    let m = l.match(/^(?:.{0,8}\s)?\W{0,2}(?:1(?:\s*[.,:;]\s*|\s+)|[lI|]\s*[.,:;]\s*)(.+)$/); if (m && !ap) { const v = val(m[1]); if (nomeOK(v, m[1])) ap = v; continue; }
+    m = l.match(/^(?:.{0,8}\s)?\W{0,2}(?:2(?:\s*[.,:;]\s*|\s+)|Z\s*[.,:;]\s*)(.+)$/); if (m && !np) { const v = val(m[1]); if (nomeOK(v, m[1])) np = v; }
   }
   if (!ap || !np) return '';
   const a = ap.split(' ').filter(w => w.length > 1), n = np.split(' ').filter(w => w.length > 1);
