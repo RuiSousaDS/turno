@@ -14,7 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
   :root{
-    --normal:#1e8e3e; --medio:#f08c00; --perigo:#d93025;
+    --normal:#1e8e3e; --medio:#f08c00; --perigo:#d93025; --av:#6a1b9a;
     --azul:#1a3c6e; --azul2:#24508f; --fundo:#f2f4f7; --cartao:#fff; --texto:#1d2330; --cinza:#5f6675; --linha:#dde1e8;
     --raio:10px;
   }
@@ -115,7 +115,9 @@
   .modal-corpo{padding:16px}
   .situacoes{display:flex;gap:8px;border:0;padding:0;margin:0 0 14px}
   .situacoes legend{font-size:.88rem;font-weight:600;margin-bottom:6px;padding:0}
+  .situacoes{flex-wrap:wrap}
   .situacoes label{flex:1}
+  .situacoes label.av{flex-basis:100%}
   .situacoes input{position:absolute;opacity:0;pointer-events:none}
   .situacoes span{display:block;text-align:center;padding:10px 4px;border-radius:8px;border:2px solid var(--c);color:var(--c);font-weight:700;font-size:.88rem;cursor:pointer}
   .situacoes input:checked+span{background:var(--c);color:#fff}
@@ -178,6 +180,14 @@
   .foto-bts button{flex:1;font-size:.78rem;padding:7px 4px;border:1px solid #b8c0cc;border-radius:6px;background:#f4f6f9;color:#223;cursor:pointer;font-weight:600}
   .foto-caixa{display:flex;flex-direction:column}
   .notif-nums{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .notif-nums select{display:block;width:100%;padding:11px 12px;border:1px solid #c5cbd5;border-radius:8px;background:#fff;font-size:1rem}
+  .notif-linha{display:flex;flex-direction:column;gap:4px}
+  .av-sec{margin:10px 0 4px;font-size:.84rem;font-weight:700;color:#3b4456}
+  .fotos.um{grid-template-columns:1fr 1fr}
+  .foto-retirar{margin-top:4px;border:0;background:none;color:var(--perigo);font-size:.8rem;cursor:pointer;text-decoration:underline}
+  .av-ver{margin:4px 0}
+  .av-ver .fotos img{height:110px}
+  .av-ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--av);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:13px}
   .check{display:flex;gap:10px;align-items:flex-start;background:#fff4e5;border:1px solid #f3c27a;border-radius:10px;padding:10px 12px;margin:0 0 14px;cursor:pointer}
   .check input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
   .check small{color:var(--cinza)}
@@ -292,6 +302,7 @@
         <span><i style="background:var(--normal)"></i>Normal</span>
         <span><i style="background:var(--medio)"></i>Médio perigo</span>
         <span><i style="background:var(--perigo)"></i>Perigo</span>
+        <span><i style="background:var(--av)"></i>🚗 Acidente de Viação</span>
       </div>
     </section>
   </main>
@@ -316,6 +327,7 @@
         <label style="--c:var(--normal)"><input type="radio" name="sit" value="Normal"><span>Normal</span></label>
         <label style="--c:var(--medio)"><input type="radio" name="sit" value="Médio perigo"><span>Médio perigo</span></label>
         <label style="--c:var(--perigo)"><input type="radio" name="sit" value="Perigo"><span>Perigo</span></label>
+        <label class="av" style="--c:var(--av)"><input type="radio" name="sit" value="Acidente de Viação"><span>🚗 Acidente de Viação</span></label>
       </fieldset>
 
       <label class="campo">Breve descrição
@@ -329,7 +341,7 @@
           <select id="o-notif-n"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
         </label>
         <div class="notif-nums" id="o-notif-nums"></div>
-        <p class="dica">Os militares indicados recebem no telemóvel o aviso "Nova ocorrência registada" (se tiverem as notificações ativas na TURNO). Obrigatório pelo menos um.</p>
+        <p class="dica">Escolha o militar da lista. Se não constar (ou for de outro Posto), escolha "Outro" e escreva o número mecanográfico. Os militares indicados recebem no telemóvel o aviso "Nova ocorrência registada" (se tiverem as notificações ativas na TURNO). Obrigatório pelo menos um.</p>
       </fieldset>
 
       <label class="campo">Data e hora da ocorrência
@@ -397,7 +409,7 @@
       <label class="campo">Conclusão — como terminou a ocorrência
         <textarea id="res-conclusao" rows="4" maxlength="1000" placeholder="Ex.: Suspeito identificado e notificado; situação normalizada."></textarea>
       </label>
-      <label class="campo">NUIPC (se tiver sido atribuído)
+      <label class="campo"><span id="res-nuipc-rot">NUIPC (se tiver sido atribuído)</span>
         <input id="res-nuipc" maxlength="60" autocomplete="off" placeholder="Ex.: 123/26.0GBABF">
       </label>
       <p class="aviso-dados">Dados pessoais apenas na secção Intervenientes.</p>
@@ -489,7 +501,9 @@ window.__API = "https://script.google.com/macros/s/AKfycbzloMouixPzZfSdbpwUYQ6zr
 const CFG = window.__CFG || { nome: 'Ocorrências', centro: [37.1027, -8.3586], zoom: 13, atualizar: 30 };
 const SEM_SERVIDOR = false;
 const AVISO_LINK = 'Esta página tem de ser aberta pelo link da aplicação (o endereço que termina em /exec), e não como ficheiro no computador.';
-const COR = { 'Normal': '#1e8e3e', 'Médio perigo': '#f08c00', 'Perigo': '#d93025' };
+const AV = 'Acidente de Viação';
+const COR = { 'Normal': '#1e8e3e', 'Médio perigo': '#f08c00', 'Perigo': '#d93025', 'Acidente de Viação': '#6a1b9a' };
+const sitTxt = s => s === AV ? '🚗 ' + s : s;
 let TOKEN = null, EU = null, VERSAO = null, CONHECIDAS = null, TAB = 'ativas';
 let DADOS = { ativas: [], resolvidas: [] };
 let mapa = null, camada = null, marcadores = {}, ajustado = false;
@@ -796,7 +810,7 @@ function cartao(o) {
       onclick: () => abrirDetalhe(o.id), onkeydown: e => { if (e.key === 'Enter') abrirDetalhe(o.id); } },
     el('div', { class: 'c-topo' },
       el('strong', { class: 'c-tipo' }, o.tipo),
-      el('span', { class: 'selo-sit' }, o.situacao)),
+      el('span', { class: 'selo-sit' }, sitTxt(o.situacao))),
     el('div', { class: 'c-linha' }, fmtData(o.dataHora), el('span', { class: 'c-id' }, '  ·  ' + o.id)),
     el('div', { class: 'c-linha' }, o.morada || `${o.lat.toFixed(5)}, ${o.lng.toFixed(5)}`),
     o.descricao ? el('div', { class: 'c-desc' }, o.descricao) : null,
@@ -860,6 +874,9 @@ function iniciarMapa() {
 }
 
 function marcador(o) {
+  if (o.situacao === AV) {
+    return L.marker([o.lat, o.lng], { icon: L.divIcon({ className: '', html: '<span class="av-ico">🚗</span>', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] }) });
+  }
   return L.circleMarker([o.lat, o.lng], { radius: 10, color: '#fff', weight: 3, fillColor: cor(o.situacao), fillOpacity: 1 });
 }
 
@@ -908,7 +925,7 @@ function abrirDetalhe(id) {
   $('#det-titulo').textContent = o.tipo;
   const dest = `${o.lat},${o.lng}`;
   const campos = [
-    ['Situação', el('span', { class: 'selo-sit', style: '--cor:' + cor(o.situacao) }, o.situacao)],
+    ['Situação', el('span', { class: 'selo-sit', style: '--cor:' + cor(o.situacao) }, sitTxt(o.situacao))],
     ['Estado', res ? 'Resolvida' : (o.emResolucao ? 'Em resolução — nº ' + o.emResolucao.numeros.join(', nº ') + ' desde ' + fmtData(o.emResolucao.desde) : 'Ativa')],
     ['Data e hora', fmtData(o.dataHora)],
     ['Morada', o.morada || '—'],
@@ -922,13 +939,13 @@ function abrirDetalhe(id) {
     !res && o.resolvidaAntes ? ['Reaberta', 'Já esteve resolvida (nº ' + String(o.resolvidaAntes).split(/,\s*/).join(', nº ') + '). Os dados do fecho mantêm-se e aparecem ao marcar de novo como resolvida.'] : null,
     !res && o.resolvidaAntes && o.conclusao ? ['Conclusão anterior', o.conclusao] : null,
     !res && o.resolvidaAntes && o.nInt ? ['Intervenientes', o.nInt + ' já registado(s)' + (o.podeVerInt ? '' : ' — acesso restrito')] : null,
-    res || o.nuipc ? ['NUIPC', o.nuipc || '—'] : null,
+    res || o.nuipc ? [o.situacao === AV ? 'NPAV' : 'NUIPC', o.nuipc || '—'] : null,
     o.notificados ? ['Militares notificados', 'nº ' + String(o.notificados).split(/,\s*/).join(', nº ')] : null,
     res ? ['Intervenientes', !o.nInt ? 'Nenhum' : (o.podeVerInt
       ? el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
           el('button', { class: 'btn sec', type: 'button', id: 'b-ver-int', onclick: () => verIntervenientes(o) }, 'Ver intervenientes (' + o.nInt + ')'),
           window.IntPDF ? el('button', { class: 'btn sec', type: 'button', id: 'b-pdf-int', onclick: () => window.IntPDF.abrir(o, { chamar, toast, eu: EU }) }, 'Descarregar dados de intervenientes') : null,
-          window.IntPDF && window.IntPDF.fichasDeOcorrencia ? el('button', { class: 'btn sec', type: 'button', id: 'b-fichas-susp', onclick: () => window.IntPDF.fichasDeOcorrencia(o, { chamar, toast }) }, 'Fichas dos suspeitos') : null)
+          window.IntPDF && window.IntPDF.fichasDeOcorrencia && o.situacao !== AV ? el('button', { class: 'btn sec', type: 'button', id: 'b-fichas-susp', onclick: () => window.IntPDF.fichasDeOcorrencia(o, { chamar, toast }) }, 'Fichas dos suspeitos') : null)
       : el('span', { class: 'restrito' }, o.nInt + ' registado(s) — acesso restrito'))] : null,
     res && o.podeVerInt && o.acesso ? ['Acesso adicional', 'nº ' + o.acesso] : null,
     res ? ['Escalão superior', o.enviado ? 'Enviada em ' + fmtData(o.enviado) + o.enviado.slice(16).replace(/^:\d\d/, '') : 'Não enviada'] : null,
@@ -1008,12 +1025,14 @@ function lerFoto(file) {
   });
 }
 
-function blocoFoto(i, lado, rotulo) {
-  const atual = intEstado[i][lado];
+function fotoSlot(atual, rotulo, aoMudar, removivel) {
   const img = el('img', { alt: rotulo, hidden: !atual });
   if (atual) img.src = atual;
   const txt = el('span', { class: 'foto-txt', hidden: !!atual }, rotulo);
   const caixa = el('div', { class: 'foto' + (atual ? ' ok' : '') }, img, txt);
+  const retirar = removivel ? el('button', { type: 'button', class: 'foto-retirar', hidden: !atual, onclick: () => {
+    aoMudar(''); img.hidden = true; img.removeAttribute('src'); txt.textContent = rotulo; txt.hidden = false; caixa.classList.remove('ok'); retirar.hidden = true;
+  } }, '✕ Retirar fotografia') : null;
   const aoEscolher = async e => {
     const f = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -1021,9 +1040,9 @@ function blocoFoto(i, lado, rotulo) {
     try {
       txt.textContent = 'A processar…'; txt.hidden = false;
       const d = await lerFoto(f);
-      intEstado[i][lado] = d;
-      intEstado[i][lado + 'Id'] = '';
+      aoMudar(d);
       img.src = d; img.hidden = false; txt.hidden = true; caixa.classList.add('ok');
+      if (retirar) retirar.hidden = false;
     } catch (err) { txt.textContent = rotulo; toast(err.message, true); }
   };
   const inCam = el('input', { type: 'file', accept: 'image/*', capture: 'environment', hidden: true, onchange: aoEscolher });
@@ -1033,15 +1052,85 @@ function blocoFoto(i, lado, rotulo) {
     el('div', { class: 'foto-bts' },
       el('button', { type: 'button', onclick: () => inCam.click() }, '📷 Câmara'),
       el('button', { type: 'button', onclick: () => inGal.click() }, '🖼 Galeria / ficheiro')),
-    inCam, inGal);
+    retirar, inCam, inGal);
 }
+function blocoFoto(i, lado, rotulo) {
+  return fotoSlot(intEstado[i][lado], rotulo, d => { intEstado[i][lado] = d; intEstado[i][lado + 'Id'] = ''; }, fechoAV);
+}
+function blocoFotoAV(i, k, rotulo) {
+  const x = intEstado[i]; x.fotos = x.fotos || {}; x.fotosIds = x.fotosIds || {};
+  return fotoSlot(x.fotos[k], rotulo, d => { x.fotos[k] = d; x.fotosIds[k] = ''; }, true);
+}
+const TAS_OPCOES = Array.from({ length: 600 }, (_, k) => ((k + 1) / 100).toFixed(2).replace('.', ','));
+const FOTOS_AV_ROT = { frente: 'Doc. Identificação — frente', verso: 'Doc. Identificação — verso', cartaF: 'Carta de Condução — frente', cartaV: 'Carta de Condução — verso',
+  certF: 'Certificado de Matrícula — frente', certV: 'Certificado de Matrícula — verso', seguro: 'Seguro', inspecao: 'Inspeção',
+  danos1: 'Danos no veículo — 1', danos2: 'Danos no veículo — 2', declaracoes: 'Declarações do interveniente' };
+function cartaoAV(i) {
+  const x = intEstado[i], q = x.qualidade, cond = q === 'Condutor', alc = cond || q === 'Peão';
+  const sec = s => el('div', { class: 'av-sec' }, s);
+  const partes = [el('h3', null, 'Interveniente ' + (i + 1)),
+    el('div', { class: 'qualidade', role: 'radiogroup', 'aria-label': 'Qualidade do interveniente ' + (i + 1) },
+      ...['Condutor', 'Peão', 'Testemunha'].map(v => el('label', null,
+        el('input', { type: 'radio', name: 'qual-' + i, value: v, checked: q === v,
+          onchange: () => { x.qualidade = v; desenharIntervenientes(); } }),
+        el('span', null, v))))];
+  if (!q) { partes.push(el('p', { class: 'dica' }, 'Escolha a qualidade para ver os campos.')); return el('div', { class: 'int-bloco' }, ...partes); }
+  if (cond) {
+    const sv = el('select', { 'aria-label': 'Veículo do interveniente ' + (i + 1), onchange: e => { x.veiculo = e.target.value; } },
+      el('option', { value: '' }, '— Escolha o veículo —'), ...Array.from({ length: 10 }, (_, k) => el('option', { value: String(k + 1) }, 'Veículo ' + (k + 1))));
+    sv.value = x.veiculo || '';
+    partes.push(el('label', { class: 'campo' }, 'Veículo n.º', sv));
+  }
+  partes.push(sec('Doc. Identificação'), el('div', { class: 'fotos' }, blocoFoto(i, 'frente', 'Frente'), blocoFoto(i, 'verso', 'Verso')));
+  if (cond) {
+    partes.push(sec('Carta de Condução'), el('div', { class: 'fotos' }, blocoFotoAV(i, 'cartaF', 'Frente'), blocoFotoAV(i, 'cartaV', 'Verso')),
+      sec('Certificado de Matrícula'), el('div', { class: 'fotos' }, blocoFotoAV(i, 'certF', 'Frente'), blocoFotoAV(i, 'certV', 'Verso')),
+      sec('Seguro e Inspeção'), el('div', { class: 'fotos' }, blocoFotoAV(i, 'seguro', 'Seguro'), blocoFotoAV(i, 'inspecao', 'Inspeção')),
+      sec('Danos no veículo (até 2 fotografias)'), el('div', { class: 'fotos' }, blocoFotoAV(i, 'danos1', 'Danos 1'), blocoFotoAV(i, 'danos2', 'Danos 2')));
+  }
+  if (alc) {
+    const st = el('select', { 'aria-label': 'TAS do interveniente ' + (i + 1), onchange: e => { x.tas = e.target.value; } },
+      el('option', { value: '' }, '— Escolha a TAS (g/l) —'), ...TAS_OPCOES.map(v => el('option', { value: v }, v)));
+    st.value = x.tas || '';
+    const caixaTas = el('label', { class: 'campo', hidden: x.alcool !== 'Sim' }, 'TAS (g/l)', st);
+    partes.push(sec('Álcool detetado em aparelho qualitativo?'),
+      el('div', { class: 'qualidade', role: 'radiogroup', 'aria-label': 'Álcool detetado, interveniente ' + (i + 1) },
+        ...['Sim', 'Não'].map(v => el('label', null,
+          el('input', { type: 'radio', name: 'alc-' + i, value: v, checked: x.alcool === v,
+            onchange: () => { x.alcool = v; caixaTas.hidden = v !== 'Sim'; } }),
+          el('span', null, v)))), caixaTas);
+  }
+  partes.push(sec('Declarações do interveniente'), el('div', { class: 'fotos' }, blocoFotoAV(i, 'declaracoes', 'Declarações')),
+    el('label', { class: 'campo' }, 'Morada',
+      el('input', { value: x.morada, maxlength: 300, oninput: e => { x.morada = e.target.value; } })),
+    el('label', { class: 'campo' }, 'Contacto telefónico',
+      el('input', { type: 'tel', inputmode: 'tel', value: x.telefone, maxlength: 40, oninput: e => { x.telefone = e.target.value; } })));
+  return el('div', { class: 'int-bloco' }, ...partes);
+}
+/** Dados de um interveniente de acidente para enviar ao servidor (só os campos da qualidade escolhida). */
+function intAVEnvio(x) {
+  const cond = x.qualidade === 'Condutor', alc = cond || x.qualidade === 'Peão';
+  const fotos = {};
+  Object.keys(FOTOS_AV_ROT).forEach(k => {
+    if (k === 'frente' || k === 'verso' || (!cond && k !== 'declaracoes')) return;
+    const id = (x.fotosIds || {})[k], d = (x.fotos || {})[k];
+    if (id) fotos[k] = 'id:' + id; else if (d) fotos[k] = d;
+  });
+  return { qualidade: x.qualidade, frente: x.frenteId ? 'id:' + x.frenteId : (x.frente || ''), verso: x.versoId ? 'id:' + x.versoId : (x.verso || ''),
+    morada: (x.morada || '').trim(), telefone: (x.telefone || '').trim(), veiculo: cond ? x.veiculo || '' : '',
+    alcool: alc ? x.alcool || '' : '', tas: alc && x.alcool === 'Sim' ? x.tas || '' : '', fotos };
+}
+const intDoServidor = x => ({ qualidade: x.qualidade, morada: x.morada, telefone: x.telefone,
+  frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '',
+  veiculo: x.veiculo || '', alcool: x.alcool || '', tas: x.tas || '', fotos: Object.assign({}, x.fotos || {}), fotosIds: Object.assign({}, x.fotosIds || {}) });
 
 function desenharIntervenientes() {
   const n = Number($('#res-int-n').value) || 1;
-  while (intEstado.length < n) intEstado.push({ qualidade: '', frente: '', verso: '', morada: '', telefone: '' });
+  while (intEstado.length < n) intEstado.push({ qualidade: '', frente: '', verso: '', morada: '', telefone: '', veiculo: '', alcool: '', tas: '', fotos: {}, fotosIds: {} });
   const lista = $('#res-int-lista');
   lista.replaceChildren();
   for (let i = 0; i < n; i++) {
+    if (fechoAV) { lista.append(cartaoAV(i)); continue; }
     lista.append(el('div', { class: 'int-bloco' },
       el('h3', null, 'Interveniente ' + (i + 1)),
       el('div', { class: 'qualidade', role: 'radiogroup', 'aria-label': 'Qualidade do interveniente ' + (i + 1) },
@@ -1069,8 +1158,7 @@ async function resolver(o) {
     catch (e) { ocupado(false); return toast(e.message, true); }
     ocupado(false);
   }
-  abrirFecho(o, null, { ints: ints.map(x => ({ qualidade: x.qualidade, morada: x.morada, telefone: x.telefone,
-    frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '' })) });
+  abrirFecho(o, null, { ints: ints.map(intDoServidor) });
 }
 
 async function editarFecho(o) {
@@ -1081,8 +1169,7 @@ async function editarFecho(o) {
     catch (e) { ocupado(false); return toast(e.message, true); }
     ocupado(false);
   }
-  abrirFecho(o, ints.map(x => ({ qualidade: x.qualidade, morada: x.morada, telefone: x.telefone,
-    frente: x.frente, verso: x.verso, frenteId: x.frenteId || '', versoId: x.versoId || '' })));
+  abrirFecho(o, ints.map(intDoServidor));
 }
 
 /* ---------- localização pelo GPS do telemóvel ---------- */
@@ -1177,8 +1264,12 @@ function lerLocalFecho() {
   return { localCorreto: false, local: { lat: q.lat, lng: q.lng, morada: $('#res-morada').value.trim() } };
 }
 
+let fechoAV = false;
 function abrirFecho(o, existentes, pre) {
   const edicao = Array.isArray(existentes);
+  fechoAV = o.situacao === AV;
+  $('#res-nuipc-rot').textContent = fechoAV ? 'NPAV (se tiver sido atribuído)' : 'NUIPC (se tiver sido atribuído)';
+  $('#res-nuipc').placeholder = fechoAV ? 'Ex.: 145/26' : 'Ex.: 123/26.0GBABF';
   const antes = !edicao && !!(o.resolvidaAntes || o.conclusao || o.nInt);   // reaberta: dados que já tinha
   fecharModais();
   intEstado = edicao ? existentes : (pre && pre.ints ? pre.ints : []);
@@ -1223,10 +1314,21 @@ function abrirFecho(o, existentes, pre) {
     if (loc.erro) { $('#res-loc-atual').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(loc.erro, true); }
     const sim = $('input[name=res-int]:checked').value === 'sim';
     const n = sim ? Number($('#res-int-n').value) : 0;
-    const ints = intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade,
+    const npav = $('#res-nuipc').value.trim();
+    if (fechoAV && npav && !/^\d{1,6}\/\d{2}$/.test(npav)) { $('#res-nuipc').focus(); return toast('NPAV inválido. Use o formato número/ano, por exemplo 145/26.', true); }
+    const ints = fechoAV ? intEstado.slice(0, n).map(intAVEnvio) : intEstado.slice(0, n).map(x => ({ qualidade: x.qualidade,
       frente: x.frenteId ? 'id:' + x.frenteId : x.frente, verso: x.versoId ? 'id:' + x.versoId : x.verso,
       morada: x.morada.trim(), telefone: x.telefone.trim() }));
-    for (let i = 0; i < ints.length; i++) {
+    for (let i = 0; fechoAV && i < ints.length; i++) {
+      const x = ints[i], rot = 'Interveniente ' + (i + 1) + ': ';
+      if (!x.qualidade) return toast(rot + 'indique se é condutor, peão ou testemunha.', true);
+      if (x.qualidade === 'Condutor' && !x.veiculo) return toast(rot + 'escolha o veículo (Veículo 1, 2, …).', true);
+      if (x.qualidade !== 'Testemunha' && !x.alcool) return toast(rot + 'indique se foi detetado álcool no aparelho qualitativo.', true);
+      if (x.alcool === 'Sim' && !x.tas) return toast(rot + 'escolha a TAS.', true);
+      if (!x.morada) return toast(rot + 'indique a morada.', true);
+      if (!x.telefone) return toast(rot + 'indique o contacto telefónico.', true);
+    }
+    for (let i = 0; !fechoAV && i < ints.length; i++) {
       const x = ints[i];
       if (!x.qualidade) return toast('Interveniente ' + (i + 1) + ': indique se é denunciante, testemunha ou suspeito.', true);
       if (!x.frente || !x.verso) return toast('Interveniente ' + (i + 1) + ': fotografe a frente e o verso do documento.', true);
@@ -1237,7 +1339,7 @@ function abrirFecho(o, existentes, pre) {
     const b = $('#res-ok'); b.disabled = true; ocupado(true);
     try {
       const nuipcFecho = $('#res-nuipc').value.trim();
-      const suspeitos = edicao ? [] : intEstado.slice(0, n).filter(x => x.qualidade === 'Suspeito')
+      const suspeitos = edicao || fechoAV ? [] : intEstado.slice(0, n).filter(x => x.qualidade === 'Suspeito')
         .map(x => ({ qualidade: x.qualidade, frente: x.frente, verso: x.verso, morada: x.morada, telefone: x.telefone }));
       const r = await chamar(edicao ? 'editarFecho' : 'resolver', { id: o.id, conclusao, temIntervenientes: sim, intervenientes: ints,
         acesso: $('#res-acesso').value.trim(), nuipc: $('#res-nuipc').value.trim(), enviar,
@@ -1261,7 +1363,7 @@ async function verIntervenientes(o) {
   const b = $('#b-ver-int'); if (b) b.disabled = true;
   try {
     const r = await chamar('intervenientes', { id: o.id });
-    caixa.replaceChildren(...r.intervenientes.map(x => el('div', { class: 'int-ver' },
+    caixa.replaceChildren(...r.intervenientes.map(x => o.situacao === AV ? verAV(x) : el('div', { class: 'int-ver' },
       el('b', null, 'Interveniente ' + x.n), x.qualidade ? el('span', { class: 'qual-selo' }, x.qualidade) : null,
       el('div', { class: 'fotos', style: 'margin-top:6px' },
         x.frente ? el('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : el('span', { class: 'dica' }, 'Sem foto'),
@@ -1270,6 +1372,19 @@ async function verIntervenientes(o) {
       el('div', null, el('b', null, 'Telefone: '), el('a', { href: 'tel:' + x.telefone.replace(/[^\d+]/g, '') }, x.telefone)))));
   } catch (e) { caixa.replaceChildren(); toast(e.message, true); }
   if (b) b.disabled = false;
+}
+
+function verAV(x) {
+  const fotos = [['frente', x.frente], ['verso', x.verso]].concat(Object.keys(FOTOS_AV_ROT).filter(k => k !== 'frente' && k !== 'verso').map(k => [k, (x.fotos || {})[k]]))
+    .filter(p => p[1]);
+  return el('div', { class: 'int-ver' },
+    el('b', null, 'Interveniente ' + x.n), x.qualidade ? el('span', { class: 'qual-selo' }, x.qualidade + (x.veiculo ? ' — Veículo ' + x.veiculo : '')) : null,
+    x.alcool ? el('div', { class: 'av-ver' }, el('b', null, 'Álcool (aparelho qualitativo): '), x.alcool + (x.tas ? ' — TAS ' + x.tas + ' g/l' : '')) : null,
+    fotos.length ? el('div', { class: 'fotos', style: 'margin-top:6px' }, ...fotos.map(p => el('figure', { style: 'margin:0' },
+      el('img', { src: p[1], alt: FOTOS_AV_ROT[p[0]], onclick: () => ampliar(p[1]) }),
+      el('figcaption', { class: 'dica', style: 'font-size:.75rem' }, FOTOS_AV_ROT[p[0]])))) : el('p', { class: 'dica' }, 'Sem fotografias.'),
+    el('div', null, el('b', null, 'Morada: '), x.morada),
+    el('div', null, el('b', null, 'Telefone: '), el('a', { href: 'tel:' + x.telefone.replace(/[^\d+]/g, '') }, x.telefone)));
 }
 
 function ampliar(src) {
@@ -1315,7 +1430,7 @@ $('#adm-guardar').onclick = async () => {
 async function acao(tipo, o) {
   const textos = {
     resolver: [`Marcar "${o.tipo}" como resolvida? Passa para a secção Ocorrências resolvidas.`, 'Marcar como resolvida', false],
-    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas. Não se apaga nada: a conclusão, o NUIPC e os intervenientes mantêm-se e aparecem ao marcar de novo como resolvida.`, 'Reabrir', false],
+    reabrir: [`Reabrir "${o.tipo}"? Volta para a lista de ocorrências ativas. Não se apaga nada: a conclusão, o ${o.situacao === AV ? 'NPAV' : 'NUIPC'} e os intervenientes mantêm-se e aparecem ao marcar de novo como resolvida.`, 'Reabrir', false],
     apagar: [`Apagar definitivamente "${o.tipo}" (${o.id})? Esta ação não pode ser desfeita.`, 'Apagar', true]
   }[tipo];
   if (!(await confirmar(...textos))) return;
@@ -1346,6 +1461,7 @@ function abrirForm(o) {
   $('#o-notif').hidden = !!o;
   $('#o-notif-n').value = '1';
   desenharNotificar([]);
+  if (!o && !militaresLista) carregarMilitares().then(() => { if (!$('#m-form').hidden && !editarId) desenharNotificar(); });
   moradaAuto = false;
   $('#m-form').hidden = false;
   $('#m-form .modal-caixa').scrollTop = 0;
@@ -1365,12 +1481,38 @@ function abrirForm(o) {
   if (!o) setTimeout(() => $('#o-tipo').focus(), 60);
 }
 
+let militaresLista = null;
+async function carregarMilitares() {
+  if (militaresLista) return militaresLista;
+  try { militaresLista = (await chamar('militares', {})).militares || []; }
+  catch (e) { militaresLista = null; return []; }
+  return militaresLista;
+}
+function lerNotificar() {
+  return $$('#o-notif-nums .notif-linha').map(l => {
+    const s = l.querySelector('select'), t = l.querySelector('input');
+    return s.value === 'outro' ? t.value.trim() : s.value;
+  });
+}
 function desenharNotificar(valores) {
   const n = Number($('#o-notif-n').value) || 1;
-  const atuais = valores || $$('#o-notif-nums input').map(x => x.value);
-  $('#o-notif-nums').replaceChildren(...Array.from({ length: n }, (_, i) => el('input', {
-    inputmode: 'numeric', autocomplete: 'off', maxlength: 20, value: atuais[i] || '',
-    placeholder: 'Número mecanográfico do militar ' + (i + 1) + (i === 0 ? ' (obrigatório)' : '') })));
+  const atuais = valores || lerNotificar();
+  const lista = militaresLista || [];
+  $('#o-notif-nums').replaceChildren(...Array.from({ length: n }, (_, i) => {
+    const v = atuais[i] || '';
+    const naLista = lista.some(m => m.numero === v);
+    const outro = !!v && !naLista;
+    const txt = el('input', { inputmode: 'numeric', autocomplete: 'off', maxlength: 20, value: outro ? v : '', hidden: !outro && lista.length > 0,
+      placeholder: 'Número mecanográfico do militar ' + (i + 1), 'aria-label': 'Número mecanográfico do militar ' + (i + 1) });
+    const sel = el('select', { 'aria-label': 'Militar ' + (i + 1) + ' a notificar',
+      onchange: () => { txt.hidden = sel.value !== 'outro'; if (!txt.hidden) txt.focus(); } },
+      el('option', { value: '' }, '— Militar ' + (i + 1) + (i === 0 ? ' (obrigatório)' : '') + ' —'),
+      ...lista.map(m => el('option', { value: m.numero }, m.ordem + ' — ' + (m.nome || 'sem nome') + ' (' + m.numero + ')')),
+      el('option', { value: 'outro' }, 'Outro'));
+    sel.value = naLista ? v : (outro || !lista.length ? 'outro' : '');
+    if (!lista.length) sel.hidden = true;
+    return el('div', { class: 'notif-linha' }, sel, txt);
+  }));
 }
 $('#o-notif-n').onchange = () => desenharNotificar();
 
@@ -1443,13 +1585,13 @@ $('#f-oc').onsubmit = async e => {
     descricao: $('#o-desc').value.trim(), dataHora: $('#o-data').value, morada: $('#o-morada').value.trim()
   };
   if (!d.tipo) return toast('Indique o tipo de ocorrência.', true);
-  if (!d.situacao) return toast('Escolha a situação: Normal, Médio perigo ou Perigo.', true);
+  if (!d.situacao) return toast('Escolha a situação: Normal, Médio perigo, Perigo ou Acidente de Viação.', true);
   if (!d.dataHora) return toast('Indique a data e a hora.', true);
   if (!marcForm) return toast('Marque a localização da ocorrência (morada, coordenadas ou toque no mapa).', true);
   const p = marcForm.getLatLng(); d.lat = p.lat; d.lng = p.lng;
   if (!editarId) {
-    d.notificar = $$('#o-notif-nums input').map(x => x.value.trim()).filter(Boolean);
-    if (!d.notificar.length) { $('#o-notif-nums input').focus(); return toast('Indique o número mecanográfico de pelo menos um militar a notificar.', true); }
+    d.notificar = lerNotificar().filter(Boolean);
+    if (!d.notificar.length) { const s = $('#o-notif-nums select:not([hidden])') || $('#o-notif-nums input'); if (s) s.focus(); return toast('Escolha pelo menos um militar a notificar (ou "Outro" e escreva o número mecanográfico).', true); }
   }
   const b = $('#b-guardar'); b.disabled = true; ocupado(true);
   try {

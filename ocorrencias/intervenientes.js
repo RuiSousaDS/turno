@@ -599,6 +599,10 @@ function janela(titulo) {
 }
 const ampliar = src => { const z = h('div', { class: 'ipdf-zoom', onclick: () => z.remove() }, h('img', { src, alt: 'Documento' })); document.body.append(z); };
 
+const AV_ROT = { frente: 'Doc. Identificação — frente', verso: 'Doc. Identificação — verso', cartaF: 'Carta de Condução — frente', cartaV: 'Carta de Condução — verso',
+  certF: 'Certificado de Matrícula — frente', certV: 'Certificado de Matrícula — verso', seguro: 'Seguro', inspecao: 'Inspeção',
+  danos1: 'Danos no veículo — 1', danos2: 'Danos no veículo — 2', declaracoes: 'Declarações do interveniente' };
+const fotosAV = x => [['frente', x.frente], ['verso', x.verso]].concat(Object.keys(AV_ROT).filter(k => k !== 'frente' && k !== 'verso').map(k => [k, (x.fotos || {})[k]])).filter(p => p[1]);
 const CAMPOS = [
   ['qualidade', 'Qualidade'], ['nome', 'Nome completo', 'l2'], ['dataNasc', 'Data de nascimento'], ['sexo', 'Sexo'],
   ['nacionalidade', 'Nacionalidade'], ['tipoDoc', 'Tipo de documento'], ['numDoc', 'N.º do documento'], ['validade', 'Validade do documento'],
@@ -658,12 +662,34 @@ async function criarPDF(o, lista, eu) {
   if (o.resolvidoPor) escreve('Resolvida por nº ' + o.resolvidoPor + ' em ' + fmt(o.resolvidoEm), { tam: 10, cor: rgb(0.37, 0.4, 0.46) });
   y -= 6; pag.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.8, color: rgb(0.8, 0.83, 0.88) }); y -= 14;
 
-  lista.forEach((d, i) => {
+  if (o.situacao === 'Acidente de Viação') { campo('Situação', 'Acidente de Viação'); if (o.nuipc) campo('NPAV', o.nuipc); y -= 6; }
+  for (let i = 0; i < lista.length; i++) {
+    const d = lista[i], x = d._x;
     if (y < M + 150) novaPagina();
-    escreve('Interveniente ' + (i + 1) + (d.qualidade ? ' — ' + d.qualidade : ''), { fonte: fb, tam: 12.5, cor: rgb(0.1, 0.235, 0.43), depois: 6 });
+    escreve('Interveniente ' + (i + 1) + (d.qualidade ? ' — ' + d.qualidade : '') + (x && x.veiculo ? ' — Veículo ' + x.veiculo : ''), { fonte: fb, tam: 12.5, cor: rgb(0.1, 0.235, 0.43), depois: 6 });
     CAMPOS.filter(c => c[0] !== 'qualidade').forEach(([k, rot]) => campo(rot, d[k]));
+    if (x && x.alcool) campo('Álcool (aparelho qualitativo)', x.alcool + (x.tas ? ' — TAS ' + x.tas + ' g/l' : ''));
+    if (x && x.av) {   // acidente de viação: todas as fotografias
+      const fotos = fotosAV(x);
+      if (!fotos.length) campo('Fotografias', 'nenhuma');
+      const LF = (LARG - 14) / 2, AF = 190;
+      for (let k = 0; k < fotos.length; k += 2) {
+        if (y < M + 40 + AF + 16) novaPagina();
+        for (let c = 0; c < 2 && k + c < fotos.length; c++) {
+          const [chave, src] = fotos[k + c], x0 = M + c * (LF + 14);
+          pag.drawText(limpa(AV_ROT[chave]), { x: x0, y: y - 9, size: 8.5, font: fb, color: rgb(0.3, 0.33, 0.4) });
+          try {
+            const bytes = Uint8Array.from(atob(String(src).split(',')[1] || ''), ch => ch.charCodeAt(0));
+            const img = /^data:image\/png/.test(src) ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
+            const s = Math.min(LF / img.width, (AF - 14) / img.height);
+            pag.drawImage(img, { x: x0, y: y - 14 - img.height * s, width: img.width * s, height: img.height * s });
+          } catch (e) { pag.drawText('(fotografia indisponível)', { x: x0, y: y - 26, size: 8.5, font: f, color: rgb(0.5, 0.5, 0.5) }); }
+        }
+        y -= AF + 10;
+      }
+    }
     y -= 12;
-  });
+  }
 
   const paginas = pdf.getPages();
   paginas.forEach((pg, i) => {
@@ -696,6 +722,10 @@ async function abrir(o, ctx) {
   for (let i = 0; i < ints.length; i++) {
     if (cancelado) return;
     passo.textContent = 'Interveniente ' + (i + 1) + ' de ' + ints.length;
+    if (!ints[i].frente && !ints[i].verso) {
+      lidos.push({ qualidade: ints[i].qualidade || '', morada: ints[i].morada || '', telefone: ints[i].telefone || '', avisos: ['Sem fotografia do documento de identificação.'] });
+      continue;
+    }
     try { lidos.push(await extrair(ints[i], prog)); }
     catch (e) {
       lidos.push({ qualidade: ints[i].qualidade || '', morada: ints[i].morada || '', telefone: ints[i].telefone || '',
@@ -713,7 +743,8 @@ async function abrir(o, ctx) {
       inputs[k] = inp; return h('label', { class: cl || null }, rot, inp);
     }));
     return { inputs, el: h('div', { class: 'ipdf-int' },
-      h('h3', null, 'Interveniente ' + (i + 1) + (x.qualidade ? ' — ' + x.qualidade : '')),
+      h('h3', null, 'Interveniente ' + (i + 1) + (x.qualidade ? ' — ' + x.qualidade : '') + (x.veiculo ? ' — Veículo ' + x.veiculo : '')),
+      x.alcool ? h('p', { class: 'ipdf-nota' }, 'Álcool (aparelho qualitativo): ' + x.alcool + (x.tas ? ' — TAS ' + x.tas + ' g/l' : '')) : null,
       h('div', { class: 'ipdf-fotos' },
         x.frente ? h('img', { src: x.frente, alt: 'Frente do documento', onclick: () => ampliar(x.frente) }) : null,
         x.verso ? h('img', { src: x.verso, alt: 'Verso do documento', onclick: () => ampliar(x.verso) }) : null),
@@ -726,7 +757,9 @@ async function abrir(o, ctx) {
   bCriar.onclick = async () => {
     bCriar.disabled = true; bCriar.textContent = 'A criar…';
     try {
-      const dados = entradas.map(e => { const d = {}; CAMPOS.forEach(([k]) => d[k] = e.inputs[k].value.trim()); return d; });
+      const eAV = o.situacao === 'Acidente de Viação';
+      const dados = entradas.map((e, i) => { const d = {}; CAMPOS.forEach(([k]) => d[k] = e.inputs[k].value.trim());
+        d._x = Object.assign({ av: eAV }, ints[i]); return d; });
       const bytes = await criarPDF(o, dados, ctx.eu);
       const hoje = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const nome = 'Intervenientes_' + String(o.id).replace(/[^\w-]/g, '') + '_' + hoje + '.pdf';

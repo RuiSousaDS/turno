@@ -89,7 +89,7 @@
     ['Local', o.morada || (o.lat + ', ' + o.lng)],
     o.descricao ? ['Descrição', o.descricao] : null,
     ['Conclusão', o.conclusao || '—'],
-    ['NUIPC', o.nuipc || '—'],
+    [o.situacao === 'Acidente de Viação' ? 'NPAV' : 'NUIPC', o.nuipc || '—'],
     o.suspeitos ? ['Suspeitos', o.suspeitos] : null,
     ['Intervenientes', String(o.nInt || '0')],
     ['Criada', 'nº ' + o.criadoPor + ' · ' + fmt(o.criadoEm)],
