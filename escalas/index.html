@@ -139,6 +139,7 @@
       <div class="acoes-c">
         <button class="btn peq" type="button" id="c-irhoje" hidden>Voltar a hoje</button>
         <button class="btn peq" type="button" id="c-ver" hidden>📄 Ver escala completa</button>
+        <p class="nota" id="c-ver-apagado" hidden>Fotografia/PDF original apagado (mais de 30 dias).</p>
       </div>
       <p class="nota" id="c-info" style="text-align:center"></p>
     </div>
@@ -253,7 +254,7 @@ async function carregarDia(d) {
   const h = E.hoje();
   $('#c-hoje').textContent = d === h ? 'Hoje' : d === E.somarDias(h, 1) ? 'Amanhã' : d === E.somarDias(h, -1) ? 'Ontem' : '';
   $('#c-irhoje').hidden = d === h;
-  $('#c-ver').hidden = true; $('#c-info').textContent = '';
+  $('#c-ver').hidden = true; $('#c-ver-apagado').hidden = true; $('#c-info').textContent = '';
   if (!CACHE[d]) $('#c-servico').innerHTML = '<p class="nota">A carregar…</p>';
   else desenharDia(CACHE[d]);
   try {
@@ -291,6 +292,7 @@ function desenharDia(r) {
   }
   desenharTrocas(r);
   $('#c-ver').hidden = !r.temFicheiro;
+  $('#c-ver-apagado').hidden = !!r.temFicheiro || !r.ficheiroApagado;
   $('#c-info').textContent = r.inseridaPor ? 'Escala inserida por ' + r.inseridaPor + (r.inseridaEm ? ' em ' + r.inseridaEm : '') : '';
 }
 /* ---------- trocas de serviço e passagens de gratificado (V1.8.0) ---------- */
