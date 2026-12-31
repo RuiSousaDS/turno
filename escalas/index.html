@@ -34,6 +34,20 @@
   .btn.pri{background:var(--azul);color:#fff;border-color:var(--azul)}
   .btn:disabled{opacity:.55;cursor:default}
   .btn.peq{padding:6px 10px;font-size:13px}
+  /* remunerados */
+  .rem-filtros{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+  .rem-filtros select{width:100%;padding:10px;border:1px solid var(--linha);border-radius:10px;background:#fff;font-size:15px}
+  .rem-filtros .todo{grid-column:1/-1}
+  .rem-tab{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+  .rem-tab th,.rem-tab td{padding:7px 6px;border-bottom:1px solid #e4e8ee;text-align:left;vertical-align:top}
+  .rem-tab th{font-size:12px;color:var(--cinza);font-weight:700}
+  .rem-tab td.n{text-align:right;white-space:nowrap}
+  .rem-tab tr.click{cursor:pointer}
+  .rem-tab tr.click:hover td{background:#f3f6fb}
+  .rem-tab tfoot td{font-weight:800;border-top:2px solid var(--azul);border-bottom:0}
+  .rem-cab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .rem-cab h2{margin:0}
+  .rem-tot{margin-top:10px;font-weight:700;color:var(--azul)}
   /* consulta */
   .nav-dia{display:flex;align-items:center;gap:8px}
   .nav-dia .seta{width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:#f5f7fa;font-size:20px;cursor:pointer;flex-shrink:0}
@@ -119,7 +133,8 @@
 <main>
   <div class="abas" id="abas" hidden>
     <button class="aba on" type="button" data-aba="consulta">Consulta de escala</button>
-    <button class="aba" type="button" data-aba="inserir">Inserir escala</button>
+    <button class="aba" type="button" data-aba="remunerados">Remunerados</button>
+    <button class="aba" type="button" data-aba="inserir" id="aba-inserir">Inserir escala</button>
   </div>
 
   <!-- ===================== CONSULTA ===================== -->
@@ -148,6 +163,19 @@
   </section>
 
   <!-- ===================== INSERIR ===================== -->
+  <section id="v-remunerados" hidden>
+    <div class="card">
+      <h2>Remunerados</h2>
+      <div class="rem-filtros">
+        <select id="r-ano" aria-label="Ano"></select>
+        <select id="r-mes" aria-label="Mês"></select>
+        <select id="r-alvo" class="todo" aria-label="Militar" hidden></select>
+      </div>
+      <p class="nota">Gratificados feitos em cada mês, já com as trocas e passagens de gratificado aceites.</p>
+    </div>
+    <div class="card" id="r-res"><p class="nota">A carregar…</p></div>
+  </section>
+
   <section id="v-inserir" hidden>
     <div class="card">
       <h2>1. Dia da escala</h2>
@@ -231,12 +259,123 @@ const GESTOR = !!(S.admin || S.comando);
 function mostrarAba(a) {
   if (a === 'inserir' && !GESTOR) a = 'consulta';
   $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
-  $('#v-consulta').hidden = a !== 'consulta'; $('#v-inserir').hidden = a !== 'inserir';
+  $('#v-consulta').hidden = a !== 'consulta'; $('#v-inserir').hidden = a !== 'inserir'; $('#v-remunerados').hidden = a !== 'remunerados';
+  if (a === 'remunerados') iniciarRemunerados();
   $('#linha-hoje').hidden = a !== 'consulta' || !$('#linha-hoje').innerHTML;
   if (a === 'inserir') iniciarInserir();
   if (location.hash !== '#' + a) history.replaceState(null, '', '#' + a);
 }
 $$('.aba').forEach(b => b.onclick = () => mostrarAba(b.dataset.aba));
+
+/* ===================== REMUNERADOS ===================== */
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+let REM = null, remN = 0, remIniciado = false, remDetalhe = null;
+const hm = m => m == null ? '—' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '');
+const dataPT = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+const diaSem = d => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(d + 'T12:00:00').getDay()];
+const quemTxt = x => 'nº ' + x.ordem + (x.nome ? ' — ' + x.nome : '');
+function iniciarRemunerados() {
+  if (remIniciado) return;
+  remIniciado = true;
+  const h = E.hoje();
+  $('#r-ano').innerHTML = '<option>' + h.slice(0, 4) + '</option>';
+  $('#r-mes').innerHTML = MESES.map((m, i) => '<option value="' + (i + 1) + '">' + m[0].toUpperCase() + m.slice(1) + '</option>').join('');
+  $('#r-mes').value = String(Number(h.slice(5, 7)));
+  if (GESTOR) { $('#r-alvo').hidden = false; $('#r-alvo').innerHTML = '<option value="">Os meus</option><option value="todos">Todos os militares</option>'; }
+  ['#r-ano', '#r-mes', '#r-alvo'].forEach(s => $(s).onchange = () => { remDetalhe = null; carregarRemunerados(); });
+  carregarRemunerados();
+}
+async function carregarRemunerados() {
+  const n = ++remN;
+  $('#r-res').innerHTML = '<p class="nota">A carregar…</p>';
+  try {
+    const r = await chamar('escRemunerados', { ano: $('#r-ano').value, mes: $('#r-mes').value, alvo: GESTOR ? $('#r-alvo').value : '' });
+    if (n !== remN) return;
+    REM = r;
+    const ano = $('#r-ano').value;
+    $('#r-ano').innerHTML = r.anos.map(a => '<option>' + a + '</option>').join(''); $('#r-ano').value = String(r.ano || ano);
+    if (r.gestor && r.militares) {
+      const v = $('#r-alvo').value;
+      $('#r-alvo').innerHTML = '<option value="">Os meus</option><option value="todos">Todos os militares</option>' +
+        r.militares.map(m => '<option value="' + esc(m.ordem) + '">' + esc(quemTxt(m)) + '</option>').join('');
+      $('#r-alvo').value = v;
+    }
+    desenharRemunerados();
+  } catch (e) { if (n === remN) $('#r-res').innerHTML = '<p class="nota">' + esc(e.message) + '</p>'; }
+}
+function tituloMes() { return MESES[REM.mes - 1] + ' de ' + REM.ano; }
+function desenharRemunerados() {
+  const r = REM, box = $('#r-res');
+  const pdf = '<button class="btn peq" type="button" id="r-pdf">📄 Descarregar PDF</button>';
+  if (r.alvo === 'todos' && !remDetalhe) {
+    const tn = r.resultados.reduce((s, x) => s + x.n, 0), tm = r.resultados.reduce((s, x) => s + x.minutos, 0);
+    box.innerHTML = '<div class="rem-cab"><h2>Todos — ' + esc(tituloMes()) + '</h2>' + (r.resultados.length ? pdf : '') + '</div>' +
+      (r.resultados.length ? '<table class="rem-tab"><thead><tr><th>Militar</th><th class="n">Gratificados</th><th class="n">Horas</th></tr></thead><tbody>' +
+        r.resultados.map((x, i) => '<tr class="click" data-i="' + i + '"><td>' + esc(quemTxt(x)) + '</td><td class="n">' + x.n + '</td><td class="n">' + hm(x.minutos) + (x.semHora ? ' *' : '') + '</td></tr>').join('') +
+        '</tbody><tfoot><tr><td>Total</td><td class="n">' + tn + '</td><td class="n">' + hm(tm) + '</td></tr></tfoot></table>' +
+        '<p class="nota">Toque num militar para ver a lista.' + (r.resultados.some(x => x.semHora) ? ' * Há gratificados sem hora de início/fim (não entram nas horas).' : '') + '</p>'
+        : '<p class="nota">Não há gratificados em ' + esc(tituloMes()) + '.</p>');
+    $$('#r-res tr.click').forEach(tr => tr.onclick = () => { remDetalhe = r.resultados[Number(tr.dataset.i)]; desenharRemunerados(); });
+  } else {
+    const x = remDetalhe || r.resultados[0];
+    box.innerHTML = '<div class="rem-cab"><h2>' + esc(quemTxt(x)) + '</h2>' + (x.n ? pdf : '') + '</div><p class="nota" style="margin-top:2px">' + esc(tituloMes()) + '</p>' +
+      (x.n ? '<table class="rem-tab"><thead><tr><th>Dia</th><th>Horário</th><th class="n">Horas</th><th>Missão</th></tr></thead><tbody>' +
+        x.itens.map(i => '<tr><td>' + diaSem(i.data) + ' ' + dataPT(i.data) + '</td><td>' + (i.inicio ? esc(i.inicio + '–' + i.fim) : '—') + '</td><td class="n">' + hm(i.minutos) + '</td><td>' +
+          esc([i.missao, i.ind].filter(Boolean).join(' · ') || '—') + '</td></tr>').join('') +
+        '</tbody></table><p class="rem-tot">Total: ' + x.n + ' gratificado' + (x.n === 1 ? '' : 's') + ' · ' + hm(x.minutos) + '</p>' +
+        (x.semHora ? '<p class="nota">' + x.semHora + ' sem hora de início/fim (não entram nas horas).</p>' : '')
+        : '<p class="nota">Sem gratificados em ' + esc(tituloMes()) + '.</p>') +
+      (remDetalhe ? '<div class="acoes-c"><button class="btn peq" type="button" id="r-voltar">◀ Voltar a todos</button></div>' : '');
+    if (remDetalhe) $('#r-voltar').onclick = () => { remDetalhe = null; desenharRemunerados(); };
+  }
+  const b = $('#r-pdf'); if (b) b.onclick = () => pdfRemunerados(b);
+}
+async function pdfRemunerados(b) {
+  b.disabled = true; const txt = b.textContent; b.textContent = 'A criar PDF…';
+  try {
+    if (!window.PDFLib) await carregarScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+    const { PDFDocument, StandardFonts, rgb } = PDFLib;
+    const pdf = await PDFDocument.create(), f = await pdf.embedFont(StandardFonts.Helvetica), fb = await pdf.embedFont(StandardFonts.HelveticaBold);
+    const L = s => String(s == null ? '' : s).replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+    const W = 595, H = 842, M = 40, azul = rgb(0.1, 0.235, 0.43), cinza = rgb(0.4, 0.43, 0.48);
+    let pag, y;
+    const nova = () => { pag = pdf.addPage([W, H]); y = H - M; };
+    const corta = (s, fonte, tam, larg) => { s = L(s); if (s && fonte.widthOfTextAtSize(s, tam) > larg) { while (s.length > 1 && fonte.widthOfTextAtSize(s + '...', tam) > larg) s = s.slice(0, -1); s += '...'; } return s; };
+    const txtL = (s, x, o) => pag.drawText(corta(s, o.f || f, o.t || 10, o.w || 500), { x, y, size: o.t || 10, font: o.f || f, color: o.c || rgb(0, 0, 0) });
+    const linha = () => { pag.drawLine({ start: { x: M, y: y + 4 }, end: { x: W - M, y: y + 4 }, thickness: 0.5, color: rgb(0.85, 0.87, 0.9) }); };
+    nova();
+    const todos = REM.alvo === 'todos' && !remDetalhe;
+    const lista = todos ? REM.resultados : [remDetalhe || REM.resultados[0]];
+    txtL('GNR - Posto Territorial de Armação de Pêra', M, { t: 9, c: cinza }); y -= 18;
+    txtL('Remunerados (gratificados) - ' + tituloMes(), M, { f: fb, t: 15, c: azul }); y -= 16;
+    txtL(todos ? 'Todos os militares' : quemTxt(lista[0]), M, { t: 11 }); y -= 22;
+    if (todos) {
+      const cab = () => { txtL('Militar', M, { f: fb, t: 9, c: cinza }); txtL('Gratificados', 380, { f: fb, t: 9, c: cinza }); txtL('Horas', 470, { f: fb, t: 9, c: cinza }); y -= 14; };
+      cab();
+      lista.forEach(x => { if (y < M + 30) { nova(); cab(); } txtL(quemTxt(x), M, { w: 330 }); txtL(String(x.n), 380, {}); txtL(hm(x.minutos) + (x.semHora ? ' *' : ''), 470, {}); y -= 6; linha(); y -= 10; });
+      y -= 4; txtL('Total', M, { f: fb }); txtL(String(lista.reduce((s, x) => s + x.n, 0)), 380, { f: fb }); txtL(hm(lista.reduce((s, x) => s + x.minutos, 0)), 470, { f: fb }); y -= 22;
+      if (lista.some(x => x.semHora)) { txtL('* Há gratificados sem hora de início/fim (não entram nas horas).', M, { t: 8.5, c: cinza }); y -= 20; }
+    }
+    lista.forEach(x => {
+      if (todos) { if (y < M + 90) nova(); txtL(quemTxt(x), M, { f: fb, t: 11.5, c: azul }); y -= 16; }
+      const cab = () => { [['Dia', M], ['Horário', M + 80], ['Horas', M + 170], ['Missão', M + 220]].forEach(([s, xx]) => txtL(s, xx, { f: fb, t: 9, c: cinza })); y -= 14; };
+      cab();
+      x.itens.forEach(i => {
+        if (y < M + 30) { nova(); cab(); }
+        txtL(diaSem(i.data) + ' ' + dataPT(i.data), M, {}); txtL(i.inicio ? i.inicio + '-' + i.fim : '-', M + 80, {});
+        txtL(hm(i.minutos).replace('—', '-'), M + 170, {}); txtL([i.missao, i.ind].filter(Boolean).join(' · ') || '-', M + 220, { w: W - M - (M + 220) });
+        y -= 6; linha(); y -= 10;
+      });
+      txtL('Total: ' + x.n + ' gratificado' + (x.n === 1 ? '' : 's') + ' - ' + hm(x.minutos), M, { f: fb }); y -= 26;
+    });
+    pdf.getPages().forEach((p, i, a) => p.drawText('TURNO - emitido em ' + new Date().toLocaleString('pt-PT') + ' - página ' + (i + 1) + ' de ' + a.length, { x: M, y: 22, size: 8, font: f, color: cinza }));
+    const bytes = await pdf.save();
+    const nome = 'Remunerados_' + REM.ano + '-' + String(REM.mes).padStart(2, '0') + '_' + (todos ? 'todos' : 'n' + lista[0].ordem) + '.pdf';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); a.download = nome;
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  } catch (e) { toast('Não foi possível criar o PDF: ' + e.message, 4000); }
+  finally { b.disabled = false; b.textContent = txt; }
+}
 
 /* ===================== CONSULTA ===================== */
 let DIA = E.hoje(), ATUAL = null, pedidoN = 0;
@@ -858,8 +997,9 @@ async function gravar(substituir) {
 (function () {
   if (!S.token) return;
   try { const c = JSON.parse(localStorage.getItem('turno_esc_hoje') || 'null'); if (c && c.data === E.hoje() && c.html) { $('#linha-hoje').innerHTML = c.html; $('#linha-hoje').hidden = false; } } catch (e) {}
-  $('#abas').hidden = !GESTOR;
-  mostrarAba(location.hash === '#inserir' ? 'inserir' : 'consulta');
+  $('#abas').hidden = false;
+  $('#aba-inserir').hidden = !GESTOR;
+  mostrarAba(location.hash === '#inserir' ? 'inserir' : location.hash === '#remunerados' ? 'remunerados' : 'consulta');
   carregarDia(E.hoje());
 })();
 </script>
