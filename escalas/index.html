@@ -48,6 +48,19 @@
   .rem-cab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
   .rem-cab h2{margin:0}
   .rem-tot{margin-top:10px;font-weight:700;color:var(--azul)}
+  /* verificação por militar */
+  .ver-dias{list-style:none;margin:8px 0 0;padding:0}
+  .ver-dias li{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid #e4e8ee;font-size:14.5px}
+  .ver-dias li .d{flex:0 0 74px;font-weight:700;color:var(--azul)}
+  .ver-dias li .d small{display:block;font-weight:400;color:var(--cinza);font-size:12px}
+  .ver-dias li.fds .d{color:#8a3b00}
+  .ver-dias li .s{flex:1}
+  .ver-dias li .s div + div{margin-top:3px}
+  .ver-dias .grat{color:var(--verm);font-weight:700}
+  .ver-dias .ver-tr{font-size:12px;color:#6b4fa0;font-weight:600;white-space:nowrap}
+  .abas{flex-wrap:wrap}
+  .abas .aba{flex:1 1 40%}
+  .ver-dias .vazio{color:var(--cinza)}
   /* consulta */
   .nav-dia{display:flex;align-items:center;gap:8px}
   .nav-dia .seta{width:44px;height:44px;border-radius:50%;border:1px solid var(--linha);background:#f5f7fa;font-size:20px;cursor:pointer;flex-shrink:0}
@@ -134,6 +147,7 @@
   <div class="abas" id="abas" hidden>
     <button class="aba on" type="button" data-aba="consulta">Consulta de escala</button>
     <button class="aba" type="button" data-aba="remunerados">Remunerados</button>
+    <button class="aba" type="button" data-aba="verificar" id="aba-verificar">Verificação por militar</button>
     <button class="aba" type="button" data-aba="inserir" id="aba-inserir">Inserir escala</button>
   </div>
 
@@ -174,6 +188,19 @@
       <p class="nota">Gratificados feitos em cada mês, já com as trocas e passagens de gratificado aceites.</p>
     </div>
     <div class="card" id="r-res"><p class="nota">A carregar…</p></div>
+  </section>
+
+  <section id="v-verificar" hidden>
+    <div class="card">
+      <h2>Verificação de escalas por militar</h2>
+      <div class="rem-filtros">
+        <select id="v-mil" class="todo" aria-label="Militar"><option value="">— Escolha o militar —</option></select>
+        <select id="v-ano" aria-label="Ano"></select>
+        <select id="v-mes" aria-label="Mês"></select>
+      </div>
+      <p class="nota">Todos os dias do mês, com os serviços e os remunerados, já com as trocas e passagens aceites.</p>
+    </div>
+    <div class="card" id="v-res"><p class="nota">Escolha o militar.</p></div>
   </section>
 
   <section id="v-inserir" hidden>
@@ -257,10 +284,12 @@ const GESTOR = !!(S.admin || S.comando);
 
 /* ===================== abas ===================== */
 function mostrarAba(a) {
-  if (a === 'inserir' && !GESTOR) a = 'consulta';
+  if ((a === 'inserir' || a === 'verificar') && !GESTOR) a = 'consulta';
   $$('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === a));
   $('#v-consulta').hidden = a !== 'consulta'; $('#v-inserir').hidden = a !== 'inserir'; $('#v-remunerados').hidden = a !== 'remunerados';
   if (a === 'remunerados') iniciarRemunerados();
+  $('#v-verificar').hidden = a !== 'verificar';
+  if (a === 'verificar') iniciarVerificar();
   $('#linha-hoje').hidden = a !== 'consulta' || !$('#linha-hoje').innerHTML;
   if (a === 'inserir') iniciarInserir();
   if (location.hash !== '#' + a) history.replaceState(null, '', '#' + a);
@@ -375,6 +404,43 @@ async function pdfRemunerados(b) {
     document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   } catch (e) { toast('Não foi possível criar o PDF: ' + e.message, 4000); }
   finally { b.disabled = false; b.textContent = txt; }
+}
+
+/* ===================== VERIFICAÇÃO POR MILITAR ===================== */
+let verN = 0, verIniciado = false;
+function iniciarVerificar() {
+  if (verIniciado) return;
+  verIniciado = true;
+  const h = E.hoje();
+  $('#v-ano').innerHTML = '<option>' + h.slice(0, 4) + '</option>';
+  $('#v-mes').innerHTML = MESES.map((m, i) => '<option value="' + (i + 1) + '">' + m[0].toUpperCase() + m.slice(1) + '</option>').join('');
+  $('#v-mes').value = String(Number(h.slice(5, 7)));
+  ['#v-mil', '#v-ano', '#v-mes'].forEach(s => $(s).onchange = carregarVerificar);
+  carregarVerificar();
+}
+async function carregarVerificar() {
+  const n = ++verN, ordem = $('#v-mil').value;
+  $('#v-res').innerHTML = '<p class="nota">' + (ordem ? 'A carregar…' : 'Escolha o militar.') + '</p>';
+  try {
+    const r = await chamar('escVerificar', { ordem, ano: $('#v-ano').value, mes: $('#v-mes').value });
+    if (n !== verN) return;
+    const a = $('#v-ano').value;
+    $('#v-ano').innerHTML = r.anos.map(x => '<option>' + x + '</option>').join(''); $('#v-ano').value = String(r.ano || a);
+    const v = $('#v-mil').value;
+    $('#v-mil').innerHTML = '<option value="">— Escolha o militar —</option>' + r.militares.map(m => '<option value="' + esc(m.ordem) + '">' + esc(quemTxt(m)) + '</option>').join('');
+    $('#v-mil').value = v;
+    if (!r.ordem) { $('#v-res').innerHTML = '<p class="nota">Escolha o militar.</p>'; return; }
+    const semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    $('#v-res').innerHTML = '<h2>' + esc(quemTxt(r)) + '</h2><p class="nota" style="margin-top:2px">' + esc(MESES[r.mes - 1] + ' de ' + r.ano) + '</p><ul class="ver-dias">' +
+      r.dias.map(d => {
+        const w = new Date(d.data + 'T12:00:00').getDay();
+        const serv = !d.temEscala ? '<span class="vazio">Sem escala</span>' : !d.servicos.length ? '<span class="vazio">Sem serviço</span>' :
+          d.servicos.map(s => '<div>' + (s.gratificado ? '<span class="grat">💶 ' + esc(s.texto) + '</span>' + (s.missao ? ' — ' + esc(s.missao) : '')
+            : esc(s.texto) + (s.missao ? ' — ' + esc(s.missao) : '')) + (s.ind ? ' <small class="nota">(' + esc(s.ind) + ')</small>' : '') +
+            (s.troca ? ' <span class="ver-tr">🔁 ' + (s.troca === 'troca' ? 'troca' : 'passagem') + (s.antigo ? ' com nº ' + esc(s.antigo) : '') + '</span>' : '') + '</div>').join('');
+        return '<li class="' + (w === 0 || w === 6 ? 'fds' : '') + '"><div class="d">Dia ' + Number(d.data.slice(8)) + '<small>' + semana[w] + '</small></div><div class="s">' + serv + '</div></li>';
+      }).join('') + '</ul>';
+  } catch (e) { if (n === verN) $('#v-res').innerHTML = '<p class="nota">' + esc(e.message) + '</p>'; }
 }
 
 /* ===================== CONSULTA ===================== */
@@ -999,7 +1065,8 @@ async function gravar(substituir) {
   try { const c = JSON.parse(localStorage.getItem('turno_esc_hoje') || 'null'); if (c && c.data === E.hoje() && c.html) { $('#linha-hoje').innerHTML = c.html; $('#linha-hoje').hidden = false; } } catch (e) {}
   $('#abas').hidden = false;
   $('#aba-inserir').hidden = !GESTOR;
-  mostrarAba(location.hash === '#inserir' ? 'inserir' : location.hash === '#remunerados' ? 'remunerados' : 'consulta');
+  $('#aba-verificar').hidden = !GESTOR;
+  mostrarAba(location.hash === '#inserir' ? 'inserir' : location.hash === '#remunerados' ? 'remunerados' : location.hash === '#verificar' ? 'verificar' : 'consulta');
   carregarDia(E.hoje());
 })();
 </script>
